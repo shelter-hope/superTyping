@@ -1,8 +1,9 @@
 package com.typinggame.game.controller;
 
 import com.typinggame.dto.stats.CharacterStatsBatchUpdateDTO;
-import com.typinggame.game.entity.CharacterStats;
+import com.typinggame.game.dto.CharacterStatsView;
 import com.typinggame.game.service.CharacterStatsService;
+import com.typinggame.game.support.GameViewMapper;
 import com.typinggame.vo.ResultMessage;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 字符级统计公开 API；出站为 CharacterStatsView。
+ */
 @RestController
 @RequestMapping("/api/v1/stats/character")
 public class CharacterStatsController {
@@ -34,13 +38,22 @@ public class CharacterStatsController {
     }
 
     @GetMapping
-    public ResponseEntity<ResultMessage<List<CharacterStats>>> getMyStats() {
-        return ResponseEntity.ok(ResultMessage.success(characterStatsService.getUserStats(getCurrentUserId())));
+    public ResponseEntity<ResultMessage<List<CharacterStatsView>>> getMyStats() {
+        List<CharacterStatsView> views = characterStatsService.getUserStats(getCurrentUserId())
+                .stream()
+                .map(GameViewMapper::toStatsView)
+                .toList();
+        return ResponseEntity.ok(ResultMessage.success(views));
     }
 
     @GetMapping("/weak")
-    public ResponseEntity<ResultMessage<List<CharacterStats>>> getWeakChars(@RequestParam(value = "limit", defaultValue = "10") int limit) {
-        return ResponseEntity.ok(ResultMessage.success(characterStatsService.getWeakChars(getCurrentUserId(), limit)));
+    public ResponseEntity<ResultMessage<List<CharacterStatsView>>> getWeakChars(
+            @RequestParam(value = "limit", defaultValue = "10") int limit) {
+        List<CharacterStatsView> views = characterStatsService.getWeakChars(getCurrentUserId(), limit)
+                .stream()
+                .map(GameViewMapper::toStatsView)
+                .toList();
+        return ResponseEntity.ok(ResultMessage.success(views));
     }
 
     private Integer getCurrentUserId() {

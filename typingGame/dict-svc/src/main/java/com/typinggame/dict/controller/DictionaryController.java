@@ -1,10 +1,11 @@
 package com.typinggame.dict.controller;
 
+import com.typinggame.dict.dto.CustomDictionaryView;
+import com.typinggame.dict.dto.SystemDictionaryView;
+import com.typinggame.dict.support.DictionaryViewMapper;
 import com.typinggame.dict.support.dictionary.DictionaryFileStore;
 import com.typinggame.dict.service.DictionaryService;
 import com.typinggame.dto.dictionary.DictionaryCreateDTO;
-import com.typinggame.dict.entity.CustomDictionary;
-import com.typinggame.dict.entity.SystemDictionary;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -13,11 +14,20 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/**
+ * 词库公开 API：系统/自定义词库列表与上传；出站为 *View DTO，不暴露 JPA 实体。
+ */
 @RestController
 @RequestMapping("/api/v1/dictionaries")
 public class DictionaryController {
@@ -30,6 +40,7 @@ public class DictionaryController {
         this.dictionaryFileStore = dictionaryFileStore;
     }
 
+    /** 按文件名下载词库文件（内容由 FileStore 解析路径）。 */
     @GetMapping("/files/{name}")
     public ResponseEntity<Resource> file(@PathVariable String name) {
         FileSystemResource resource = new FileSystemResource(dictionaryFileStore.resolve(name));
@@ -40,20 +51,26 @@ public class DictionaryController {
     }
 
     @GetMapping("/system")
-    public ResponseEntity<ResultMessage<List<SystemDictionary>>> getSystemDictionaries() {
-        List<SystemDictionary> dicts = dictionaryService.getSystemDictionaries();
+    public ResponseEntity<ResultMessage<List<SystemDictionaryView>>> getSystemDictionaries() {
+        List<SystemDictionaryView> dicts = dictionaryService.getSystemDictionaries()
+                .stream()
+                .map(DictionaryViewMapper::toSystemView)
+                .toList();
         return ResponseEntity.ok(ResultMessage.success(dicts));
     }
 
     @GetMapping("/custom")
-    public ResponseEntity<ResultMessage<List<CustomDictionary>>> getUserDictionaries() {
+    public ResponseEntity<ResultMessage<List<CustomDictionaryView>>> getUserDictionaries() {
         Integer userId = getCurrentUserId();
-        List<CustomDictionary> dicts = dictionaryService.getUserDictionaries(userId);
+        List<CustomDictionaryView> dicts = dictionaryService.getUserDictionaries(userId)
+                .stream()
+                .map(DictionaryViewMapper::toCustomView)
+                .toList();
         return ResponseEntity.ok(ResultMessage.success(dicts));
     }
 
     @PostMapping(value = "/custom", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ResultMessage<CustomDictionary>> createCustomDictionary(
+    public ResponseEntity<ResultMessage<CustomDictionaryView>> createCustomDictionary(
             @RequestParam("name") String name,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "isPublic", defaultValue = "false") Boolean isPublic,
@@ -65,8 +82,8 @@ public class DictionaryController {
         dto.setDescription(description);
         dto.setIsPublic(isPublic);
 
-        CustomDictionary dict = dictionaryService.createCustomDictionary(userId, dto, file);
-        return ResponseEntity.ok(ResultMessage.success(dict));
+        return ResponseEntity.ok(ResultMessage.success(
+                DictionaryViewMapper.toCustomView(dictionaryService.createCustomDictionary(userId, dto, file))));
     }
 
     @DeleteMapping("/custom/{id}")

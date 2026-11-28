@@ -21,6 +21,8 @@ public class UserProfileDTO {
     private String nickname;
     private String signature;
     private String avatar;
+    /** user / admin 等角色标识（非敏感，前端鉴权展示需要） */
+    private String role;
     /** 1 正常 / 0 禁用，null 视为正常 */
     private Integer status;
     private Boolean enabled;

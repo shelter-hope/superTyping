@@ -76,7 +76,7 @@ public class ChatAttachmentService {
         if (path == null) {
             throw BusinessException.notFound("附件文件不存在");
         }
-        return new Download(attachment, path);
+        return new Download(toDto(attachment), path);
     }
 
     private boolean canRead(Integer userId, ChatAttachment attachment) {
@@ -158,6 +158,7 @@ public class ChatAttachmentService {
     private record StoredKind(int kind, String mediaType) {
     }
 
-    public record Download(ChatAttachment attachment, Path path) {
+    /** 下载载荷：元数据用 DTO，避免 Controller 触碰 entity。 */
+    public record Download(ChatAttachmentDTO meta, Path path) {
     }
 }
