@@ -1,6 +1,6 @@
 // Dₜ 趋势：按日聚合的用户模型适配日志，用于管理页
 import { useState } from 'react';
-import { adminGetAdaptLogsTrend, type AdaptLogTrendPoint } from '@/db/api';
+import { adminGetAdaptLogsTrend, type AdaptLogTrendPoint } from '@/services/admin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

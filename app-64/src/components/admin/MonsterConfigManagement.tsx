@@ -1,6 +1,6 @@
 // 怪物配置管理组件
 import { useState, useEffect, type FormEvent } from 'react';
-import { getMonsterConfigs, updateMonsterConfig } from '@/db/api';
+import { getMonsterConfigs, updateMonsterConfig } from '@/services/admin';
 import { adminGetSystemMonsterCommonConfigs, adminGetSystemMonsterTypeConfigs, adminPatchMonsterCommonConfig, adminPatchMonsterTypeConfig } from '@/services/admin';
 import type { MonsterConfig, SystemMonsterCommoConfig, SystemMonsterTypeConfig } from '@/types/database';
 import { Button } from '@/components/ui/button';

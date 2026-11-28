@@ -1,6 +1,6 @@
 // 系统公告 / 通知管理：发布公告（全员或指定用户），查看与删除已发送的通知
 import { useEffect, useState } from 'react';
-import { adminDeleteNotification, adminGetSystemNotifications, adminPublishNotification } from '@/db/api';
+import { adminDeleteNotification, adminGetSystemNotifications, adminPublishNotification } from '@/services/admin';
 import type { SystemNotification } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

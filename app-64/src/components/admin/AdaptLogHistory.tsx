@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminGetUserModelAdaptLogs, type UserModelAdaptLogDTO } from '@/db/api';
+import { adminGetUserModelAdaptLogs, type UserModelAdaptLogDTO } from '@/services/admin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

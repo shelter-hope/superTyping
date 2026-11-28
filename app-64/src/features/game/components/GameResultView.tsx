@@ -1,4 +1,4 @@
-import type { GameRecordUploadResult } from '@/db/api';
+import type { GameRecordUploadResult } from '@/services/game';
 import type { CharacterStat, GameStats } from '@/game/types';
 import ErrorDistributionChart from '@/components/stats/ErrorDistributionChart';
 import { Button } from '@/components/ui/button';

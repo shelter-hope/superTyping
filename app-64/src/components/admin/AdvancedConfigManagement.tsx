@@ -1,15 +1,6 @@
 // 高级配置：字符规则 / 移动规则 / 难度参数（JSON，存于 system_params），以及配置模板的保存与套用
 import { useEffect, useState } from 'react';
-import {
-  adminDeleteConfigTemplate,
-  adminGetConfigTemplate,
-  adminGetConfigTemplates,
-  adminGetRules,
-  adminSaveConfigTemplate,
-  adminSaveRules,
-  type AdminRuleKey,
-  type ConfigTemplateSummary,
-} from '@/db/api';
+import { adminDeleteConfigTemplate, adminGetConfigTemplate, adminGetConfigTemplates, adminGetRules, adminSaveConfigTemplate, adminSaveRules, type AdminRuleKey, type ConfigTemplateSummary } from '@/services/admin';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

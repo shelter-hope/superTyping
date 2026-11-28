@@ -1,6 +1,6 @@
 // 字符统计总览
 import { useEffect, useState } from 'react';
-import { adminGetCharacterStats } from '@/db/api';
+import { adminGetCharacterStats } from '@/services/admin';
 import type { CharacterStat } from '@/types/database';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

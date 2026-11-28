@@ -1,6 +1,6 @@
 // 用户管理组件
 import { useState, useEffect } from 'react';
-import { adminGetUsers, adminUpdateUserRole, adminUpdateUserStatus, adminUpdateUserProfile, adminDeleteUserGameData } from '@/db/api';
+import { adminGetUsers, adminUpdateUserRole, adminUpdateUserStatus, adminUpdateUserProfile, adminDeleteUserGameData } from '@/services/admin';
 import type { Profile, UserRole } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

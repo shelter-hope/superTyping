@@ -1,7 +1,7 @@
 // 认证上下文
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Profile } from '@/types/database';
-import { getProfile } from '@/db/api';
+import { getProfile } from '@/services/user';
 import type { ApiError } from '@/db/client';
 import {
   fetchCurrentUser,

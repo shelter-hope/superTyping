@@ -1,11 +1,7 @@
 // 词库管理页面
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import {
-  getUserDictionaries,
-  createCustomDictionary,
-  deleteDictionary,
-} from '@/db/api';
+import { getUserDictionaries, createCustomDictionary, deleteDictionary } from '@/services/dictionary';
 import type { CustomDictionary } from '@/types/database'; // camelCase
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

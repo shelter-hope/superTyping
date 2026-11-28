@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { getErrorComparison, getTrainingSuggestions, getTrendData } from '@/db/api';
+import { getErrorComparison, getTrainingSuggestions, getTrendData } from '@/services/stats';
 import { trendPointsToChartData } from '@/utils/trendData';
 import type { ChartDataPoint } from '@/utils/trendData';
 import { formatNum } from '@/utils';

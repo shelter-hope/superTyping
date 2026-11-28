@@ -1,7 +1,7 @@
 // 个人信息编辑对话框
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { updateMyProfile, uploadAvatar } from '@/db/api';
+import { updateMyProfile, uploadAvatar } from '@/services/user';
 import { resolveBackendAssetUrl } from '@/db/client';
 import { PRESET_AVATARS, getDefaultAvatar } from '@/lib/avatars';
 import {

@@ -24,14 +24,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
 import type { MessageDTO, FriendRequestDTO } from '@/types/database';
-import {
-  getSystemMessages,
-  getConversations,
-  getFriendRequests,
-  handleFriendRequest,
-  markMessageAsRead,
-  markNotificationAsRead,
-} from '@/db/api';
+import { getSystemMessages, getConversations, getFriendRequests, handleFriendRequest, markMessageAsRead, markNotificationAsRead } from '@/services/social';
 
 /** 方框头像：姓名单字，发丝线边框 */
 function SquareAvatar({ name, size = 'md' }: { name?: string; size?: 'md' | 'sm' }) {

@@ -1,7 +1,7 @@
 // 游戏记录管理组件
 import { formatNum } from '@/utils';
 import { useState, useEffect } from 'react';
-import { adminGetGameRecords, adminUpdateGameRecord, adminDeleteGameRecord } from '@/db/api';
+import { adminGetGameRecords, adminUpdateGameRecord, adminDeleteGameRecord } from '@/services/admin';
 import type { GameRecord, GameMode } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
