@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 排行榜公开 API。
+ * 排行榜公开 API：按模式查询榜单条目。
+ * 需登录；出站 LeaderboardDTO，业务在 LeaderboardService。
  */
 @RestController
 @RequestMapping("/api/v1/leaderboard")

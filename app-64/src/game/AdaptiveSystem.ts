@@ -12,14 +12,28 @@ import type {
   GameEventHandler 
 } from './types';
 
+/** 本地观感调节用的准确率分档与步长（非服务端权威难度）。 */
+const ACC_VERY_HIGH = 90;
+const ACC_HIGH = 85;
+const ACC_LOW = 60;
+const ACC_VERY_LOW = 40;
+const SPEED_STEP_LARGE = 0.15;
+const SPEED_STEP_MEDIUM = 0.1;
+const SPEED_STEP_DOWN = 0.2;
+const LENGTH_ACC_HIGH = 80;
+const LENGTH_ACC_LOW = 50;
+const LENGTH_HIGH = 6;
+const LENGTH_MID = 4;
+const LENGTH_LOW = 3;
+
 export class AdaptiveSystem {
-  private config: AdaptiveConfig;           // 自适应系统配置
-  private characterStats: Map<string, CharacterStat>;  // 字符统计数据
-  private lastAdjustTime: number;           // 上次调整时间
-  private currentSpeed: number;             // 当前速度
-  private currentMaxMonsters: number;       // 当前最大怪物数量
-  private eventHandler: GameEventHandler | null;  // 事件处理器
-  private speedMultiplier: number;          // 速度倍数（用于生存模式）
+  private config: AdaptiveConfig;
+  private characterStats: Map<string, CharacterStat>;
+  private lastAdjustTime: number;
+  private currentSpeed: number;
+  private currentMaxMonsters: number;
+  private eventHandler: GameEventHandler | null;
+  private speedMultiplier: number;
 
   /**
    * 构造函数
@@ -67,51 +81,34 @@ export class AdaptiveSystem {
     let speedChanged = false;
     let monstersChanged = false;
 
-    // 根据准确率调整速度（更温和的调整）
-    if (accuracy >= 90) {
-      // 准确率很高，增加速度
-      const newSpeed = Math.min(
-        this.config.maxSpeed,
-        this.currentSpeed + 0.15
-      );
+    // 准确率越高观感越快，越低则放慢（步长刻意温和，避免抖）
+    if (accuracy >= ACC_VERY_HIGH) {
+      const newSpeed = Math.min(this.config.maxSpeed, this.currentSpeed + SPEED_STEP_LARGE);
       if (newSpeed !== this.currentSpeed) {
         this.currentSpeed = newSpeed;
         speedChanged = true;
       }
-    } else if (accuracy >= 85) {
-      // 准确率高，小幅增加速度
-      const newSpeed = Math.min(
-        this.config.maxSpeed,
-        this.currentSpeed + 0.1
-      );
+    } else if (accuracy >= ACC_HIGH) {
+      const newSpeed = Math.min(this.config.maxSpeed, this.currentSpeed + SPEED_STEP_MEDIUM);
       if (newSpeed !== this.currentSpeed) {
         this.currentSpeed = newSpeed;
         speedChanged = true;
       }
-    } else if (accuracy <= 40) {
-      // 准确率低，降低速度
-      const newSpeed = Math.max(
-        this.config.minSpeed,
-        this.currentSpeed - 0.2
-      );
+    } else if (accuracy <= ACC_VERY_LOW) {
+      const newSpeed = Math.max(this.config.minSpeed, this.currentSpeed - SPEED_STEP_DOWN);
       if (newSpeed !== this.currentSpeed) {
         this.currentSpeed = newSpeed;
         speedChanged = true;
       }
-    } else if (accuracy <= 60) {
-      // 准确率较低，小幅降低速度
-      const newSpeed = Math.max(
-        this.config.minSpeed,
-        this.currentSpeed - 0.1
-      );
+    } else if (accuracy <= ACC_LOW) {
+      const newSpeed = Math.max(this.config.minSpeed, this.currentSpeed - SPEED_STEP_MEDIUM);
       if (newSpeed !== this.currentSpeed) {
         this.currentSpeed = newSpeed;
         speedChanged = true;
       }
     }
 
-    // 根据准确率调整怪兽数量
-    if (accuracy >= 85) {
+    if (accuracy >= ACC_HIGH) {
       // 准确率高，增加怪兽数量
       const newMax = Math.min(
         this.config.maxMonsters,
@@ -245,14 +242,9 @@ export class AdaptiveSystem {
    * @returns 推荐的字符串长度
    */
   getRecommendedLength(accuracy: number): number {
-    if (accuracy >= 80) {
-      // 准确率高，增加长度
-      return 6;
-    } else if (accuracy <= 50) {
-      // 准确率低，减少长度
-      return 3;
-    }
-    return 4;
+    if (accuracy >= LENGTH_ACC_HIGH) return LENGTH_HIGH;
+    if (accuracy <= LENGTH_ACC_LOW) return LENGTH_LOW;
+    return LENGTH_MID;
   }
 
   /**
@@ -266,31 +258,14 @@ export class AdaptiveSystem {
     evasiveWeight: number;
     smartWeight: number;
   } {
-    if (accuracy >= 80) {
-      // 准确率高，增加难度
-      return {
-        normalWeight: 50,
-        attackerWeight: 20,
-        evasiveWeight: 15,
-        smartWeight: 15,
-      };
-    } else if (accuracy <= 50) {
-      // 准确率低，降低难度
-      return {
-        normalWeight: 80,
-        attackerWeight: 10,
-        evasiveWeight: 5,
-        smartWeight: 5,
-      };
+    // 权重矩阵与 LENGTH_* 分档一致：高准更多杂兵，低准偏普通怪
+    if (accuracy >= LENGTH_ACC_HIGH) {
+      return { normalWeight: 50, attackerWeight: 20, evasiveWeight: 15, smartWeight: 15 };
     }
-
-    // 中等难度
-    return {
-      normalWeight: 60,
-      attackerWeight: 15,
-      evasiveWeight: 15,
-      smartWeight: 10,
-    };
+    if (accuracy <= LENGTH_ACC_LOW) {
+      return { normalWeight: 80, attackerWeight: 10, evasiveWeight: 5, smartWeight: 5 };
+    }
+    return { normalWeight: 60, attackerWeight: 15, evasiveWeight: 15, smartWeight: 10 };
   }
 
   /**

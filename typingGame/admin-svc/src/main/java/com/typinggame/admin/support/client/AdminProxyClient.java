@@ -10,7 +10,8 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 
 /**
- * 管理端透传下游 `/api/v1/internal/admin/**`；业务 4xx 原样回传，避免统一成 500。
+ * 按 AdminRoutes 透传到 user/game-core/chat/dict/ai/lab 等服务的 `/api/v1/internal/admin/**`。
+ * 失败策略：下游业务 4xx 原样回传（不升成 500）；连接类异常由调用方/全局处理。
  */
 @Component
 public class AdminProxyClient {

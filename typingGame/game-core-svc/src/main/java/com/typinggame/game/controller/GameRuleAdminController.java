@@ -18,7 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 对局相关公开/管理 API。
+ * 难度/字符/移动规则内部管理 API（/internal/admin/game-rules）。
+ * 仅集群内可达；负责规则读写与校验预览，出站为 Map/规则 DTO。
  */
 @RestController
 @RequestMapping("/api/v1/internal/admin/game-rules")

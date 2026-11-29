@@ -15,7 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 对局相关公开/管理 API。
+ * 对局轮次公开 API：完成一轮并触发难度/统计后处理。
+ * 需登录；入参校验后委托 GameRoundService，出站为 DTO。
  */
 @RestController
 @RequestMapping("/api/v1/game/rounds")

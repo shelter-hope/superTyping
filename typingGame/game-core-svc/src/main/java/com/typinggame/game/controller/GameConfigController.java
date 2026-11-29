@@ -22,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 对局相关公开/管理 API。
+ * 对局配置与会话公开 API：字符类型配置、推荐、建局、下一轮下发。
+ * 需登录；出站为 kernel DTO，不暴露 entity。
  */
 @RestController
 @RequestMapping("/api/v1/game/config")
