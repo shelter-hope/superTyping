@@ -10,7 +10,7 @@ import com.typinggame.game.entity.MonsterData;
 import com.typinggame.game.entity.LeaderboardEntry;
 import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
-import com.typinggame.game.support.UserProfileClient;
+import com.typinggame.game.support.client.UserProfileClient;
 import com.typinggame.enums.GameMode;
 import com.typinggame.game.repository.GameLeaderboardEntryRepository;
 import com.typinggame.game.repository.GameRecordRepository;
@@ -36,6 +36,9 @@ import java.util.Date;
 import java.util.List;
 import java.math.BigDecimal;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 public class GameRecordServiceImpl implements GameRecordService {

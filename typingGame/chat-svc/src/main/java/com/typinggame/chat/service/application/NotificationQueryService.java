@@ -15,6 +15,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class NotificationQueryService {
     private final FriendChatMessageRepository friendChatMessageRepository;

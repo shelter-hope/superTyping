@@ -3,6 +3,9 @@ package com.typinggame.game.service;
 import com.typinggame.dto.leaderboard.LeaderboardDTO;
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface LeaderboardService {
     List<LeaderboardDTO> getGlobalLeaderboard(String mode, int limit);
     LeaderboardDTO getMyRank(Integer userId, String mode);

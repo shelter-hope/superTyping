@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 好友关系公开 API：列表、申请、接受/拒绝与可私信判定。
+ * 需登录；关系表归属本服务，出站 Friend*DTO。
+ */
 @RestController
 @RequestMapping("/api/v1/friends")
 public class FriendController {

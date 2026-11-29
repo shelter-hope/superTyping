@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.Date;
 
+/**
+ * 领域服务接口。
+ */
 @Slf4j
 @Service
 public class TokenRevocationService {

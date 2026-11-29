@@ -4,6 +4,9 @@ import com.typinggame.dto.message.MessageDTO;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface MessageService {
     List<MessageDTO> getConversations(Integer userId);
     List<MessageDTO> getConversationMessages(Integer userId, Integer conversationId, Integer page, Integer size);

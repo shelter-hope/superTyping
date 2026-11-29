@@ -27,6 +27,9 @@ import java.util.Date;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * 管理端内部用例：分页查询与配置维护，出站转 Map 快照。
+ */
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
 

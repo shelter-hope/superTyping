@@ -6,6 +6,9 @@ import com.typinggame.dict.entity.SystemDictionaryWord;
 
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 public interface DictionaryAdminService {
     SystemDictionary createSystemDictionary(Map<String, Object> body);
 

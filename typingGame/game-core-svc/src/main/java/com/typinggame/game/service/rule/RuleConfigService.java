@@ -17,6 +17,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class RuleConfigService implements RuleConfigProvider {
     public static final String DIFFICULTY = "difficulty";

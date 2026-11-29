@@ -1,10 +1,5 @@
 package com.typinggame.game.service.impl;
 
-import com.typinggame.game.entity.SystemMonsterCommoConfig;
-import com.typinggame.game.entity.SystemMonsterTypeConfig;
-import com.typinggame.game.entity.GameRecord;
-import com.typinggame.game.entity.ModelConstant;
-import com.typinggame.game.entity.ModelInitParams;
 import com.typinggame.game.service.admin.ConfigAdminService;
 import com.typinggame.game.service.admin.ConfusionAdminService;
 import com.typinggame.game.service.admin.LeaderboardAdminService;
@@ -43,7 +38,7 @@ public class InternalAdminServiceImpl implements InternalAdminService {
     }
 
     @Override
-    public boolean updateGameRecord(Integer recordId, GameRecord updates) {
+    public boolean updateGameRecord(Integer recordId, Map<String, Object> updates) {
         return recordAdminService.updateGameRecord(recordId, updates);
     }
 
@@ -83,17 +78,17 @@ public class InternalAdminServiceImpl implements InternalAdminService {
     }
 
     @Override
-    public List<?> getSystemMonsterTypeConfigs() {
+    public List<Map<String, Object>> getSystemMonsterTypeConfigs() {
         return configAdminService.getSystemMonsterTypeConfigs();
     }
 
     @Override
-    public List<?> getSystemMonsterCommonConfigs() {
+    public List<Map<String, Object>> getSystemMonsterCommonConfigs() {
         return configAdminService.getSystemMonsterCommonConfigs();
     }
 
     @Override
-    public List<?> getMonsterConfigs() {
+    public List<Map<String, Object>> getMonsterConfigs() {
         return configAdminService.getMonsterConfigs();
     }
 
@@ -113,27 +108,27 @@ public class InternalAdminServiceImpl implements InternalAdminService {
     }
 
     @Override
-    public List<ModelInitParams> getModelInitParamsByMode(String gameMode) {
+    public List<Map<String, Object>> getModelInitParamsByMode(String gameMode) {
         return configAdminService.getModelInitParamsByMode(gameMode);
     }
 
     @Override
-    public boolean updateModelConstant(Integer id, ModelConstant body) {
+    public boolean updateModelConstant(Integer id, Map<String, Object> body) {
         return configAdminService.updateModelConstant(id, body);
     }
 
     @Override
-    public boolean updateModelInitParam(Integer id, ModelInitParams body) {
+    public boolean updateModelInitParam(Integer id, Map<String, Object> body) {
         return configAdminService.updateModelInitParam(id, body);
     }
 
     @Override
-    public boolean updateMonsterTypeConfig(Integer id, SystemMonsterTypeConfig body) {
+    public boolean updateMonsterTypeConfig(Integer id, Map<String, Object> body) {
         return configAdminService.updateMonsterTypeConfig(id, body);
     }
 
     @Override
-    public boolean updateMonsterCommonConfig(Integer id, SystemMonsterCommoConfig body) {
+    public boolean updateMonsterCommonConfig(Integer id, Map<String, Object> body) {
         return configAdminService.updateMonsterCommonConfig(id, body);
     }
 

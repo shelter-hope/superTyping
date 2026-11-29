@@ -1,7 +1,7 @@
 package com.typinggame.ai.service.impl;
 
 import com.typinggame.ai.service.AiService;
-import com.typinggame.ai.support.GameCoreClient;
+import com.typinggame.ai.support.client.GameCoreClient;
 import com.typinggame.dto.ai.AiTrainingSummaryDTO;
 import com.typinggame.dto.game.GameRecordSummaryDTO;
 import com.typinggame.dto.stats.WeakCharDTO;
@@ -13,6 +13,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class AiServiceImpl implements AiService {
 

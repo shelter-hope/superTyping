@@ -9,6 +9,9 @@ import com.typinggame.dto.game.GameSessionDTO;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface GameConfigService {
     GameCharTypeConfigDTO getCharTypes(Integer userId, String gameMode);
 

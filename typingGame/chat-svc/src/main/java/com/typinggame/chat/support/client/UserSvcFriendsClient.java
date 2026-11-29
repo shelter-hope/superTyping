@@ -10,10 +10,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * user-svc 内部好友接口客户端。
- *
- * <p>好友关系表已迁回 user-svc，chat-svc 不再本地查询 friend_relation；
- * IM 在线状态广播等场景改为通过该客户端获取好友 ID 列表。
+ * 调用 user-svc `/api/v1/internal/friends/**` 获取好友 ID。
+ * 失败降级：返回空列表并告警，不阻断 IM 主流程（按「无好友」处理）。
  */
 @Component
 public class UserSvcFriendsClient {

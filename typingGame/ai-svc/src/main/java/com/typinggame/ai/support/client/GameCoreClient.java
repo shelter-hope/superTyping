@@ -1,4 +1,4 @@
-package com.typinggame.ai.support;
+package com.typinggame.ai.support.client;
 
 import com.typinggame.dto.game.GameRecordSummaryDTO;
 import com.typinggame.dto.stats.WeakCharDTO;

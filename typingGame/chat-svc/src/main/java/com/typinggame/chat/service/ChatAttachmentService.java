@@ -13,6 +13,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.Path;
 import java.util.Locale;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class ChatAttachmentService {
     static final long IMAGE_LIMIT = 5L * 1024 * 1024;

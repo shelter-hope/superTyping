@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class LabCatalogService {
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {

@@ -2,7 +2,7 @@ package com.typinggame.chat.service.application;
 
 import com.typinggame.chat.support.im.MessagePolicy;
 import com.typinggame.chat.repository.ChatAttachmentRepository;
-import com.typinggame.chat.support.UserProfileClient;
+import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.dto.message.MessageDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.chat.entity.ChatAttachment;

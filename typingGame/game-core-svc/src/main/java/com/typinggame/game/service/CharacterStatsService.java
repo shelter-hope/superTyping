@@ -5,6 +5,9 @@ import com.typinggame.game.entity.CharacterStats;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface CharacterStatsService {
     void batchUpdate(Integer userId, CharacterStatsBatchUpdateDTO batchDTO);
 

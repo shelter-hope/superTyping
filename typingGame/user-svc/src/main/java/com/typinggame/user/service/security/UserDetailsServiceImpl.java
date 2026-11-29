@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
     private final UserInfoRepository userInfoRepository;

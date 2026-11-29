@@ -1,3 +1,6 @@
+/**
+ * dictionary 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
+ */
 import { apiClient } from '@/db/client';
 import type { CustomDictionary, SystemDictionary } from '@/types/database';
 

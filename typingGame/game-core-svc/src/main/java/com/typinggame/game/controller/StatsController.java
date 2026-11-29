@@ -20,6 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 训练统计公开 API：趋势、行为、错误对比、按键混淆与建议。
+ * 仅允许查看本人数据（越权抛 AccessDenied）；出站为 stats DTO。
+ */
 @RestController
 @RequestMapping("/api/v1/stats")
 public class StatsController {

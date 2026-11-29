@@ -1,4 +1,4 @@
-package com.typinggame.ai.support;
+package com.typinggame.ai.support.client;
 
 import com.typinggame.dto.user.UserProfileDTO;
 import org.slf4j.Logger;

@@ -6,6 +6,18 @@ import java.util.Random;
 import java.util.Set;
 
 public final class DifficultyEngine {
+    /** logit 斜率下限，避免 k→0 时步长爆炸 */
+    private static final double MIN_LOGIT_SLOPE = 0.5;
+    /** logit 输入夹紧，避免 0/1 发散 */
+    private static final double LOGIT_EPS = 1e-4;
+    /** 管理端仿真轮数上限 */
+    private static final int SIM_MAX_ROUNDS = 200;
+    /** 仿真默认速度/长度包络（与模型缺省一致，仅预览用） */
+    private static final double SIM_DEFAULT_MIN_SPEED = 0.8;
+    private static final double SIM_DEFAULT_MAX_SPEED = 3.0;
+    private static final int SIM_DEFAULT_MIN_LENGTH = 1;
+    private static final int SIM_DEFAULT_MAX_LENGTH = 15;
+
     private DifficultyEngine() {
     }
 
@@ -46,7 +58,7 @@ public final class DifficultyEngine {
             return safePrevious;
         }
         double lambda = error > 0 ? clamp(rule.getLambdaUp(), 0, 1) : clamp(rule.getLambdaDown(), 0, 1);
-        double move = lambda * error / Math.max(0.5, rule.getLogitSlope());
+        double move = lambda * error / Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope());
         double step = Math.max(0.0, rule.getStep());
         return clamp(safePrevious + clamp(move, -step, step), rule.getMinDifficulty(), rule.getMaxDifficulty());
     }
@@ -56,7 +68,7 @@ public final class DifficultyEngine {
      * 只用于观测与后台展示，不参与积分。
      */
     public static double thetaAccuracy(DifficultyRule rule, double difficulty) {
-        return difficulty + logit(accuracyBound(rule.getTargetAccuracy())) / Math.max(0.5, rule.getLogitSlope());
+        return difficulty + logit(accuracyBound(rule.getTargetAccuracy())) / Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope());
     }
 
     /** 本轮观测反推的目标难度 D* = D + logit 误差 / k；准确率缺失时返回原难度。 */
@@ -67,16 +79,16 @@ public final class DifficultyEngine {
         }
         double target = accuracyBound(rule.getTargetAccuracy());
         double observed = accuracyBound(normalizeAccuracy(accuracy, target));
-        return safe + (logit(observed) - logit(target)) / Math.max(0.5, rule.getLogitSlope());
+        return safe + (logit(observed) - logit(target)) / Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope());
     }
 
     /** logistic 响应模型：给定能力 θ 与难度 D 预测准确率，供管理台模拟器使用。 */
     public static double predictedAccuracy(DifficultyRule rule, double theta, double difficulty) {
-        return logistic(Math.max(0.5, rule.getLogitSlope()) * (theta - difficulty));
+        return logistic(Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope()) * (theta - difficulty));
     }
 
     public static double logit(double accuracy) {
-        double safe = clamp(accuracy, 1e-4, 1 - 1e-4);
+        double safe = clamp(accuracy, LOGIT_EPS, 1 - LOGIT_EPS);
         return Math.log(safe / (1 - safe));
     }
 
@@ -248,14 +260,16 @@ public final class DifficultyEngine {
      */
     public static List<SimulationPoint> simulate(DifficultyRule rule, List<Double> accuracies,
                                                  List<Double> speeds, int rounds) {
-        int count = Math.max(1, Math.min(200, rounds));
+        int count = Math.max(1, Math.min(SIM_MAX_ROUNDS, rounds));
         double previous = rule.getInitialDifficulty();
         List<SimulationPoint> points = new ArrayList<>(count);
         for (int round = 1; round <= count; round++) {
             Double accuracy = valueAt(accuracies, round - 1, rule.getTargetAccuracy());
             Double speed = valueAt(speeds, round - 1, 0.0);
             previous = nextDifficulty(rule, previous, accuracy, speed, round, 0);
-            Outcome outcome = outcome(rule, previous, 0.8, 3.0, 1, 15);
+            Outcome outcome = outcome(rule, previous,
+                    SIM_DEFAULT_MIN_SPEED, SIM_DEFAULT_MAX_SPEED,
+                    SIM_DEFAULT_MIN_LENGTH, SIM_DEFAULT_MAX_LENGTH);
             points.add(new SimulationPoint(round, accuracy, previous, monsterCount(rule, previous, round),
                     outcome.normalRatio(), outcome.attackRatio(), outcome.evasiveRatio(), outcome.smartRatio()));
         }

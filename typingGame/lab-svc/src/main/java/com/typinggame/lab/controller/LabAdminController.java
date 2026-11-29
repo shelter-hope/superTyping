@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Lab 工作台 API：目录/运行与管理。
+ */
 @RestController
 @RequestMapping("/api/v1/internal/admin/lab")
 public class LabAdminController {

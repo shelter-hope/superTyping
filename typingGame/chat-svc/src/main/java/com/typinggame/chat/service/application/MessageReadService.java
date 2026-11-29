@@ -16,6 +16,9 @@ import java.util.Optional;
 import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class MessageReadService {
     private final FriendChatMessageRepository friendChatMessageRepository;

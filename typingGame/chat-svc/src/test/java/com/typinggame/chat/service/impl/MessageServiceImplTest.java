@@ -16,7 +16,7 @@ import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.repository.SystemNotificationRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
 import com.typinggame.chat.service.ChatAttachmentService;
-import com.typinggame.chat.support.UserProfileClient;
+import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.message.MessageDTO;
 import com.typinggame.chat.entity.ChatAttachment;

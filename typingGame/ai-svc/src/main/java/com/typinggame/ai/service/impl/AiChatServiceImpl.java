@@ -1,28 +1,25 @@
 package com.typinggame.ai.service.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.typinggame.ai.config.AiLlmConfig;
+import com.typinggame.ai.entity.AiChatMessage;
+import com.typinggame.ai.entity.AiConversation;
 import com.typinggame.ai.repository.AiChatMessageRepository;
 import com.typinggame.ai.repository.AiConversationRepository;
 import com.typinggame.ai.service.AiChatService;
 import com.typinggame.ai.service.AiService;
-import com.typinggame.ai.support.UserProfileClient;
+import com.typinggame.ai.support.client.LlmWorkflowClient;
+import com.typinggame.ai.support.client.UserProfileClient;
 import com.typinggame.dto.ai.AiChatRequestDTO;
 import com.typinggame.dto.ai.AiChatResponseDTO;
-import com.typinggame.ai.entity.AiChatMessage;
-import com.typinggame.ai.entity.AiConversation;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
-import java.util.*;
+import java.util.Date;
 
+/**
+ * AI 会话编排：落库用户/助手消息，LLM 调用委托 {@link LlmWorkflowClient}。
+ */
 @Slf4j
 @Service
 public class AiChatServiceImpl implements AiChatService {
@@ -31,23 +28,27 @@ public class AiChatServiceImpl implements AiChatService {
     private static final int ROLE_ASSISTANT = 2;
     private static final int TYPE_TEXT = 1;
     private static final int MAX_MESSAGE_LENGTH = 4000;
-    private static final int MAX_REPLY_LENGTH = 12000;
 
-    @Autowired
-    private AiConversationRepository conversationRepository;
-    @Autowired
-    private AiChatMessageRepository messageRepository;
-    @Autowired
-    private UserProfileClient userProfileClient;
-    @Autowired
-    private AiService aiService;
-    @Autowired
-    @Qualifier("aiRestTemplate")
-    private RestTemplate aiRestTemplate;
-    @Autowired
-    private AiLlmConfig.AiLlmProperties aiLlmProperties;
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final AiConversationRepository conversationRepository;
+    private final AiChatMessageRepository messageRepository;
+    private final UserProfileClient userProfileClient;
+    private final AiService aiService;
+    private final LlmWorkflowClient llmWorkflowClient;
+    private final AiLlmConfig.AiLlmProperties aiLlmProperties;
+
+    public AiChatServiceImpl(AiConversationRepository conversationRepository,
+                             AiChatMessageRepository messageRepository,
+                             UserProfileClient userProfileClient,
+                             AiService aiService,
+                             LlmWorkflowClient llmWorkflowClient,
+                             AiLlmConfig.AiLlmProperties aiLlmProperties) {
+        this.conversationRepository = conversationRepository;
+        this.messageRepository = messageRepository;
+        this.userProfileClient = userProfileClient;
+        this.aiService = aiService;
+        this.llmWorkflowClient = llmWorkflowClient;
+        this.aiLlmProperties = aiLlmProperties;
+    }
 
     @Override
     @Transactional
@@ -104,11 +105,13 @@ public class AiChatServiceImpl implements AiChatService {
         userMsg.setMessageContent(userMessage);
         userMsg.setSendTime(now);
         userMsg.setIsSuccess(true);
-        userMsg = messageRepository.save(userMsg);
+        messageRepository.save(userMsg);
 
         String systemPrompt = aiService.getTrainingSummary(userId).getContextForPrompt();
-        if (systemPrompt == null) systemPrompt = "你是打字训练助手。";
-        String replyContent = callLlm(systemPrompt, userMessage);
+        if (systemPrompt == null) {
+            systemPrompt = "你是打字训练助手。";
+        }
+        String replyContent = llmWorkflowClient.complete(systemPrompt, userMessage);
 
         AiChatMessage assistantMsg = new AiChatMessage();
         assistantMsg.setConversation(conv);
@@ -130,117 +133,5 @@ public class AiChatServiceImpl implements AiChatService {
                 .conversationId(conv.getId())
                 .messageId(assistantMsg.getId())
                 .build();
-    }
-
-    private String callLlm(String systemPrompt, String userMessage) {
-        String url = aiLlmProperties.getLlm().getUrl();
-        if (url == null || url.isBlank()) {
-            return "LLM 未配置。请在服务端配置 ai.llm.url（例如 Coze workflow/run 地址）后使用。";
-        }
-        String workflowId = aiLlmProperties.getLlm().getWorkflowId();
-        if (workflowId == null || workflowId.isBlank()) {
-            return "未配置 workflowId。请在 ai.llm.workflow-id 中配置你的第三方工作流 ID。";
-        }
-        try {
-            StringBuilder inputBuilder = new StringBuilder();
-            if (systemPrompt != null && !systemPrompt.isBlank()) {
-                inputBuilder.append(systemPrompt).append("\n\n");
-            }
-            inputBuilder.append("用户提问：").append(userMessage);
-
-            Map<String, Object> params = new HashMap<>();
-            params.put("input", inputBuilder.toString());
-
-            Map<String, Object> body = new HashMap<>();
-            body.put("workflow_id", workflowId);
-            body.put("parameters", params);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            String apiKey = aiLlmProperties.getLlm().getApiKey();
-            if (apiKey != null && !apiKey.isBlank()) {
-                headers.set("Authorization", "Bearer " + apiKey);
-            }
-
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
-            ResponseEntity<String> response = aiRestTemplate.exchange(url, HttpMethod.POST, entity, String.class);
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                String respBody = response.getBody();
-                try {
-                    JsonNode root = objectMapper.readTree(respBody);
-                    JsonNode dataNode = root.path("data");
-                    if (dataNode.isTextual()) {
-                        return dataNode.asText();
-                    }
-                    if (dataNode.isObject()) {
-                        if (dataNode.has("output")) {
-                            return dataNode.path("output").asText();
-                        }
-                        if (dataNode.has("answer")) {
-                            return dataNode.path("answer").asText();
-                        }
-                    }
-                    if (root.has("output")) {
-                        return root.path("output").asText();
-                    }
-                    if (root.has("result")) {
-                        return root.path("result").asText();
-                    }
-                    return limitReply(respBody);
-                } catch (Exception parseEx) {
-                    log.warn("解析 LLM 响应失败: {}", parseEx.getMessage());
-                    return limitReply(response.getBody());
-                }
-            }
-            return "LLM 调用失败，HTTP 状态码：" + response.getStatusCodeValue();
-        } catch (ResourceAccessException e) {
-            log.warn("LLM 调用超时或网络不可达: {}", e.getMessage());
-            return "LLM 服务暂时不可用，请稍后重试。";
-        } catch (Exception e) {
-            log.warn("LLM 调用失败: {}", e.getMessage());
-            return "LLM 服务调用失败，请稍后重试。";
-        }
-    }
-
-    private String limitReply(String reply) {
-        if (reply == null || reply.isBlank()) {
-            return "LLM 未返回有效内容，请稍后重试。";
-        }
-        return reply.length() > MAX_REPLY_LENGTH ? reply.substring(0, MAX_REPLY_LENGTH) : reply;
-    }
-
-    @Slf4j
-    @org.springframework.context.annotation.Configuration
-    public static class AiLlmConfig {
-
-        @org.springframework.context.annotation.Bean("aiRestTemplate")
-        public RestTemplate aiRestTemplate(AiLlmProperties properties) {
-            SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-            factory.setConnectTimeout(properties.getLlm().getConnectTimeoutMs());
-            factory.setReadTimeout(properties.getLlm().getReadTimeoutMs());
-            return new RestTemplate(factory);
-        }
-
-        @org.springframework.context.annotation.Bean
-        @org.springframework.boot.context.properties.ConfigurationProperties(prefix = "ai")
-        public AiLlmProperties aiLlmProperties() {
-            return new AiLlmProperties();
-        }
-
-        @lombok.Data
-        public static class AiLlmProperties {
-            private Llm llm = new Llm();
-            private int defaultRobotId = 1;
-            private String defaultConversationTitle = "默认";
-
-            @lombok.Data
-            public static class Llm {
-                private String url;
-                private String apiKey;
-                private String workflowId;
-                private int connectTimeoutMs = 3000;
-                private int readTimeoutMs = 15000;
-            }
-        }
     }
 }

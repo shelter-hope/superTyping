@@ -87,13 +87,13 @@ entity ← 仅 repository / service / config / support
 每个服务（含 api-gateway）都有 `src/test/java/com/typinggame/archtest/ArchitectureTest.java`，扫描 `com.typinggame` 并强制以下规则（规则通过 `allowEmptyShould` 容忍「本服务没有该层」的情况）：
 
 1. `controller` 不得依赖 `repository`；
-2. `controller` 不得依赖 `entity`（出站用 dto/view；类名含 `Internal` 的内部编排 Controller 暂豁免）；
+2. `controller` 不得依赖 `entity`（出站用 dto/view / Map 快照，含 InternalAdmin）；
 3. `service` 不得依赖 `controller`；
 4. `repository` 不得依赖 `service` / `controller`；
-5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）。
+5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）；
+6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）。
 
 后续阶段追加（见第 9 节）：
-- P2：去掉 `Internal*` Controller 对 entity 的豁免，全部改为 dto 出站；
 - P2：禁止跨服务 `com.typinggame.<其它服务>` 编译期依赖（由独立 `arch-tests` 模块检查，因为单服务 classpath 看不到其它服务）；
 - P3：禁止 `common` 包被新代码引用。
 

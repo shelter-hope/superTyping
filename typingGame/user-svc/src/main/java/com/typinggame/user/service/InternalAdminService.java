@@ -2,6 +2,9 @@ package com.typinggame.user.service;
 
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 public interface InternalAdminService {
     Map<String, Object> getUsers(int page, int pageSize, String searchTerm, String role, Integer status);
 

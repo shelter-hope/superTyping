@@ -3,7 +3,7 @@ package com.typinggame.chat.service.impl;
 import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.repository.SystemNotificationRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
-import com.typinggame.chat.support.UserProfileClient;
+import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.chat.entity.SystemNotification;
 import org.junit.jupiter.api.BeforeEach;

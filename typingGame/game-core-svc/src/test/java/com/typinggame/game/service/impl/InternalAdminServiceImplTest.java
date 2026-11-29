@@ -57,7 +57,7 @@ class InternalAdminServiceImplTest {
         ObjectMapper objectMapper = new ObjectMapper();
         RecordAdminService records = new RecordAdminService(
                 mock(GameRecordRepository.class), mock(MonsterDataRepository.class),
-                mock(CharacterStatsRepository.class), mock(StringParentRepository.class));
+                mock(CharacterStatsRepository.class), mock(StringParentRepository.class), objectMapper);
         ConfigAdminService configs = new ConfigAdminService(
                 systemParamRepository, mock(SystemMonsterTypeConfigRepository.class),
                 mock(SystemMonsterCommoConfigRepository.class), monsterConfigRepository,

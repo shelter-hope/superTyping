@@ -26,6 +26,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {

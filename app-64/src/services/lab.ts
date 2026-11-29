@@ -1,3 +1,6 @@
+/**
+ * lab 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
+ */
 import { apiClient } from '@/db/client';
 
 /** 实验台算法（玩家可选、管理端可编辑）。 */

@@ -4,6 +4,9 @@ import com.typinggame.user.entity.UserAppConfig;
 
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 public interface UserConfigService {
     UserAppConfig getConfig(Integer userId);
 

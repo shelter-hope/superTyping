@@ -2,6 +2,9 @@ package com.typinggame.chat.service;
 
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 public interface InternalAdminService {
     Map<String, Object> getUserConversations(int page, int pageSize, Integer userId);
     Map<String, Object> getFriendChatMessages(int page, int pageSize, Integer conversationId);

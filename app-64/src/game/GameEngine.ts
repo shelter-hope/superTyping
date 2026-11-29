@@ -16,6 +16,12 @@ import type {
   MonsterType,
 } from './types';
 
+/** 画布边缘留白，防止怪物贴边/穿出 */
+const CANVAS_EDGE_MARGIN = 50;
+/** 生存模式：每 N 秒叠加一次速度加成 */
+const SURVIVAL_SPEED_INTERVAL_SEC = 30;
+const SURVIVAL_SPEED_FALLBACK_STEP = 0.1;
+
 /** 后端下发的本轮怪物项（词源界定等模式用） */
 export interface RoundMonsterItem {
   monsterKey?: string;
@@ -241,7 +247,8 @@ export class GameEngine {
         this.stats.survivalTime = survivalTime;
         
         // 每30秒增加10%速度
-        const speedMultiplier = 1 + (Math.floor(survivalTime / 30) * (this.config.survivalSpeedIncrease || 0.1));
+        const speedMultiplier = 1 + (Math.floor(survivalTime / SURVIVAL_SPEED_INTERVAL_SEC)
+          * (this.config.survivalSpeedIncrease || SURVIVAL_SPEED_FALLBACK_STEP));
         this.adaptiveSystem.setSpeedMultiplier(speedMultiplier);
         break;
 
@@ -309,10 +316,10 @@ export class GameEngine {
           m2.y += repulsion2.y * pushForce;
           
           // 确保怪兽不会被推出边界
-          m1.x = Math.max(50, Math.min(this.config.canvasWidth - 50, m1.x));
-          m1.y = Math.max(50, Math.min(this.config.canvasHeight - 50, m1.y));
-          m2.x = Math.max(50, Math.min(this.config.canvasWidth - 50, m2.x));
-          m2.y = Math.max(50, Math.min(this.config.canvasHeight - 50, m2.y));
+          m1.x = Math.max(CANVAS_EDGE_MARGIN, Math.min(this.config.canvasWidth - CANVAS_EDGE_MARGIN, m1.x));
+          m1.y = Math.max(CANVAS_EDGE_MARGIN, Math.min(this.config.canvasHeight - CANVAS_EDGE_MARGIN, m1.y));
+          m2.x = Math.max(CANVAS_EDGE_MARGIN, Math.min(this.config.canvasWidth - CANVAS_EDGE_MARGIN, m2.x));
+          m2.y = Math.max(CANVAS_EDGE_MARGIN, Math.min(this.config.canvasHeight - CANVAS_EDGE_MARGIN, m2.y));
         }
       }
     }
@@ -340,7 +347,7 @@ export class GameEngine {
     // 检查位置冲突，最多尝试5次
     let attempts = 0;
     while (attempts < 5 && this.hasPositionConflict(monster)) {
-      monster.x = Math.random() * (this.config.canvasWidth - 100) + 50;
+      monster.x = Math.random() * (this.config.canvasWidth - CANVAS_EDGE_MARGIN * 2) + CANVAS_EDGE_MARGIN;
       attempts++;
     }
 
@@ -388,8 +395,8 @@ export class GameEngine {
       const type: MonsterType = (item.monsterType as MonsterType) || 'NORMAL';
       const speed = item.speed != null ? item.speed : this.adaptiveSystem.getCurrentSpeed();
       const size = this.generator.calculateSize(type);
-      const x = Math.random() * (this.config.canvasWidth - 100) + 50;
-      const y = -50;
+      const x = Math.random() * (this.config.canvasWidth - CANVAS_EDGE_MARGIN * 2) + CANVAS_EDGE_MARGIN;
+      const y = -CANVAS_EDGE_MARGIN;
       const monster = new MonsterEntity(
         `monster-${this.monsterIdCounter++}`,
         text,

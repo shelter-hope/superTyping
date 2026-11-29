@@ -12,6 +12,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * AI 助手公开 API：训练摘要与会话聊天。
+ * 需登录；聊天副作用写 ai 会话/消息表，LLM 经 LlmWorkflowClient。
+ */
 @RestController
 @RequestMapping("/api/v1/ai")
 public class AiController {

@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.UUID;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class WsTicketService {
     private static final Duration TTL = Duration.ofSeconds(30);

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.chat.support.client.UserSvcFriendsClient;
 import com.typinggame.chat.service.MessageService;
-import com.typinggame.chat.support.UserProfileClient;
+import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.common.im.ImContracts;
 import com.typinggame.dto.message.MessageDTO;
 import com.typinggame.dto.user.UserProfileDTO;

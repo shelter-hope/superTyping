@@ -6,6 +6,9 @@ import com.typinggame.dto.auth.UserLoginDTO;
 import com.typinggame.dto.auth.UserRegisterDTO;
 import com.typinggame.dto.user.UserDTO;
 
+/**
+ * 领域服务接口。
+ */
 public interface AuthService {
     TokenResponseDTO register(UserRegisterDTO userRegisterDTO);
 

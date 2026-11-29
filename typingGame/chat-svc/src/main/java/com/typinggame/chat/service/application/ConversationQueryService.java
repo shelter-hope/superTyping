@@ -2,7 +2,7 @@ package com.typinggame.chat.service.application;
 
 import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
-import com.typinggame.chat.support.UserProfileClient;
+import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.dto.message.MessageDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.chat.entity.FriendChatMessage;
@@ -17,6 +17,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class ConversationQueryService {
     private final UserConversationRepository userConversationRepository;
