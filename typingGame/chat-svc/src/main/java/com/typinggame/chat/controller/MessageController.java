@@ -22,6 +22,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 好友消息与附件公开 API；出站为 MessageDTO / ChatAttachmentDTO，不暴露 JPA 实体。
+ */
 @RestController
 @RequestMapping("/api/v1/messages")
 public class MessageController {
@@ -80,18 +83,19 @@ public class MessageController {
         return ResponseEntity.ok(ResultMessage.success(chatAttachmentService.store(getCurrentUserId(), file)));
     }
 
+    /** 下载附件；图片 inline、其它 attachment；鉴权与 ACL 由 ChatAttachmentService 判定。 */
     @GetMapping("/attachments/{id}")
     public ResponseEntity<FileSystemResource> downloadAttachment(@PathVariable("id") Integer id) {
         ChatAttachmentService.Download download = chatAttachmentService.loadFor(getCurrentUserId(), id);
-        var attachment = download.attachment();
-        boolean inline = attachment.getKind() != null && attachment.getKind() == MessagePolicy.TYPE_IMAGE;
+        var meta = download.meta();
+        boolean inline = meta.getKind() != null && meta.getKind() == MessagePolicy.TYPE_IMAGE;
         ContentDisposition disposition = ContentDisposition.builder(inline ? "inline" : "attachment")
-                .filename(attachment.getOriginalName(), StandardCharsets.UTF_8)
+                .filename(meta.getOriginalName(), StandardCharsets.UTF_8)
                 .build();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .contentType(MediaType.parseMediaType(attachment.getMediaType()))
-                .contentLength(attachment.getSizeBytes() == null ? 0 : attachment.getSizeBytes())
+                .contentType(MediaType.parseMediaType(meta.getMediaType()))
+                .contentLength(meta.getSizeBytes() == null ? 0 : meta.getSizeBytes())
                 .body(new FileSystemResource(download.path()));
     }
 

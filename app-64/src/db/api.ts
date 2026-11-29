@@ -1,3 +1,7 @@
+/**
+ * @deprecated 业务代码请直接从 `@/services/<domain>` 导入。
+ * 本文件仅为过渡期兼容再导出，禁止新增引用。
+ */
 export * from '@/services/auth';
 export * from '@/services/user';
 export * from '@/services/game';

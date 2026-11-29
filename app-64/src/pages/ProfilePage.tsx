@@ -11,17 +11,11 @@ import EditProfileDialog from '@/components/profile/EditProfileDialog';
 import { getDisplayName } from '@/lib/avatars';
 import { useToast } from '@/hooks/use-toast';
 import { formatNum } from '@/utils';
-import {
-  getAiTrainingSummary,
-  getErrorComparison,
-  getMostErrorCharacters,
-  getTopKeyConfusions,
-  getUserGameRecords,
-  getUserStats,
-  type KeyConfusionPair,
-  type UserStats,
-} from '@/db/api';
-import type { AiTrainingSummary } from '@/db/api';
+import { getAiTrainingSummary } from '@/services/ai';
+import { getUserGameRecords } from '@/services/game';
+import { getErrorComparison, getMostErrorCharacters, getTopKeyConfusions, type KeyConfusionPair } from '@/services/stats';
+import { getUserStats, type UserStats } from '@/services/user';
+import type { AiTrainingSummary } from '@/services/ai';
 import type { GameRecord, CharacterStat } from '@/types/database';
 
 function dateLabel(value?: string | null) {

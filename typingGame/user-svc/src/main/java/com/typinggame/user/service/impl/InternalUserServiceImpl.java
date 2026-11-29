@@ -151,12 +151,14 @@ public class InternalUserServiceImpl implements InternalUserService {
         return l.max(r);
     }
 
-    private static UserProfileDTO toProfile(UserInfo user) {        return UserProfileDTO.builder()
+    private static UserProfileDTO toProfile(UserInfo user) {
+        return UserProfileDTO.builder()
                 .userId(user.getUserId())
                 .username(user.getUsername())
                 .nickname(user.getNickname())
                 .signature(user.getSignature())
                 .avatar(user.getAvatar())
+                .role(user.getRole())
                 .status(user.getStatus())
                 .enabled(user.getEnabled())
                 .bestScore(user.getBestScore())

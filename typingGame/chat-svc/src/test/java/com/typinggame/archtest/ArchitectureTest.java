@@ -28,6 +28,18 @@ public class ArchitectureTest {
             .because("controller 只做 HTTP 编排，数据访问必须经过 service")
             .allowEmptyShould(true);
 
+    /**
+     * 公开/管理 Controller 不得直接依赖 entity（出站用 dto）。
+     * 名称含 Internal 的内部编排 Controller 暂豁免，待后续收口。
+     */
+    @ArchTest
+    static final ArchRule controller_must_not_depend_on_entity = noClasses()
+            .that().resideInAPackage("..controller..")
+            .and().haveSimpleNameNotContaining("Internal")
+            .should().dependOnClassesThat().resideInAPackage("..entity..")
+            .because("controller 出站必须用 dto/view，禁止把 JPA 实体泄漏到 HTTP 契约")
+            .allowEmptyShould(true);
+
     @ArchTest
     static final ArchRule service_must_not_depend_on_controller = noClasses()
             .that().resideInAPackage("..service..")

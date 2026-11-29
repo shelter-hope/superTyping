@@ -1,6 +1,6 @@
 // 系统词库管理
 import { useEffect, useState } from 'react';
-import { adminGetSystemDictionaries, adminGetSystemDictionaryWords, adminGetCustomDictionaries, type AdminPageResult } from '@/db/api';
+import { adminGetSystemDictionaries, adminGetSystemDictionaryWords, adminGetCustomDictionaries, type AdminPageResult } from '@/services/admin';
 import {
   adminCreateSystemDictionary,
   adminDeleteSystemDictionary,

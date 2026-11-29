@@ -1,7 +1,7 @@
 // 排行榜条目管理
 import { formatNum } from '@/utils';
 import { useEffect, useState } from 'react';
-import { adminGetLeaderboardEntries } from '@/db/api';
+import { adminGetLeaderboardEntries } from '@/services/admin';
 import type { LeaderboardEntry } from '@/types/database';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

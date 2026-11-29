@@ -87,12 +87,13 @@ entity ← 仅 repository / service / config / support
 每个服务（含 api-gateway）都有 `src/test/java/com/typinggame/archtest/ArchitectureTest.java`，扫描 `com.typinggame` 并强制以下规则（规则通过 `allowEmptyShould` 容忍「本服务没有该层」的情况）：
 
 1. `controller` 不得依赖 `repository`；
-2. `service` 不得依赖 `controller`；
-3. `repository` 不得依赖 `service` / `controller`；
-4. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）。
+2. `controller` 不得依赖 `entity`（出站用 dto/view；类名含 `Internal` 的内部编排 Controller 暂豁免）；
+3. `service` 不得依赖 `controller`；
+4. `repository` 不得依赖 `service` / `controller`；
+5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）。
 
 后续阶段追加（见第 9 节）：
-- P2：`controller` 不得依赖 `entity`（存量违规归零后改为严格规则）；
+- P2：去掉 `Internal*` Controller 对 entity 的豁免，全部改为 dto 出站；
 - P2：禁止跨服务 `com.typinggame.<其它服务>` 编译期依赖（由独立 `arch-tests` 模块检查，因为单服务 classpath 看不到其它服务）；
 - P3：禁止 `common` 包被新代码引用。
 
@@ -207,12 +208,24 @@ entity ← 仅 repository / service / config / support
 
 
 
-## 10. 提交与评审检查清单
+## 10. 注释约定（意图注释）
+
+与仓库根目录 `.trae/rules/project-rules.md` §9.1、`AGENTS.md`「Intent comments」一致。后端新增或实质改动的代码必须：
+
+- 类 / 模块文件头用中文写清职责与边界；
+- 公开 Controller 接口说明用途、鉴权前提、关键副作用；
+- `support.client` / `/api/v1/internal/**` 写明对端服务与失败降级；
+- 算法与非显然分支写清「为什么」，禁止复述代码字面逻辑。
+
+Controller **不得**在方法签名中返回 `entity`；应返回本服务 `dto` 或 `libs/kernel` 中的跨服务 DTO。
+
+## 11. 提交与评审检查清单
 
 - [ ] 新类放在 7 个包的正确位置，没有新增第 8 个包；
 - [ ] controller 不返回 entity、不注入 repository；
 - [ ] 没有新增跨服务实体引用；
 - [ ] 配置只改对应文件，不内联连接串；
 - [ ] 新增表/字段同时提交 SQL；
+- [ ] 意图注释符合第 10 节；
 - [ ] `mvn -q -DskipTests compile` 通过，改动模块 `mvn test` 通过；
 - [ ] `ArchitectureTest` 未被跳过或删除。

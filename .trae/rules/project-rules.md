@@ -39,6 +39,8 @@
 
 4. 坚持 KISS 简洁克制原则，杜绝过度设计；不提前实现短期内无需使用的抽象；同时预留合理扩展点。
 
+5. **高内聚低耦合（可检查）**：一文件一主责；页面只编排、业务进 `features`/`service`；依赖单向（FE `pages→features/services`，BE `controller→service→repository`）；跨边界用显式 API/DTO，不共享 entity、不偷读他服务表。
+
 ---
 
 ## 三、项目结构约定
@@ -47,34 +49,49 @@
 
 - `app-64/`：前端 React + Vite 项目。
 - `typingGame/`：后端 Spring Boot 微服务父工程。
-- `typingGame/libs/kernel/`：共享内核库（实体、DTO、枚举、工具、VO、全局异常）；只放跨服务复用且无业务归属的代码。
+- `typingGame/docs/backend-structure-spec.md`：后端目录 / 分层 / 配置的**唯一权威**规范；本规则与其冲突时以该文件为准。
+- `typingGame/libs/kernel/`：共享内核库（DTO、枚举、工具、VO、全局异常）；**不含 JPA 实体**。新实体一律建在归属服务的 `entity/`。
 - `typingGame/libs/security/`：认证授权库（JWT 签发校验、认证过滤器、令牌吊销）。
-- `typingGame/libs/`：只放库，不放可启动服务；`typingGame/common/` 已在 P1 删除，不得恢复。
+- `typingGame/libs/`：只放库，不放可启动服务；`typingGame/common/` 已删除，不得恢复。
 - `typingGame/api-gateway/`：统一网关入口。
-- `typingGame/user-svc/`：用户、登录、配置、好友关系等用户域能力。
-- `typingGame/game-core-svc/`：游戏记录、统计、自适应、怪物、模型配置、排行榜等游戏核心能力。
+- `typingGame/user-svc/`：用户、登录、配置、好友关系。
+- `typingGame/game-core-svc/`：对局记录、统计、自适应、怪物、模型、排行榜。
 - `typingGame/chat-svc/`：好友消息、通知、即时通讯。
-- `typingGame/dict-svc/`：系统词库、自定义词库、词条与词库文件。对局抽词与练习回写通过 dict-svc 的内部接口（`/api/v1/internal/dictionaries/*`）完成，game-core 不再直连词库表。
-- `typingGame/ai-svc/`：AI 会话、训练摘要、AI 消息等能力。
-- `typingGame/admin-svc/`：管理后台聚合服务，只做聚合/代理，不承载领域规则。
+- `typingGame/dict-svc/`：系统 / 自定义词库与词条。
+- `typingGame/ai-svc/`：AI 会话、训练摘要。
+- `typingGame/lab-svc/`：群体智能实验室（算法目录、预设、实验快照）。
+- `typingGame/admin-svc/`：管理后台聚合 / 代理，不承载领域规则。
 
-### 3.2 后端分层约定
+### 3.2 后端分层约定（7 包，不多不少）
 
-- `controller`：只负责 HTTP 入参、鉴权上下文、调用 Service、返回响应。
-- `service`：承载业务逻辑、事务边界、跨 Repository 编排。
-- `repository`：只负责数据访问，不写复杂业务判断。
-- `entity`：映射数据库表结构，不直接承载业务流程。
-- `dto/vo`：用于接口请求和响应，避免直接暴露不必要实体字段。
-- `config`：框架配置、客户端配置、Bean 配置。
+每个服务包根为 `com.typinggame.<svc>`，固定：
 
-### 3.3 前端分层约定
+- `controller`：HTTP 入参、鉴权上下文、调 Service、**只返回 dto**；禁止注入 repository、禁止返回 entity。
+- `service`（+ `service.impl`）：业务逻辑、事务、跨 Repository 编排；领域子包只允许挂在 `service.*` 下。
+- `repository`：Spring Data 访问，不写复杂业务判断。
+- `entity`：本服务拥有的 JPA 实体；不得出现在 controller 方法签名中。
+- `dto`：本服务请求 / 响应；跨服务契约放 `libs/kernel` 的 `com.typinggame.dto.*`。
+- `config`：`@Configuration` / Security / Bean；不放业务异常类型（异常映射放 `support`）。
+- `support`：跨服务 `*.client.*Client`、异常、mapper、util。
 
-- `src/pages/`：页面级组件，负责页面编排和路由入口。
-- `src/components/`：可复用 UI 或业务组件。
-- `src/db/` 或 API 客户端目录：统一封装后端请求，不在页面中散落 `fetch/axios` 配置。
-- `src/hooks/`：复用状态逻辑或副作用逻辑。
-- `src/types/`：共享类型定义。
-- `src/styles/` 或全局 CSS：全局样式、主题变量和基础样式。
+依赖方向：`controller → service → repository → entity`；跨服务只走 `support.client` → `/api/v1/internal/**`。
+
+### 3.3 前端分层约定（app-64/src）
+
+| 目录 | 职责 |
+|------|------|
+| `pages/` | 路由页面编排；不直连 axios |
+| `components/` | 可复用 UI（`ui/`=shadcn，`common/`=壳层） |
+| `features/` | 领域逻辑、hooks、纯函数、特性内组件 |
+| `services/` | **唯一** HTTP API 封装（按后端域拆分） |
+| `db/` | 仅 `apiClient`、拦截器、token/refresh；**不是**业务 API 目录 |
+| `workbench/` | 多应用 Manifest、注册表、路由装配 |
+| `contexts/` | 跨应用状态（auth、game config） |
+| `game/` | 非 React 引擎 / 仿真 |
+| `hooks/` | 跨特性通用 hooks |
+| `types/` | 共享 DTO / 领域类型 |
+
+新页面挂 `workbench/apps/<id>.tsx`；新 HTTP 只加 `services/<domain>.ts`。禁止 `pages`/`components`/`features` 直接 `axios`/`fetch`。`@/db/api` 为废弃再导出，业务代码必须 `import from '@/services/...'`。
 
 ---
 
@@ -126,8 +143,9 @@
 
 ### 4.6 前端接口调用规范
 
-- 所有接口调用必须走统一 API 客户端。
-- 前端统一入口为网关 `http://localhost:8080`，业务路径形如 `/api/v1/...`；网关按服务名 `PrefixPath=/<svc>` 与服务自身 `context-path` 配对，二者一致性由 `GatewayRouteConsistencyTest` 守护。
+- 业务代码从 `@/services/<domain>` 导入 API；`apiClient` 仅在 `services/` 与 `db/client` 中使用。
+- `@/db/api` 已废弃，禁止新增引用。
+- 前端统一入口为网关 `http://localhost:8080`，业务路径形如 `/api/v1/...`；网关 `PrefixPath=/<svc>` 与服务 `context-path` 配对，由 `GatewayRouteConsistencyTest` 守护。
 - 请求必须携带必要认证信息，禁止在业务组件中硬编码 token。
 - 统一处理 401、403、500、网络失败、超时等错误场景。
 - 分页参数统一使用 `page`、`pageSize`，页码从 1 开始，除非接口文档明确说明。
@@ -250,9 +268,21 @@
 
 4. 善用提前 `return` 扁平化代码，尽可能减少 if 嵌套层级，降低阅读负担。
 
-5. 核心抽象接口、门面方法、复杂策略必须补充 JavaDoc；复杂分支注释说明判断意图，不只复述代码字面逻辑。
+5. 统一代码排版格式，导包、换行、空格保持整洁。
 
-6. 统一代码排版格式，导包、换行、空格保持整洁。
+### 9.1 意图注释（强制）
+
+使用**中文**写清「为什么 / 边界」，禁止复述代码字面逻辑（如 `// 获取用户`、`// 返回结果`）。
+
+**必须写：**
+
+1. 新建或实质改动的**类 / 模块文件头**：一句话职责与边界。
+2. **Controller 公开接口**或前端 `services` 导出函数：用途、鉴权前提、关键副作用。
+3. **跨服务 Client / internal API**：调用谁、失败降级策略。
+4. **算法、规则引擎、非显然分支**：计算或判断意图。
+5. 复杂事务边界：在方法 Javadoc 点明；Spring 注解（`@RestController` / `@Service` / `@Transactional` / `@Valid` 等）按职责用到位。
+
+**不要写：** getter/琐碎赋值的废话注释；用注释掉的死代码当文档。
 
 ---
 

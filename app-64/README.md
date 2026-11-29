@@ -84,49 +84,21 @@
 ```
 app-64/
 ├── src/
-│   ├── components/              # 业务与 UI 组件
-│   │   ├── admin/               # 管理后台组件
-│   │   ├── ai/                  # AI 助手组件
-│   │   ├── common/              # 通用组件
-│   │   ├── game/                # 游戏核心组件
-│   │   ├── profile/             # 用户资料组件
-│   │   ├── stats/               # 统计分析组件
-│   │   ├── trends/              # 趋势图表组件
-│   │   └── ui/                  # UI 基础组件 (shadcn/ui)
-│   ├── contexts/                # React Context
-│   │   ├── AuthContext.tsx      # 认证状态管理
-│   │   └── GameConfigContext.tsx # 游戏配置管理
-│   ├── db/                      # API 客户端配置
-│   │   ├── client.ts            # axios 实例配置（含拦截器）
-│   │   └── api.ts               # 统一 API 导出入口（过渡层）
-│   ├── game/                    # 游戏引擎与逻辑
-│   │   ├── AdaptiveSystem.ts    # 自适应系统
-│   │   ├── DataAnalyzer.ts      # 数据分析仪
-│   │   ├── DifficultyController.ts # 难度控制器
-│   │   ├── GameEngine.ts        # 游戏引擎核心
-│   │   ├── InputHandler.ts      # 输入处理器
-│   │   ├── Monster.ts           # 怪物类
-│   │   ├── MonsterGenerator.ts  # 怪物生成器
-│   │   ├── SoundSystem.ts       # 音效系统
-│   │   └── types.ts             # 游戏类型定义
-│   ├── hooks/                   # 自定义 Hooks
+│   ├── components/              # 可复用 UI（ui/=shadcn，common/=壳层）
+│   ├── contexts/                # 跨应用状态（auth、game config）
+│   ├── db/                      # 仅 apiClient / 拦截器；api.ts 已废弃
+│   ├── features/                # 领域逻辑、hooks、特性内组件
+│   ├── game/                    # 非 React 引擎 / 仿真
+│   ├── hooks/                   # 跨特性通用 Hooks
 │   ├── lib/                     # 工具库
-│   ├── pages/                   # 页面组件
-│   ├── services/                # API 服务层（按业务域拆分）
-│   │   ├── auth.ts              # 认证服务 → user-svc
-│   │   ├── user.ts              # 用户服务 → user-svc
-│   │   ├── game.ts              # 游戏服务 → game-core-svc
-│   │   ├── stats.ts             # 统计服务 → game-core-svc
-│   │   ├── dictionary.ts        # 词库服务 → dict-svc
-│   │   ├── social.ts            # 社交服务 → user-svc / chat-svc
-│   │   ├── ai.ts                # AI 服务 → ai-svc
-│   │   └── admin.ts             # 管理服务 → 各服务
-│   ├── types/                   # TypeScript 类型定义
+│   ├── pages/                   # 路由页面编排
+│   ├── services/                # 唯一 HTTP API 层（业务从此导入）
+│   │   ├── auth.ts / user.ts / game.ts / stats.ts / dictionary.ts
+│   │   ├── social.ts / ai.ts / admin.ts / lab.ts
+│   ├── types/                   # 共享 TypeScript 类型
 │   ├── utils/                   # 工具函数
-│   │   ├── index.ts             # 通用工具（含统一错误处理）
-│   │   ├── trendData.ts         # 趋势数据处理
-│   │   └── trendData.test.ts    # 趋势数据测试
-│   ├── routes.tsx               # 路由配置
+│   ├── workbench/               # 多应用 Manifest、注册表、路由装配
+│   ├── routes.tsx               # 委托 buildWorkbenchRoutes()
 │   ├── App.tsx                  # 应用根组件
 │   ├── main.tsx                 # 应用入口
 │   ├── index.css                # 全局样式

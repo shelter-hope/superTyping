@@ -1,6 +1,6 @@
 // 后台操作日志：admin-svc 对所有写操作（POST/PATCH/PUT/DELETE）自动记录
 import { Fragment, useEffect, useState } from 'react';
-import { adminGetOperationLogs, type AdminOperationLogEntry } from '@/db/api';
+import { adminGetOperationLogs, type AdminOperationLogEntry } from '@/services/admin';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

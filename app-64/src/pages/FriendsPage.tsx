@@ -33,17 +33,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
 import type { FriendRequestDTO, FriendResponseDTO } from '@/types/database';
-import {
-  getFriendList,
-  searchUsers,
-  sendFriendRequest,
-  deleteFriend,
-  getFriendRequests,
-  handleFriendRequest,
-  blockFriend,
-  unblockFriend,
-  getBlockedFriends,
-} from '@/db/api';
+import { getFriendList, searchUsers, sendFriendRequest, deleteFriend, getFriendRequests, handleFriendRequest, blockFriend, unblockFriend, getBlockedFriends } from '@/services/social';
 
 /** 列表里的方框头像：姓名单字，发丝线边框，不用圆形徽章 */
 function SquareAvatar({

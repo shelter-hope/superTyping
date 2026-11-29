@@ -1,6 +1,6 @@
 // 系统参数管理
 import { useEffect, useState } from 'react';
-import { adminGetSystemParams, type AdminPageResult } from '@/db/api';
+import { adminGetSystemParams, type AdminPageResult } from '@/services/admin';
 import type { SystemParam } from '@/types/database';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

@@ -33,7 +33,7 @@ import NotificationManagement from '@/components/admin/NotificationManagement';
 import OperationLogView from '@/components/admin/OperationLogView';
 import AdvancedConfigManagement from '@/components/admin/AdvancedConfigManagement';
 import LabManagement from '@/components/admin/LabManagement';
-import { adminGetOverview, type AdminOverview } from '@/db/api';
+import { adminGetOverview, type AdminOverview } from '@/services/admin';
 import { useToast } from '@/hooks/use-toast';
 
 type TabType =

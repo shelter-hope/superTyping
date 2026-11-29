@@ -3,14 +3,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
 import { imSocket, type ImEvent, type ImStatus } from '@/services/imSocket';
 import type { MessageDTO, Profile } from '@/types/database';
-import {
-  getProfile,
-  getMessagesByFriend,
-  sendMessage,
-  markAsReadByFriend,
-  uploadAttachment,
-  recallMessage,
-} from '@/db/api';
+import { getMessagesByFriend, sendMessage, markAsReadByFriend, uploadAttachment, recallMessage } from '@/services/social';
+import { getProfile } from '@/services/user';
 import { IM_EVENT } from './contracts';
 import { mergeMessages } from './messageMerge';
 

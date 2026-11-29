@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { completeGameRound, createGameRecord, getNextRound, createGameSession, type GameRecordUploadResult, type MonsterDataDTO } from '@/db/api';
+import { completeGameRound, createGameRecord, getNextRound, createGameSession, type GameRecordUploadResult, type MonsterDataDTO } from '@/services/game';
 import { GameEngine, type RoundMonsterItem } from '@/game/GameEngine';
 import { SoundSystem } from '@/game/SoundSystem';
 import type { CharacterStat, GameEvent, GameState, GameStats } from '@/game/types';
