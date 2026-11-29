@@ -1,5 +1,7 @@
 package com.typinggame.game.service.admin;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import com.typinggame.common.admin.AdminFilter;
 import com.typinggame.common.admin.AdminPageSupport;
 import com.typinggame.game.entity.GameRecord;
@@ -16,21 +18,25 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+/** 管理端对局记录 / 字符统计 / 怪物数据查询与修补。 */
 @Service
 public class RecordAdminService {
     private final GameRecordRepository gameRecordRepository;
     private final MonsterDataRepository monsterDataRepository;
     private final CharacterStatsRepository characterStatsRepository;
     private final StringParentRepository stringParentRepository;
+    private final ObjectMapper objectMapper;
 
     public RecordAdminService(GameRecordRepository gameRecordRepository,
                               MonsterDataRepository monsterDataRepository,
                               CharacterStatsRepository characterStatsRepository,
-                              StringParentRepository stringParentRepository) {
+                              StringParentRepository stringParentRepository,
+                              ObjectMapper objectMapper) {
         this.gameRecordRepository = gameRecordRepository;
         this.monsterDataRepository = monsterDataRepository;
         this.characterStatsRepository = characterStatsRepository;
         this.stringParentRepository = stringParentRepository;
+        this.objectMapper = objectMapper;
     }
 
     public Map<String, Object> getGameRecords(int page, int pageSize, Integer userId, String gameMode) {
@@ -39,15 +45,11 @@ public class RecordAdminService {
     }
 
     @Transactional
-    public boolean updateGameRecord(Integer recordId, GameRecord updates) {
+    public boolean updateGameRecord(Integer recordId, Map<String, Object> updates) {
         GameRecord record = gameRecordRepository.findById(recordId).orElse(null);
-        if (record == null) return false;
-        if (updates.getTotalScore() != null) record.setTotalScore(updates.getTotalScore());
-        if (updates.getRoundNum() != null) record.setRoundNum(updates.getRoundNum());
-        if (updates.getAvgSpeed() != null) record.setAvgSpeed(updates.getAvgSpeed());
-        if (updates.getPeakSpeed() != null) record.setPeakSpeed(updates.getPeakSpeed());
-        if (updates.getAvgAccuracy() != null) record.setAvgAccuracy(updates.getAvgAccuracy());
-        if (updates.getPeakAccuracy() != null) record.setPeakAccuracy(updates.getPeakAccuracy());
+        if (record == null || updates == null) return false;
+        GameRecord patch = objectMapper.convertValue(updates, GameRecord.class);
+        PartialUpdate.copyNonNull(patch, record, "recordId", "userId", "createTime");
         gameRecordRepository.save(record);
         return true;
     }

@@ -8,6 +8,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import jakarta.persistence.Entity;
+import org.springframework.web.client.RestTemplate;
 
 /**
  * 后端结构护栏：与 {@code docs/backend-structure-spec.md} 第 4 节一一对应。
@@ -28,14 +29,9 @@ public class ArchitectureTest {
             .because("controller 只做 HTTP 编排，数据访问必须经过 service")
             .allowEmptyShould(true);
 
-    /**
-     * 公开/管理 Controller 不得直接依赖 entity（出站用 dto）。
-     * 名称含 Internal 的内部编排 Controller 暂豁免，待后续收口。
-     */
     @ArchTest
     static final ArchRule controller_must_not_depend_on_entity = noClasses()
             .that().resideInAPackage("..controller..")
-            .and().haveSimpleNameNotContaining("Internal")
             .should().dependOnClassesThat().resideInAPackage("..entity..")
             .because("controller 出站必须用 dto/view，禁止把 JPA 实体泄漏到 HTTP 契约")
             .allowEmptyShould(true);
@@ -59,5 +55,13 @@ public class ArchitectureTest {
             .that().areAnnotatedWith(Entity.class)
             .should().resideInAPackage("..entity..")
             .because("JPA 实体必须集中在 entity 包，便于按服务划清表归属")
+            .allowEmptyShould(true);
+
+    /** RestTemplate 仅允许出现在 config / support.client；controller/service 不得直接注入。 */
+    @ArchTest
+    static final ArchRule controller_and_service_must_not_depend_on_rest_template = noClasses()
+            .that().resideInAnyPackage("..controller..", "..service..")
+            .should().dependOnClassesThat().areAssignableTo(RestTemplate.class)
+            .because("跨服务 HTTP 必须封装在 support.client.*Client")
             .allowEmptyShould(true);
 }

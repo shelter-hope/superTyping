@@ -44,6 +44,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class ConfigAdminService {
     private final SystemParamRepository systemParamRepository;
@@ -108,9 +111,17 @@ public class ConfigAdminService {
         return AdminPageSupport.pageMap("items", systemParamRepository.findAll(f, pageable(page, pageSize, null)));
     }
 
-    public List<?> getSystemMonsterTypeConfigs() { return systemMonsterTypeConfigRepository.findAll(); }
-    public List<?> getSystemMonsterCommonConfigs() { return systemMonsterCommoConfigRepository.findAll(); }
-    public List<?> getMonsterConfigs() { return systemMonsterConfigRepository.findAll(); }
+    public List<Map<String, Object>> getSystemMonsterTypeConfigs() {
+        return AdminPageSupport.toPlainMaps(systemMonsterTypeConfigRepository.findAll());
+    }
+
+    public List<Map<String, Object>> getSystemMonsterCommonConfigs() {
+        return AdminPageSupport.toPlainMaps(systemMonsterCommoConfigRepository.findAll());
+    }
+
+    public List<Map<String, Object>> getMonsterConfigs() {
+        return AdminPageSupport.toPlainMaps(systemMonsterConfigRepository.findAll());
+    }
 
     @Transactional
     public void updateMonsterConfig(String type, Map<String, Object> updates) {
@@ -145,39 +156,43 @@ public class ConfigAdminService {
         return AdminPageSupport.pageMap("items", modelInitParamsRepository.findAll(pageable(page, pageSize, null)));
     }
 
-    public List<ModelInitParams> getModelInitParamsByMode(String gameMode) {
-        return modelInitParamsRepository.findByGameMode(gameMode);
+    public List<Map<String, Object>> getModelInitParamsByMode(String gameMode) {
+        return AdminPageSupport.toPlainMaps(modelInitParamsRepository.findByGameMode(gameMode));
     }
 
-    public boolean updateModelConstant(Integer id, ModelConstant body) {
+    public boolean updateModelConstant(Integer id, Map<String, Object> body) {
         ModelConstant existing = modelConstantRepository.findById(id).orElse(null);
-        if (existing == null) return false;
-        PartialUpdate.copyNonNull(body, existing, "constantId");
+        if (existing == null || body == null) return false;
+        ModelConstant patch = objectMapper.convertValue(body, ModelConstant.class);
+        PartialUpdate.copyNonNull(patch, existing, "constantId");
         existing.setUpdateTime(new Date());
         modelConstantRepository.save(existing);
         return true;
     }
 
-    public boolean updateModelInitParam(Integer id, ModelInitParams body) {
+    public boolean updateModelInitParam(Integer id, Map<String, Object> body) {
         ModelInitParams existing = modelInitParamsRepository.findById(id).orElse(null);
-        if (existing == null) return false;
-        PartialUpdate.copyNonNull(body, existing, "paramId", "updatedAt");
+        if (existing == null || body == null) return false;
+        ModelInitParams patch = objectMapper.convertValue(body, ModelInitParams.class);
+        PartialUpdate.copyNonNull(patch, existing, "paramId", "updatedAt");
         modelInitParamsRepository.save(existing);
         return true;
     }
 
-    public boolean updateMonsterTypeConfig(Integer id, SystemMonsterTypeConfig body) {
+    public boolean updateMonsterTypeConfig(Integer id, Map<String, Object> body) {
         SystemMonsterTypeConfig existing = systemMonsterTypeConfigRepository.findById(id).orElse(null);
         if (existing == null || body == null) return false;
-        PartialUpdate.copyNonNull(body, existing, "id", "updatedAt");
+        SystemMonsterTypeConfig patch = objectMapper.convertValue(body, SystemMonsterTypeConfig.class);
+        PartialUpdate.copyNonNull(patch, existing, "id", "updatedAt");
         systemMonsterTypeConfigRepository.save(existing);
         return true;
     }
 
-    public boolean updateMonsterCommonConfig(Integer id, SystemMonsterCommoConfig body) {
+    public boolean updateMonsterCommonConfig(Integer id, Map<String, Object> body) {
         SystemMonsterCommoConfig existing = systemMonsterCommoConfigRepository.findById(id).orElse(null);
         if (existing == null || body == null) return false;
-        PartialUpdate.copyNonNull(body, existing, "id", "updatedAt");
+        SystemMonsterCommoConfig patch = objectMapper.convertValue(body, SystemMonsterCommoConfig.class);
+        PartialUpdate.copyNonNull(patch, existing, "id", "updatedAt");
         systemMonsterCommoConfigRepository.save(existing);
         return true;
     }

@@ -1,11 +1,6 @@
 package com.typinggame.game.controller;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-import com.typinggame.game.entity.SystemMonsterCommoConfig;
-import com.typinggame.game.entity.SystemMonsterTypeConfig;
-import com.typinggame.game.entity.GameRecord;
-import com.typinggame.game.entity.ModelConstant;
-import com.typinggame.game.entity.ModelInitParams;
 import com.typinggame.game.service.InternalAdminService;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +10,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * game-core 管理端内部 API：分页/配置/规则均以 Map 出站，不暴露 JPA 实体。
+ * 仅集群内可达（网关对 /internal/ 返回 404）。
+ */
 @Tag(name = "internal", description = "服务间内部接口（网关对 /internal/ 返回 404）")
 @RestController
 @RequestMapping("/api/v1/internal/admin")
@@ -32,7 +31,7 @@ public class InternalAdminController {
     }
 
     @PatchMapping("/game-records/{recordId}")
-    public ResponseEntity<ResultMessage<Void>> updateGameRecord(@PathVariable Integer recordId, @RequestBody GameRecord updates) {
+    public ResponseEntity<ResultMessage<Void>> updateGameRecord(@PathVariable Integer recordId, @RequestBody Map<String, Object> updates) {
         return internalAdminService.updateGameRecord(recordId, updates) ? ResponseEntity.ok(ResultMessage.success()) : ResponseEntity.badRequest().body(ResultMessage.error("记录不存在"));
     }
 
@@ -77,9 +76,9 @@ public class InternalAdminController {
         return ok(internalAdminService.getSystemParams(page, pageSize, paramName));
     }
 
-    @GetMapping("/system-monster-type-configs") public ResponseEntity<ResultMessage<List<?>>> monsterTypes() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getSystemMonsterTypeConfigs())); }
-    @GetMapping("/system-monster-common-configs") public ResponseEntity<ResultMessage<List<?>>> monsterCommons() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getSystemMonsterCommonConfigs())); }
-    @GetMapping("/monster-configs") public ResponseEntity<ResultMessage<List<?>>> monsterConfigs() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getMonsterConfigs())); }
+    @GetMapping("/system-monster-type-configs") public ResponseEntity<ResultMessage<List<Map<String, Object>>>> monsterTypes() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getSystemMonsterTypeConfigs())); }
+    @GetMapping("/system-monster-common-configs") public ResponseEntity<ResultMessage<List<Map<String, Object>>>> monsterCommons() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getSystemMonsterCommonConfigs())); }
+    @GetMapping("/monster-configs") public ResponseEntity<ResultMessage<List<Map<String, Object>>>> monsterConfigs() { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getMonsterConfigs())); }
 
     @PatchMapping("/monster-configs/{type}")
     public ResponseEntity<ResultMessage<Void>> updateMonsterConfig(@PathVariable String type, @RequestBody Map<String, Object> body) {
@@ -89,18 +88,18 @@ public class InternalAdminController {
 
     @GetMapping("/model-constants") public ResponseEntity<ResultMessage<Map<String, Object>>> modelConstants(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize) { return ok(internalAdminService.getModelConstants(page, pageSize)); }
     @GetMapping("/model-init-params") public ResponseEntity<ResultMessage<Map<String, Object>>> modelInitParams(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize) { return ok(internalAdminService.getModelInitParams(page, pageSize)); }
-    @GetMapping("/model-init-params/mode/{gameMode}") public ResponseEntity<ResultMessage<List<ModelInitParams>>> modelInitParamsByMode(@PathVariable String gameMode) { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getModelInitParamsByMode(gameMode))); }
-    @PatchMapping("/model-constants/{id}") public ResponseEntity<ResultMessage<Void>> updateModelConstant(@PathVariable Integer id, @RequestBody ModelConstant body) { return internalAdminService.updateModelConstant(id, body) ? ResponseEntity.ok(ResultMessage.success()) : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在")); }
-    @PatchMapping("/model-init-params/{id}") public ResponseEntity<ResultMessage<Void>> updateModelInit(@PathVariable Integer id, @RequestBody ModelInitParams body) { return internalAdminService.updateModelInitParam(id, body) ? ResponseEntity.ok(ResultMessage.success()) : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在")); }
+    @GetMapping("/model-init-params/mode/{gameMode}") public ResponseEntity<ResultMessage<List<Map<String, Object>>>> modelInitParamsByMode(@PathVariable String gameMode) { return ResponseEntity.ok(ResultMessage.success(internalAdminService.getModelInitParamsByMode(gameMode))); }
+    @PatchMapping("/model-constants/{id}") public ResponseEntity<ResultMessage<Void>> updateModelConstant(@PathVariable Integer id, @RequestBody Map<String, Object> body) { return internalAdminService.updateModelConstant(id, body) ? ResponseEntity.ok(ResultMessage.success()) : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在")); }
+    @PatchMapping("/model-init-params/{id}") public ResponseEntity<ResultMessage<Void>> updateModelInit(@PathVariable Integer id, @RequestBody Map<String, Object> body) { return internalAdminService.updateModelInitParam(id, body) ? ResponseEntity.ok(ResultMessage.success()) : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在")); }
     @PatchMapping("/system-monster-type-configs/{id}")
-    public ResponseEntity<ResultMessage<Void>> updateMonsterType(@PathVariable Integer id, @RequestBody SystemMonsterTypeConfig body) {
+    public ResponseEntity<ResultMessage<Void>> updateMonsterType(@PathVariable Integer id, @RequestBody Map<String, Object> body) {
         return internalAdminService.updateMonsterTypeConfig(id, body)
                 ? ResponseEntity.ok(ResultMessage.success())
                 : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在"));
     }
 
     @PatchMapping("/system-monster-common-configs/{id}")
-    public ResponseEntity<ResultMessage<Void>> updateMonsterCommon(@PathVariable Integer id, @RequestBody SystemMonsterCommoConfig body) {
+    public ResponseEntity<ResultMessage<Void>> updateMonsterCommon(@PathVariable Integer id, @RequestBody Map<String, Object> body) {
         return internalAdminService.updateMonsterCommonConfig(id, body)
                 ? ResponseEntity.ok(ResultMessage.success())
                 : ResponseEntity.badRequest().body(ResultMessage.error("数据不存在"));
