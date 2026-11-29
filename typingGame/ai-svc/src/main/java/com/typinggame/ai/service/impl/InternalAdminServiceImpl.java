@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+/**
+ * 管理端内部用例：分页查询与配置维护，出站转 Map 快照。
+ */
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
     private final AiConversationRepository aiConversationRepository;

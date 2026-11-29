@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class RecallMessageService {
     private final FriendChatMessageRepository friendChatMessageRepository;

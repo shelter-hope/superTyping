@@ -23,6 +23,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Slf4j
 @Service
 public class FriendServiceImpl implements FriendService {

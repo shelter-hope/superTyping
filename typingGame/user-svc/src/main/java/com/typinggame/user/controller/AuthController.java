@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 
+/**
+ * 认证公开 API：登录/注册/刷新令牌。
+ */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {

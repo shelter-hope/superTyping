@@ -1,6 +1,6 @@
 package com.typinggame.ai.service.impl;
 
-import com.typinggame.ai.support.GameCoreClient;
+import com.typinggame.ai.support.client.GameCoreClient;
 import com.typinggame.dto.ai.AiTrainingSummaryDTO;
 import com.typinggame.dto.game.GameRecordSummaryDTO;
 import com.typinggame.dto.stats.WeakCharDTO;

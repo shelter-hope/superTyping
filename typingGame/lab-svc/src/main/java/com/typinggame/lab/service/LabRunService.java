@@ -25,6 +25,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class LabRunService {
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {

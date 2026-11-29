@@ -7,6 +7,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+/**
+ * 领域服务接口。
+ */
 public interface UserService {
     UserInfo getUserById(Integer userId);
 

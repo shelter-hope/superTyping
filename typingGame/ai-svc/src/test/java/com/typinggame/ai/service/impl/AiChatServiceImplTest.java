@@ -1,10 +1,11 @@
 package com.typinggame.ai.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.typinggame.ai.config.AiLlmConfig;
 import com.typinggame.ai.repository.AiChatMessageRepository;
 import com.typinggame.ai.repository.AiConversationRepository;
 import com.typinggame.ai.service.AiService;
-import com.typinggame.ai.support.UserProfileClient;
+import com.typinggame.ai.support.client.LlmWorkflowClient;
+import com.typinggame.ai.support.client.UserProfileClient;
 import com.typinggame.dto.ai.AiChatRequestDTO;
 import com.typinggame.dto.ai.AiChatResponseDTO;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -32,14 +32,11 @@ class AiChatServiceImplTest {
     @Mock
     private AiService aiService;
 
-    @Mock(name = "aiRestTemplate")
-    private RestTemplate aiRestTemplate;
+    @Mock
+    private LlmWorkflowClient llmWorkflowClient;
 
     @Mock
-    private AiChatServiceImpl.AiLlmConfig.AiLlmProperties aiLlmProperties;
-
-    @Mock
-    private ObjectMapper objectMapper;
+    private AiLlmConfig.AiLlmProperties aiLlmProperties;
 
     @InjectMocks
     private AiChatServiceImpl aiChatService;
@@ -53,7 +50,7 @@ class AiChatServiceImplTest {
 
         assertThat(response.getReply()).isEqualTo("请输入有效内容。");
         assertThat(response.getConversationId()).isZero();
-        verifyNoInteractions(conversationRepository, messageRepository, userProfileClient);
+        verifyNoInteractions(conversationRepository, messageRepository, userProfileClient, llmWorkflowClient);
     }
 
     @Test
@@ -62,6 +59,6 @@ class AiChatServiceImplTest {
 
         assertThat(response.getReply()).isEqualTo("请输入有效内容。");
         assertThat(response.getConversationId()).isZero();
-        verifyNoInteractions(conversationRepository, messageRepository);
+        verifyNoInteractions(conversationRepository, messageRepository, llmWorkflowClient);
     }
 }

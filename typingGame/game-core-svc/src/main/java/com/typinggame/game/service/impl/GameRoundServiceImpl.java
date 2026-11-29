@@ -32,6 +32,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class GameRoundServiceImpl implements GameRoundService {
     private final GameSessionRepository gameSessionRepository;

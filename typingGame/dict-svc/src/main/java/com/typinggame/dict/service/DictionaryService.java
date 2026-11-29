@@ -7,6 +7,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface DictionaryService {
     List<SystemDictionary> getSystemDictionaries();
     List<CustomDictionary> getUserDictionaries(Integer userId);

@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 好友关系公开 API。
+ */
 @RestController
 @RequestMapping("/api/v1/friends")
 public class FriendController {

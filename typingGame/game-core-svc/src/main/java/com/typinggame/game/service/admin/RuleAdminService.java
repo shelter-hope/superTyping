@@ -19,6 +19,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class RuleAdminService {
     static final Map<String, String> RULE_PARAMS = Map.of(

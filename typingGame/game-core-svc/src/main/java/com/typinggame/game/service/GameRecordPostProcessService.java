@@ -7,6 +7,9 @@ import com.typinggame.game.entity.MonsterData;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface GameRecordPostProcessService {
     BigDecimal process(Integer userId, GameRecord record, GameRecordUploadDTO uploadDTO, List<MonsterData> monsters);
 }

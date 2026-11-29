@@ -18,6 +18,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class DictionaryAdminServiceImpl implements DictionaryAdminService {
     private final SystemDictionaryRepository systemDictionaryRepository;

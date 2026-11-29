@@ -19,6 +19,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class InternalUserServiceImpl implements InternalUserService {
 

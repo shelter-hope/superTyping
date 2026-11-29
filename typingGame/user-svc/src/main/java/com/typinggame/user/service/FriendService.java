@@ -5,6 +5,9 @@ import com.typinggame.dto.friend.FriendResponseDTO;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface FriendService {
     List<FriendResponseDTO> getFriendList(Integer userId);
 

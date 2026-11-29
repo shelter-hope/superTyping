@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 @Slf4j
 @Service
 public class OperationLogService {

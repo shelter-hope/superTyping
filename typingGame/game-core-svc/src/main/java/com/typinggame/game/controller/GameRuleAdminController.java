@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 对局相关公开/管理 API。
+ */
 @RestController
 @RequestMapping("/api/v1/internal/admin/game-rules")
 public class GameRuleAdminController {

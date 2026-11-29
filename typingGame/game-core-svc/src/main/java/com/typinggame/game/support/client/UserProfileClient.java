@@ -1,4 +1,4 @@
-package com.typinggame.game.support;
+package com.typinggame.game.support.client;
 
 import com.typinggame.dto.user.DailyStatsUpdateDTO;
 import com.typinggame.dto.user.UserGameSummaryDTO;

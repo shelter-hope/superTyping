@@ -4,11 +4,10 @@ import com.typinggame.user.entity.UserAppConfig;
 import com.typinggame.user.entity.UserInfo;
 import com.typinggame.user.repository.UserAppConfigRepository;
 import com.typinggame.user.service.UserRegistrationInitService;
+import com.typinggame.user.support.client.GameCoreBootstrapClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.Date;
 
@@ -21,18 +20,12 @@ public class UserRegistrationInitServiceImpl implements UserRegistrationInitServ
     private static final Logger log = LoggerFactory.getLogger(UserRegistrationInitServiceImpl.class);
 
     private final UserAppConfigRepository userAppConfigRepository;
-    private final RestTemplate restTemplate;
-    private final String gameCoreBaseUrl;
+    private final GameCoreBootstrapClient gameCoreBootstrapClient;
 
     public UserRegistrationInitServiceImpl(UserAppConfigRepository userAppConfigRepository,
-                                           RestTemplate userRestTemplate,
-                                           @Value("${user.bootstrap.game-core-base-url:http://game-core-svc/game-core-svc}")
-                                           String gameCoreBaseUrl) {
+                                           GameCoreBootstrapClient gameCoreBootstrapClient) {
         this.userAppConfigRepository = userAppConfigRepository;
-        this.restTemplate = userRestTemplate;
-        this.gameCoreBaseUrl = gameCoreBaseUrl.endsWith("/")
-                ? gameCoreBaseUrl.substring(0, gameCoreBaseUrl.length() - 1)
-                : gameCoreBaseUrl;
+        this.gameCoreBootstrapClient = gameCoreBootstrapClient;
     }
 
     @Override
@@ -47,12 +40,7 @@ public class UserRegistrationInitServiceImpl implements UserRegistrationInitServ
         } catch (Exception e) {
             log.error("Init user_app_configs failed for userId={}", userId, e);
         }
-        try {
-            String url = gameCoreBaseUrl + "/api/v1/internal/bootstrap-user/" + userId;
-            restTemplate.postForEntity(url, null, Void.class);
-        } catch (Exception e) {
-            log.error("game-core bootstrap failed for userId={}", userId, e);
-        }
+        gameCoreBootstrapClient.bootstrapUser(userId);
     }
 
     protected void initUserAppConfig(Integer userId) {

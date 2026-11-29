@@ -7,6 +7,9 @@ import com.typinggame.dto.stats.TypingBehaviorDTO;
 
 import java.util.List;
 
+/**
+ * 领域服务接口。
+ */
 public interface StatsService {
     TypingBehaviorDTO analyzeTypingBehavior(Integer userId);
 

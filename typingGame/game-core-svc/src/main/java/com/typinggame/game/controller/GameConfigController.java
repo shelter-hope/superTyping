@@ -21,6 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 对局相关公开/管理 API。
+ */
 @RestController
 @RequestMapping("/api/v1/game/config")
 public class GameConfigController {

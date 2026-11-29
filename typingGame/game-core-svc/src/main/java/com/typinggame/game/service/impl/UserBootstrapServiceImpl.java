@@ -15,7 +15,7 @@ import com.typinggame.game.repository.UserGameModeConfigRepository;
 import com.typinggame.game.repository.UserModelParamsRepository;
 import com.typinggame.game.repository.UserMonsterConfigRepository;
 import com.typinggame.game.service.UserBootstrapService;
-import com.typinggame.game.support.UserProfileClient;
+import com.typinggame.game.support.client.UserProfileClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,6 +26,9 @@ import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class UserBootstrapServiceImpl implements UserBootstrapService {
     private static final String DEFAULT_CHAR_TYPES = "lower,upper,number,punct,operator,chinese,special";

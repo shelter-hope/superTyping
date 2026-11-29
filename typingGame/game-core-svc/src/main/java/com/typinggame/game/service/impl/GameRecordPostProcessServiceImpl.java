@@ -22,7 +22,7 @@ import com.typinggame.game.service.rule.DifficultyRule;
 import com.typinggame.game.service.rule.GeneticRule;
 import com.typinggame.game.service.rule.RuleConfigProvider;
 import com.typinggame.game.service.GameRecordPostProcessService;
-import com.typinggame.game.support.UserProfileClient;
+import com.typinggame.game.support.client.UserProfileClient;
 import com.typinggame.game.support.client.DictionaryPracticeClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +41,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessService {
 

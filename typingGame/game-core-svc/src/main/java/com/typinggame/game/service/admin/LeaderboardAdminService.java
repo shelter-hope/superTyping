@@ -13,6 +13,9 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class LeaderboardAdminService {
     private final GameLeaderboardEntryRepository leaderboardEntryRepository;

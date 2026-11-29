@@ -55,6 +55,9 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.Random;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 public class GameConfigServiceImpl implements GameConfigService {
 

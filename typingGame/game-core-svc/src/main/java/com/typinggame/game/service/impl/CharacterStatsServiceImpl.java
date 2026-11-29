@@ -15,6 +15,9 @@ import java.math.RoundingMode;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 @RequiredArgsConstructor
 public class CharacterStatsServiceImpl implements CharacterStatsService {

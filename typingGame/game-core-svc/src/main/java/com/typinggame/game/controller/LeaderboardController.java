@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 排行榜公开 API。
+ */
 @RestController
 @RequestMapping("/api/v1/leaderboard")
 public class LeaderboardController {

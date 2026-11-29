@@ -1,4 +1,4 @@
-package com.typinggame.chat.support;
+package com.typinggame.chat.support.client;
 
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.dto.user.UserProfilesQueryDTO;

@@ -2,6 +2,9 @@ package com.typinggame.dict.service;
 
 import java.util.Map;
 
+/**
+ * 领域服务接口。
+ */
 public interface InternalAdminService {
     Map<String, Object> getSystemDictionaries(int page, int pageSize, String name, String category, Boolean isActive);
 

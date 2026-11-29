@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 public class LeaderboardServiceImpl implements LeaderboardService {

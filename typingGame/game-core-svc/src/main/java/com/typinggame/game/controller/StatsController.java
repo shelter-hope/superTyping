@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * 统计公开 API。
+ */
 @RestController
 @RequestMapping("/api/v1/stats")
 public class StatsController {

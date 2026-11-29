@@ -12,6 +12,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * AI 助手公开 API。
+ */
 @RestController
 @RequestMapping("/api/v1/ai")
 public class AiController {

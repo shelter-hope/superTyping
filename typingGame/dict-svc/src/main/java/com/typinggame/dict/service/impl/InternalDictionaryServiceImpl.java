@@ -29,6 +29,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 领域服务实现：承接 Controller/用例编排。
+ */
 @Service
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 public class InternalDictionaryServiceImpl implements InternalDictionaryService {

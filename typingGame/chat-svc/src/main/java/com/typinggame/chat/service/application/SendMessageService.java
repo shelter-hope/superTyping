@@ -17,6 +17,9 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.function.IntSupplier;
 
+/**
+ * 领域服务接口。
+ */
 @Service
 public class SendMessageService {
     private final FriendChatMessageRepository friendChatMessageRepository;

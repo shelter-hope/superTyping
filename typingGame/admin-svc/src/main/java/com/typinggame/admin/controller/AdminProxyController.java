@@ -1,8 +1,8 @@
 package com.typinggame.admin.controller;
 
 import com.typinggame.admin.service.OperationLogService;
+import com.typinggame.admin.support.client.AdminProxyClient;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -12,22 +12,23 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 
+/**
+ * 管理端 HTTP 代理：按 AdminRoutes 转发到各服务 `/internal/admin`，并记录写操作日志。
+ */
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminProxyController {
 
-    private final RestTemplate restTemplate;
+    private final AdminProxyClient proxyClient;
     private final OperationLogService operationLogService;
 
-    public AdminProxyController(RestTemplate adminRestTemplate, OperationLogService operationLogService) {
-        this.restTemplate = adminRestTemplate;
+    public AdminProxyController(AdminProxyClient proxyClient, OperationLogService operationLogService) {
+        this.proxyClient = proxyClient;
         this.operationLogService = operationLogService;
     }
 
@@ -37,7 +38,9 @@ public class AdminProxyController {
         String path = request.getRequestURI();
         String adminPrefix = request.getContextPath() + "/api/v1/admin";
         String adminPath = path.startsWith(adminPrefix) ? path.substring(adminPrefix.length()) : path;
-        if (adminPath.isEmpty()) adminPath = "/";
+        if (adminPath.isEmpty()) {
+            adminPath = "/";
+        }
 
         String target = AdminRoutes.resolveTargetService(adminPath);
         String query = request.getQueryString();
@@ -55,15 +58,7 @@ public class AdminProxyController {
         String body = StreamUtils.copyToString(request.getInputStream(), StandardCharsets.UTF_8);
         HttpMethod method = HttpMethod.valueOf(request.getMethod());
 
-        ResponseEntity<String> response;
-        try {
-            response = restTemplate.exchange(url, method, new HttpEntity<>(body.isEmpty() ? null : body, headers), String.class);
-        } catch (HttpStatusCodeException e) {
-            // 透传下游的业务错误（400/403/404 等）及其 message，而不是统一变成 500
-            response = ResponseEntity.status(e.getStatusCode())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(e.getResponseBodyAsString());
-        }
+        ResponseEntity<String> response = proxyClient.exchange(url, method, headers, body);
 
         if (method != HttpMethod.GET && method != HttpMethod.OPTIONS && method != HttpMethod.HEAD) {
             operationLogService.record(currentUserId(), method.name(), "/api/v1/admin" + adminPath, query, body,
@@ -76,7 +71,9 @@ public class AdminProxyController {
 
     private static Integer currentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null) return null;
+        if (auth == null) {
+            return null;
+        }
         try {
             return Integer.parseInt(auth.getName());
         } catch (NumberFormatException e) {
