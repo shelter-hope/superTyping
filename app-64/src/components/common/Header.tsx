@@ -1,5 +1,5 @@
-// 工作台顶栏：实验台品牌 + AppSwitcher + 消息/账户
-import { useCallback, useEffect, useState } from 'react';
+// 工作台顶栏（Shell 骨架）：品牌 + AppSwitcher + 全局搜索/通知中心/账户菜单
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -10,42 +10,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { User, LogOut, Settings, Shield } from 'lucide-react';
+import { User, LogOut, Settings, Shield, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import UserAvatar from '@/components/profile/UserAvatar';
 import { getDisplayName } from '@/lib/avatars';
-import { getUnreadCount } from '@/services/social';
-import { useImSocket } from '@/hooks/use-im-socket';
-import type { ImEvent } from '@/services/imSocket';
 import AppSwitcher from '@/components/common/AppSwitcher';
+import CommandPalette from '@/components/common/workbench-shell/CommandPalette';
+import NotificationBell from '@/components/common/workbench-shell/NotificationBell';
 import { enabledApps } from '@/workbench/registry';
 
 export default function Header() {
   const { user, profile, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [unread, setUnread] = useState(0);
+  // 命令面板开关由顶栏持有：快捷键（面板内部）与搜索按钮（此处）两个入口共用
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const apps = enabledApps({ user, isAdmin });
-
-  const onImEvent = useCallback((event: ImEvent) => {
-    if (event.type === 'UNREAD') {
-      setUnread(event.count);
-      return;
-    }
-    if (event.type === 'FRIEND_REQUEST' || event.type === 'MESSAGE') {
-      getUnreadCount().then(setUnread).catch(() => undefined);
-    }
-  }, []);
-
-  useImSocket(onImEvent, !!user);
-
-  useEffect(() => {
-    if (!user) {
-      setUnread(0);
-      return;
-    }
-    getUnreadCount().then(setUnread).catch(() => setUnread(0));
-  }, [user]);
 
   async function handleSignOut() {
     try {
@@ -97,19 +77,16 @@ export default function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          {user ? (
-            <Link
-              to="/apps/social/messages"
-              className="hidden items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:flex"
-            >
-              消息
-              {unread > 0 && (
-                <span className="mono-num flex h-[17px] min-w-[17px] items-center justify-center rounded-none bg-accent px-1 text-[10px] leading-none text-accent-foreground">
-                  {unread}
-                </span>
-              )}
-            </Link>
-          ) : null}
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="全局搜索（Ctrl+K）"
+            className="flex h-9 items-center gap-2 border border-border px-2 text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
+          >
+            <Search className="size-4" />
+            <span className="label-mono hidden text-[9px] lg:inline">Ctrl+K</span>
+          </button>
+          {user ? <NotificationBell /> : null}
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -160,6 +137,8 @@ export default function Header() {
           )}
         </div>
       </div>
+      {/* Dialog 走 portal 挂 body，放 header 内仅为归组 */}
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </header>
   );
 }

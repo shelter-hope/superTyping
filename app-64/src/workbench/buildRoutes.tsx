@@ -67,6 +67,14 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
       visible: false,
     },
     {
+      // 启动台一级入口：与 / 共用页面组件，语义上作为工作台应用目录的正式地址
+      name: '启动台',
+      path: '/apps',
+      element: LauncherPage,
+      requireAuth: false,
+      visible: false,
+    },
+    {
       name: '登录',
       path: '/login',
       element: LoginPage,

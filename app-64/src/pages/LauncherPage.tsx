@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
+import AppsDashboard from '@/components/common/workbench-shell/AppsDashboard';
 import { loadRecentActivity } from '@/workbench/activity';
 import { enabledApps } from '@/workbench/registry';
 import type { ActivityItem } from '@/workbench/types';
@@ -30,27 +31,7 @@ export default function LauncherPage() {
         description="选择一个应用进入。首页只做启动与最近活动，不承担单一产品的营销页。"
       />
 
-      <section className="mt-10">
-        <div className="flex items-baseline justify-between border-b border-border pb-2">
-          <h2 className="font-serif text-lg">应用</h2>
-          <span className="label-mono text-[9px]">{apps.length} apps</span>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {apps.map((app) => (
-            <Link
-              key={app.id}
-              to={app.homePath}
-              className="group border border-border bg-card p-4 transition-colors hover:border-accent"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="font-serif text-[17px] leading-none group-hover:text-accent">{app.title}</h3>
-                <span className="label-mono text-[9px] text-muted-foreground">{app.id}</span>
-              </div>
-              <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">{app.blurb}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <AppsDashboard apps={apps} />
 
       <section className="mt-12">
         <div className="flex items-baseline justify-between border-b border-border pb-2">
