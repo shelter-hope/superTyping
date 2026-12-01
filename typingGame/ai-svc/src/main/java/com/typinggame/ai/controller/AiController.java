@@ -1,6 +1,9 @@
 package com.typinggame.ai.controller;
 
+import com.typinggame.ai.dto.AiChatMessagePageDTO;
+import com.typinggame.ai.dto.AiConversationPageDTO;
 import com.typinggame.ai.service.AiChatService;
+import com.typinggame.ai.service.AiConversationQueryService;
 import com.typinggame.ai.service.AiService;
 import com.typinggame.dto.ai.AiChatRequestDTO;
 import com.typinggame.dto.ai.AiChatResponseDTO;
@@ -13,8 +16,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * AI 助手公开 API：训练摘要与会话聊天。
- * 需登录；聊天副作用写 ai 会话/消息表，LLM 经 LlmWorkflowClient。
+ * AI 助手公开 API：训练摘要、会话聊天与会话/历史消息查询。
+ * 需登录；聊天副作用写 ai 会话/消息表，LLM 经 LlmWorkflowClient；查询端点只读。
  */
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -24,6 +27,8 @@ public class AiController {
     private AiService aiService;
     @Autowired
     private AiChatService aiChatService;
+    @Autowired
+    private AiConversationQueryService aiConversationQueryService;
 
     @GetMapping("/training-summary")
     public ResponseEntity<ResultMessage<AiTrainingSummaryDTO>> getTrainingSummary() {
@@ -35,6 +40,26 @@ public class AiController {
     public ResponseEntity<ResultMessage<AiChatResponseDTO>> chat(@RequestBody AiChatRequestDTO request) {
         Integer userId = getCurrentUserId();
         return ResponseEntity.ok(ResultMessage.success(aiChatService.chat(userId, request)));
+    }
+
+    /** 会话分页列表（AI 聊天应用左侧栏数据源）：置顶优先、最近消息倒序；page 从 1 起。 */
+    @GetMapping("/conversations")
+    public ResponseEntity<ResultMessage<AiConversationPageDTO>> listConversations(
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "20") int pageSize) {
+        Integer userId = getCurrentUserId();
+        return ResponseEntity.ok(ResultMessage.success(aiConversationQueryService.listConversations(userId, page, pageSize)));
+    }
+
+    /** 会话历史消息分页（进入会话时加载）：最近消息倒序返回，前端反转为正序时间流。 */
+    @GetMapping("/conversations/{conversationId}/messages")
+    public ResponseEntity<ResultMessage<AiChatMessagePageDTO>> listConversationMessages(
+            @PathVariable(name = "conversationId") Integer conversationId,
+            @RequestParam(name = "page", defaultValue = "1") int page,
+            @RequestParam(name = "pageSize", defaultValue = "50") int pageSize) {
+        Integer userId = getCurrentUserId();
+        return ResponseEntity.ok(ResultMessage.success(
+                aiConversationQueryService.listMessages(userId, conversationId, page, pageSize)));
     }
 
     private Integer getCurrentUserId() {
