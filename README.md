@@ -32,6 +32,7 @@
 - **游戏化体验**：无尽适应、词源界定、限时冲刺三种模式
 - **个性化方案**：遗传重组、定向变异和难度系数 `Dₜ` 随表现调整
 - **社交互动**：好友申请、拉黑和一对一私聊。私聊走一条 WebSocket，断线时回退轮询
+- **应用工作台**：功能以工作台应用挂载（`src/workbench/apps/<id>.tsx` 声明 Manifest 与路由前缀），支持运行时注入远程 iframe 应用
 - **微服务架构**：API 网关统一入口，领域规则留在各自服务，管理后台只做聚合
 
 ---
@@ -39,6 +40,8 @@
 ## 架构说明
 
 前端只访问 API 网关。网关按路径把请求转到对应服务，并补上该服务的 `context-path`。领域服务之间的管理数据通过 `/api/v1/internal/admin/**` 内部接口交换，`admin-svc` 不直接写领域规则。
+
+认证独立成 `auth-svc`（8088）：登录凭证表 `auth_credential`、JWT 签发与吊销、工作台票据签发/代换都在这里，`user-svc` 只保留资料、配置与好友关系。图里只画了核心五个服务，另有 `auth-svc`(8088)、`lab-svc`(8086)、`dict-svc`(8087)，端口与健康检查见下表。
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -59,8 +62,8 @@
 ┌─────────┐ ┌──────────┐ ┌────────┐ ┌─────────┐ ┌──────────┐
 │user-svc │ │game-core │ │ ai-svc │ │chat-svc │ │admin-svc │
 │  8081   │ │   8082   │ │  8083  │ │  8084   │ │  8085    │
-│认证/资料│ │记录/统计 │ │对话/摘要│ │消息/IM  │ │后台聚合  │
-│好友     │ │排行榜    │ │        │ │         │ │          │
+│资料/好友│ │记录/统计 │ │对话/摘要│ │消息/IM  │ │后台聚合  │
+│         │ │排行榜    │ │        │ │         │ │          │
 └─────────┘ └──────────┘ └────────┘ └─────────┘ └──────────┘
      │            │          │           │            │
      └────────────┴──────────┴───────────┴────────────┘
@@ -84,6 +87,7 @@
 | admin-svc | 8085 | `/admin-svc` | `http://localhost:8085/admin-svc/actuator/health` |
 | lab-svc | 8086 | `/lab-svc` | `http://localhost:8086/lab-svc/actuator/health` |
 | dict-svc | 8087 | `/dict-svc` | `http://localhost:8087/dict-svc/actuator/health` |
+| auth-svc | 8088 | `/auth-svc` | `http://localhost:8088/auth-svc/actuator/health` |
 
 ---
 
@@ -130,29 +134,33 @@
 superTyping/
 ├── app-64/                          # 前端（React + TypeScript）
 │   ├── src/
-│   │   ├── components/              # 业务与 UI 组件
+│   │   ├── components/              # 可复用 UI（ui/ = shadcn，common/ = 壳层）
+│   │   ├── features/                # 领域逻辑、hooks、特性内组件
 │   │   ├── contexts/                # 登录态、游戏配置
-│   │   ├── db/                      # axios 客户端
+│   │   ├── db/                      # axios 实例、拦截器、令牌刷新
 │   │   ├── game/                    # 游戏循环、怪物、自适应
-│   │   ├── pages/                   # 路由页面
-│   │   ├── services/                # 按业务域拆分的 API
+│   │   ├── pages/                   # 路由页面（只做编排）
+│   │   ├── services/                # 按业务域拆分的 API 封装
+│   │   ├── workbench/               # 应用 Manifest、注册表、路由装配、远程应用宿主
 │   │   └── routes.tsx               # 路由表
 │   ├── docs/                        # 前端 PRD、接口说明
 │   └── package.json
 │
 ├── typingGame/                      # 后端聚合工程
 │   ├── pom.xml
-│   ├── libs/kernel/                 # 共享内核库：实体、DTO、枚举、工具、全局异常
+│   ├── libs/kernel/                 # 共享内核库：DTO、枚举、工具、全局异常（不含 JPA 实体）
 │   ├── libs/security/               # 认证授权库：JWT、认证过滤器、令牌吊销
 │   ├── api-gateway/                 # 8080
-│   ├── user-svc/                    # 8081 认证、资料、好友
+│   ├── user-svc/                    # 8081 资料、配置、好友
+│   ├── auth-svc/                    # 8088 登录凭证、JWT、工作台票据
 │   ├── game-core-svc/               # 8082 对局、统计、自适应、排行榜
-│   ├── ai-svc/                      # 8083 对话与训练摘要
+│   ├── ai-svc/                      # 8083 对话、会话历史与训练摘要
 │   ├── chat-svc/                    # 8084 消息、通知、IM
 │   ├── admin-svc/                   # 8085 管理聚合，转发内部接口
 │   ├── lab-svc/                     # 8086 群体智能实验室
 │   ├── dict-svc/                    # 8087 系统词库、自定义词库、词库文件
-│   ├── DB/                          # 建库脚本与增量 SQL
+│   ├── deploy/                      # Dockerfile、smoke.ps1、手工迁移脚本
+│   ├── DB/                          # 建库脚本与全库基线
 │   └── docker-compose.yml
 │
 ├── docs/                            # 架构、算法、联调与流程
@@ -185,13 +193,11 @@ Compose 会创建网络和数据卷，并映射这些端口：
 
 | 组件 | 地址 | 本地默认凭据 |
 |------|------|----------------|
-| MySQL 8.0 | `127.0.0.1:3306` | root / `123456`，库名 `typing_word_game`。另有账号 `typing_word_game` / `123456` |
+| MySQL 8.0 | `127.0.0.1:3306` | root / `123456`。库按服务分为 `typing_game_user`、`typing_game_auth` 等 8 个 |
 | Redis 7.2 | `127.0.0.1:6379` | 密码 `123456` |
 | Nacos 2.3.0 | `http://127.0.0.1:8848/nacos` | 控制台 `nacos` / `nacos`。Compose 打开了鉴权 |
 
-首次创建 MySQL 数据卷时，入口脚本会执行 `DB/typing_word_game.sql`（已包含 `004` 的后台加固）。数据卷已经存在时不会再次导入。
-
-初始化脚本 `DB/typing_word_game.sql` 是**唯一的建库来源**：历史增量 `001`–`014` 已全部合并进来（44 张表、种子数据、索引与外键一次建好），重建库时只执行这一份。脚本自带 `DROP TABLE IF EXISTS`，可反复执行；旧增量脚本已删除。
+首次创建 MySQL 数据卷时，入口脚本 `DB/00-create-schemas.sql` 只建 8 个空 schema；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立（`ddl-auto=validate`）。`DB/typing_word_game.sql` 是全库单文件基线，仅供人工查阅或应急建库，服务不会执行它。
 
 服务配置默认连接 `root` / `123456`，与 Compose 的 root 密码一致。改密码时同时改 `MYSQL_PASSWORD`，或改各服务 `application-local.yml`。
 
@@ -204,6 +210,7 @@ cd typingGame
 mvn clean package -DskipTests
 
 java -jar user-svc/target/user-svc-0.0.1-SNAPSHOT.jar
+java -jar auth-svc/target/auth-svc-0.0.1-SNAPSHOT.jar
 java -jar game-core-svc/target/game-core-svc-0.0.1-SNAPSHOT.jar
 java -jar ai-svc/target/ai-svc-0.0.1-SNAPSHOT.jar
 java -jar chat-svc/target/chat-svc-0.0.1-SNAPSHOT.jar
@@ -217,6 +224,12 @@ java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
 
 ```bash
 mvn -pl user-svc -am spring-boot:run
+```
+
+首次启动后还要搬一次凭证：认证已由 `auth-svc` 接管（凭证表 `auth_credential`），种子用户只写在 `user_info`，不搬就无法登录。新库同样要执行（脚本幂等，可重复跑）：
+
+```bash
+docker exec -i mysql mysql -uroot -p123456 < deploy/migrations/001-auth-credential-up.sql
 ```
 
 镜像构建用 `typingGame/deploy/docker/Dockerfile`（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`typingGame/docker-compose.yml` 已把 8 个服务和 Nacos/Redis/MySQL 编在一起，起栈后跑 `typingGame/deploy/smoke.ps1` 可做冒烟。表结构由各服务启动时的 Flyway 脚本建立，不再需要手工导入 SQL。
@@ -233,7 +246,7 @@ pnpm dev
 
 ### 4. 确认联通
 
-1. Nacos 控制台能看到 `user-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`lab-svc`、`dict-svc`、`api-gateway`。
+1. Nacos 控制台能看到 `user-svc`、`auth-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`lab-svc`、`dict-svc`、`api-gateway`。
 2. `curl http://localhost:8080/actuator/health` 返回 UP。
 3. 用下面的种子账号登录。管理页是 `/admin`，需要 `admin` 角色。
 
@@ -248,7 +261,7 @@ pnpm dev
 | 变量 | 默认值 | 作用 |
 |------|--------|------|
 | `NACOS_SERVER_ADDR` | `127.0.0.1:8848` | 注册中心 |
-| `MYSQL_URL` | `jdbc:mysql://127.0.0.1:3306/typing_word_game?...` | 数据源 |
+| `MYSQL_URL` | `jdbc:mysql://127.0.0.1:3306/typing_game_<domain>?...` | 数据源，每个服务连自己的库 |
 | `MYSQL_USER` / `MYSQL_PASSWORD` | `root` / `123456` | 数据源账号 |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / `123456` | 缓存 |
 | `JWT_SECRET` | 各服务 local 配置中的开发密钥 | 签发与校验令牌。多服务必须使用同一密钥 |
@@ -278,14 +291,15 @@ Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用�
 
 | 路径前缀 | 目标服务 | 说明 |
 |----------|----------|------|
-| `/api/v1/auth/**` | user-svc | 注册、登录、刷新令牌 |
+| `/api/v1/auth/**` | auth-svc | 注册、登录、刷新、登出，以及工作台票据 `/auth/tickets`、`/auth/tickets/exchange` |
+| `/api/v1/workbench/**` | auth-svc | 工作台远程应用清单（按登录用户与角色过滤） |
 | `/api/v1/user/**` | user-svc | 用户设置 |
 | `/api/v1/profiles/**` | user-svc | 资料、头像、个人统计 |
 | `/api/v1/friends/**` | user-svc | 好友关系 |
 | `/uploads/**` | user-svc | 头像等上传文件 |
 | `/api/v1/game/**`、`/api/v1/model/**` | game-core-svc | 对局、记录、模型参数 |
 | `/api/v1/stats/**` | game-core-svc | 字符统计、趋势、训练建议 |
-| `/api/v1/ai/**` | ai-svc | AI 对话与摘要 |
+| `/api/v1/ai/**` | ai-svc | AI 对话、会话列表与历史消息分页、训练摘要 |
 | `/api/v1/messages/**` | chat-svc | 消息中心 |
 | `/api/v1/leaderboard/**` | game-core-svc | 排行榜。公开读不包含 `/my-rank` |
 | `/api/v1/dictionary/**`、`/api/v1/dictionaries/**` | dict-svc | 词库。`/dictionary` 是兼容别名 |
@@ -296,17 +310,22 @@ Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用�
 
 ### 前端页面
 
+页面挂在工作台应用下，实际路径由 `src/workbench/apps/<id>.tsx` 的 `basePath` 决定；旧的 `/prepare`、`/game` 等路径由 `LegacyRedirect` 重定向到新地址。
+
 | 路径 | 页面 | 登录 |
 |------|------|------|
-| `/` | 首页 | 否 |
+| `/` | 启动台（应用磁贴 + 最近活动） | 否 |
 | `/login`、`/register` | 登录、注册 | 否 |
-| `/prepare`、`/game`、`/result` | 准备、对局、结算 | 是 |
-| `/profile`、`/trends`、`/settings` | 资料、趋势、设置 | 是 |
-| `/leaderboard` | 排行榜 | 否 |
-| `/dictionary` | 词库 | 是 |
-| `/ai-assistant` | AI 助手 | 是 |
-| `/messages`、`/friends`、`/chat/:friendId` | 消息、好友、私聊 | 是 |
-| `/admin` | 管理后台 | 是，且角色为 admin |
+| `/apps/typing/prepare`、`/apps/typing/game`、`/apps/typing/result` | 准备、对局、结算 | 是 |
+| `/apps/typing/profile`、`/apps/typing/trends` | 资料、趋势 | 是 |
+| `/apps/typing/leaderboard` | 排行榜 | 否 |
+| `/apps/typing/dictionary` | 词库 | 是 |
+| `/apps/assistant` | AI 助手 | 是 |
+| `/apps/aichat` | AI 聊天（多会话、历史回看） | 是 |
+| `/apps/lab` | 群体智能实验室 | 是 |
+| `/apps/social/messages`、`/apps/social/friends`、`/apps/social/chat/:friendId` | 消息、好友、私聊 | 是 |
+| `/apps/settings` | 设置 | 是 |
+| `/apps/admin` | 管理后台 | 是，且角色为 admin |
 
 游戏模式取值：`endless`（无尽适应）、`dictionary`（词源界定）、`limit`（限时冲刺）。
 
@@ -350,14 +369,14 @@ Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用�
 - 消息类型：文本、内置表情、图片和普通文件。图片和文件先上传到 `POST /api/v1/messages/attachments`，正文只存附件 id，下载要带登录令牌。发送方可以在 2 分钟内撤回，双方会话行一起标记
 - 好友申请可以带 200 字附言。拉黑后不能再发消息，只有拉黑方能解除。在线状态看 Redis `im:online:{userId}`
 - 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 7 个；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
-- AI 对话读取真实对局和字符统计。未配置 `AI_LLM_API_KEY` 时只返回配置提示
+- AI 对话读取真实对局和字符统计，会话与历史消息存在 ai-svc（`/api/v1/ai/conversations`）。未配置 `AI_LLM_API_KEY` 时只返回配置提示
 - `/admin` 覆盖用户、记录、词库、排行榜、统计、模型参数和日志趋势。领域查询在各服务的内部管理接口中完成
 
 ---
 
 ## 本地账号
 
-初始化脚本写入了两个开发账号，只用于本机。任何共享或公网环境都要先改掉密码和 `JWT_SECRET`。
+`user_info` 的 Flyway 初始化脚本写入了两个开发账号，只用于本机。密码校验发生在 `auth-svc`，所以要先执行上一节的一次性凭证迁移，否则登录会提示用户不存在或密码错误。任何共享或公网环境都要先改掉密码和 `JWT_SECRET`。
 
 | 用户名 | 密码 | 角色 |
 |--------|------|------|
@@ -380,7 +399,7 @@ pnpm build
 # 后端
 cd typingGame
 mvn compile
-mvn test
+mvn test          # 含各服务 ArchitectureTest 分层护栏
 ```
 
 接口、网关路由或表结构有变更时，同步改本 README 或对应模块文档，并给出迁移 SQL。管理能力先加在所属服务的 `/api/v1/internal/admin/**`，再由 `admin-svc` 转发。
@@ -394,7 +413,9 @@ mvn test
 | [app-64/README.md](app-64/README.md) | 前端结构、脚本、路由、请求层 |
 | [app-64/docs/prd.md](app-64/docs/prd.md) | 产品需求 |
 | [app-64/docs/API.md](app-64/docs/API.md) | 前端侧接口说明 |
-| [typingGame/README.md](typingGame/README.md) | 后端模块、玩法与运行说明 |
+| [typingGame/README.md](typingGame/README.md) | 后端模块、玩法、运行与存量凭证迁移 |
+| [typingGame/docs/backend-structure-spec.md](typingGame/docs/backend-structure-spec.md) | 后端目录、分层与配置的权威规范 |
+| [docs/app-integration-guide.md](docs/app-integration-guide.md) | 新应用接入 SOP（含远程应用 iframe 桥协议） |
 | [typingGame/DB/数据库设计说明文档.md](typingGame/DB/数据库设计说明文档.md) | 表结构 |
 | [docs/backend-architecture.md](docs/backend-architecture.md) | 后端架构 |
 | [docs/frontend-backend-integration.md](docs/frontend-backend-integration.md) | 联调过程记录 |
