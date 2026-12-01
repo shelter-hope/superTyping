@@ -54,13 +54,31 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     public MessageDTO sendMessage(Integer senderId, Integer receiverId, String content, String type, String clientMsgId) {
-        return sendMessageService.send(senderId, receiverId, content, type, clientMsgId,
+        return sendMessage(senderId, receiverId, content, type, clientMsgId, null);
+    }
+
+    @Override
+    public MessageDTO sendMessage(Integer senderId, Integer receiverId, String content, String type, String clientMsgId, Integer quoteMessageId) {
+        return sendMessageService.send(senderId, receiverId, content, type, clientMsgId, quoteMessageId,
                 () -> notificationQueryService.getUnreadCount(receiverId));
     }
 
     @Override
     public List<MessageDTO> getMessagesBefore(Integer userId, Integer friendId, Integer beforeId, int limit) {
         return conversationQueryService.getMessagesBefore(userId, friendId, beforeId, limit);
+    }
+
+    @Override
+    public List<MessageDTO> getConversationMessagesBefore(Integer userId, Integer conversationId, Integer beforeId, int limit) {
+        return conversationQueryService.getConversationMessagesBefore(userId, conversationId, beforeId, limit);
+    }
+
+    @Override
+    public MessageDTO sendGroupMessage(Integer senderId, Integer groupId, String content, String type,
+                                       String clientMsgId, Integer quoteMessageId,
+                                       List<Integer> mentionUserIds, boolean mentionAll) {
+        return sendMessageService.sendGroupMessage(senderId, groupId, content, type, clientMsgId, quoteMessageId,
+                mentionUserIds, mentionAll, notificationQueryService::getUnreadCount);
     }
 
     @Override
@@ -82,6 +100,12 @@ public class MessageServiceImpl implements MessageService {
     @Override
     public void markAsReadByFriend(Integer userId, Integer friendId) {
         messageReadService.markAsReadByFriend(userId, friendId,
+                () -> notificationQueryService.getUnreadCount(userId));
+    }
+
+    @Override
+    public void markConversationRead(Integer userId, Integer conversationId) {
+        messageReadService.markConversationRead(userId, conversationId,
                 () -> notificationQueryService.getUnreadCount(userId));
     }
 

@@ -54,6 +54,22 @@ public class FriendChatMessage {
     @Column(name = "recall_time")
     private LocalDateTime recallTime;
 
+    /** 群消息所属群ID；单聊消息为NULL。群消息行 receiver_id 固定 0 哨兵。 */
+    @Column(name = "group_id")
+    private Integer groupId;
+
+    /** 引用回复指向的消息ID；非引用为NULL。 */
+    @Column(name = "quote_message_id")
+    private Integer quoteMessageId;
+
+    /** 被引用内容快照，不随被引用消息撤回联动。 */
+    @Column(name = "quote_preview", length = 200)
+    private String quotePreview;
+
+    /** 被@用户ID逗号分隔；含 all 表示@全体成员。 */
+    @Column(name = "mention_user_ids", length = 500)
+    private String mentionUserIds;
+
     @Column(name = "create_time", insertable = true, updatable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     @CreationTimestamp
     private LocalDateTime createTime;

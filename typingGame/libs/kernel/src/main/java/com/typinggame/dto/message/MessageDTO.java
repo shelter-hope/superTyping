@@ -29,4 +29,14 @@ public class MessageDTO {
     private String attachmentName;
     private String attachmentMediaType;
     private Long attachmentSize;
+
+    // 群聊 / 引用 / @提及扩展字段
+    private Integer conversationType; // 1-单聊 2-群聊
+    private Integer groupId;          // 群消息所属群ID；单聊为null
+    private String groupName;         // 群会话列表场景填充群名
+    private Boolean hasMention;       // 群会话场景：是否有@我的未读
+    private Boolean isMute;           // 会话免打扰标记（会话列表场景）
+    private Integer quoteMessageId;   // 引用回复指向的消息ID
+    private String quotePreview;      // 被引用内容快照
+    private String mentionUserIds;    // 被@用户ID逗号分隔，含all表示@全体
 }

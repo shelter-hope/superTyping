@@ -14,25 +14,30 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 领域服务接口。
+ * 消息撤回领域服务：发送者本人 + 时间窗内可撤回，单聊撤双方行、群聊撤全体成员行；
+ * 会话预览按 lastMessageId 精确回写，避免按收发双方猜测会话行。
  */
 @Service
 public class RecallMessageService {
     private final FriendChatMessageRepository friendChatMessageRepository;
     private final UserConversationRepository userConversationRepository;
+    private final GroupService groupService;
     private final MessageDtoMapper messageDtoMapper;
     private final ImEventBus imEventBus;
 
     public RecallMessageService(FriendChatMessageRepository friendChatMessageRepository,
                                 UserConversationRepository userConversationRepository,
+                                GroupService groupService,
                                 MessageDtoMapper messageDtoMapper,
                                 ImEventBus imEventBus) {
         this.friendChatMessageRepository = friendChatMessageRepository;
         this.userConversationRepository = userConversationRepository;
+        this.groupService = groupService;
         this.messageDtoMapper = messageDtoMapper;
         this.imEventBus = imEventBus;
     }
@@ -59,19 +64,21 @@ public class RecallMessageService {
         }
         friendChatMessageRepository.saveAll(rows);
         Set<Integer> recalledIds = rows.stream().map(FriendChatMessage::getId).collect(Collectors.toSet());
-        List<UserConversation> conversations = new ArrayList<>();
-        userConversationRepository.findByUserIdAndTargetUserId(message.getSenderId(), message.getReceiverId())
-                .ifPresent(conversations::add);
-        userConversationRepository.findByUserIdAndTargetUserId(message.getReceiverId(), message.getSenderId())
-                .ifPresent(conversations::add);
-        for (UserConversation conversation : conversations) {
-            if (recalledIds.contains(conversation.getLastMessageId())) {
-                conversation.setLastMessageContent("已撤回");
-                userConversationRepository.save(conversation);
-            }
+        // 命中撤回行的会话预览统一按 lastMessageId 回写（单聊/群聊通用）
+        for (UserConversation conversation : userConversationRepository.findByLastMessageIdIn(recalledIds)) {
+            conversation.setLastMessageContent("已撤回");
+            userConversationRepository.save(conversation);
         }
-        imEventBus.pushRecall(List.of(message.getSenderId(), message.getReceiverId()), message.getClientMsgId());
+        imEventBus.pushRecall(notifyTargets(message), message.getClientMsgId());
         return messageDtoMapper.toDto(message);
+    }
+
+    /** 撤回广播目标：单聊通知收发双方，群聊通知全体在线成员。 */
+    private List<Integer> notifyTargets(FriendChatMessage message) {
+        if (message.getGroupId() != null) {
+            return List.copyOf(groupService.memberIds(message.getGroupId()));
+        }
+        return List.of(message.getSenderId(), message.getReceiverId());
     }
 
     private List<FriendChatMessage> peerRows(FriendChatMessage message) {
@@ -88,6 +95,8 @@ public class RecallMessageService {
                 .findBySenderIdAndReceiverIdAndMessageContent(
                         message.getSenderId(), message.getReceiverId(), message.getMessageContent())
                 .stream()
+                // 群消息兜底匹配必须限定同一群，避免误撤其他群内容相同的消息
+                .filter(row -> Objects.equals(row.getGroupId(), message.getGroupId()))
                 .filter(row -> row.getSendTime() != null
                         && !row.getSendTime().isBefore(from)
                         && !row.getSendTime().isAfter(to))

@@ -12,10 +12,12 @@ import com.typinggame.chat.support.client.UserSvcCanMessageAdapter;
 import com.typinggame.chat.support.im.ImEventBus;
 import com.typinggame.chat.support.im.MessagePolicy;
 import com.typinggame.chat.repository.ChatAttachmentRepository;
+import com.typinggame.chat.repository.ChatGroupRepository;
 import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.repository.SystemNotificationRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
 import com.typinggame.chat.service.ChatAttachmentService;
+import com.typinggame.chat.service.application.GroupService;
 import com.typinggame.chat.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.message.MessageDTO;
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,6 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,6 +64,8 @@ class MessageServiceImplTest {
     @Mock private SystemNotificationRepository systemNotificationRepository;
     @Mock private ChatAttachmentService chatAttachmentService;
     @Mock private ChatAttachmentRepository chatAttachmentRepository;
+    @Mock private GroupService groupService;
+    @Mock private ChatGroupRepository chatGroupRepository;
 
     private MessageServiceImpl service;
 
@@ -69,13 +76,17 @@ class MessageServiceImplTest {
         NotificationQueryService notificationQueryService = new NotificationQueryService(
                 friendChatMessageRepository, systemNotificationRepository, userConversationRepository, mapper);
         CanMessageGuard canMessageGuard = new CanMessageGuard(userSvcCanMessageAdapter, "user-svc");
+        // 真实 TransactionTemplate + mock 事务管理器：单测内事务模板直接执行回调
+        TransactionTemplate transactionTemplate =
+                new TransactionTemplate(mock(PlatformTransactionManager.class));
         SendMessageService sendMessageService = new SendMessageService(
                 friendChatMessageRepository, canMessageGuard, chatAttachmentService,
-                conversationSupport, mapper, imEventBus);
+                conversationSupport, mapper, imEventBus, groupService, transactionTemplate);
         RecallMessageService recallMessageService = new RecallMessageService(
-                friendChatMessageRepository, userConversationRepository, mapper, imEventBus);
+                friendChatMessageRepository, userConversationRepository, groupService, mapper, imEventBus);
         ConversationQueryService conversationQueryService = new ConversationQueryService(
-                userConversationRepository, friendChatMessageRepository, userProfileClient, mapper);
+                userConversationRepository, friendChatMessageRepository, userProfileClient,
+                chatGroupRepository, mapper);
         MessageReadService messageReadService = new MessageReadService(
                 friendChatMessageRepository, userConversationRepository, imEventBus);
         service = new MessageServiceImpl(
@@ -178,8 +189,6 @@ class MessageServiceImplTest {
         receiverRow.setClientMsgId("c1");
         when(friendChatMessageRepository.findById(11)).thenReturn(Optional.of(senderRow));
         when(friendChatMessageRepository.findBySenderIdAndClientMsgId(3, "c1")).thenReturn(List.of(senderRow, receiverRow));
-        when(userProfileClient.fetchProfiles(any())).thenReturn(Map.of());
-        when(userConversationRepository.findByUserIdAndTargetUserId(any(), any())).thenReturn(Optional.empty());
 
         service.recall(3, 11);
 
@@ -213,10 +222,8 @@ class MessageServiceImplTest {
         when(userConversationRepository.findByUserIdAndTargetUserId(3, 5)).thenReturn(Optional.of(theirs));
         when(friendChatMessageRepository.findByReceiverIdAndReadStatus(5, ReadStatus.UNREAD.getCode()))
                 .thenReturn(List.of(onMine, onTheirs, elsewhere));
-        when(friendChatMessageRepository.countByConversationIdAndReceiverIdAndReadStatus(10, 5, ReadStatus.UNREAD.getCode()))
+        when(friendChatMessageRepository.countByConversationIdAndSenderIdNotAndReadStatus(10, 5, ReadStatus.UNREAD.getCode()))
                 .thenReturn(0);
-        when(userConversationRepository.findByUserId(5)).thenReturn(List.of(mine));
-        when(systemNotificationRepository.countByUserIdAndIsRead(5, false)).thenReturn(0L);
 
         service.markAsReadByFriend(5, 3);
 
@@ -224,6 +231,35 @@ class MessageServiceImplTest {
         assertEquals(ReadStatus.READ.getCode(), onTheirs.getReadStatus());
         assertEquals(ReadStatus.UNREAD.getCode(), elsewhere.getReadStatus());
         verify(imEventBus).pushRead(3, 5);
+    }
+
+    @Test
+    void quoteSnapshotStoredOnBothRows() {
+        stubAcceptedPair();
+        FriendChatMessage quoted = stored(30, MessagePolicy.TYPE_TEXT, "被引用的消息");
+        quoted.setConversationId(10);
+        when(friendChatMessageRepository.findById(30)).thenReturn(Optional.of(quoted));
+
+        service.sendMessage(3, 5, "回复", "text", "q1", 30);
+
+        ArgumentCaptor<FriendChatMessage> saved = ArgumentCaptor.forClass(FriendChatMessage.class);
+        verify(friendChatMessageRepository, times(2)).save(saved.capture());
+        assertEquals(30, saved.getAllValues().get(0).getQuoteMessageId());
+        assertEquals("被引用的消息", saved.getAllValues().get(0).getQuotePreview());
+        assertEquals(30, saved.getAllValues().get(1).getQuoteMessageId());
+    }
+
+    @Test
+    void strangerCannotQuote() {
+        // 引用消息 8↔9 的会话，发送者 3 不在其中，发送被拒绝
+        when(friendChatMessageRepository.findFirstBySenderIdAndClientMsgId(3, "q1")).thenReturn(Optional.empty());
+        when(userSvcCanMessageAdapter.canMessage(3, 5)).thenReturn(true);
+        FriendChatMessage quoted = stored(30, MessagePolicy.TYPE_TEXT, "别人的消息");
+        quoted.setSenderId(8);
+        quoted.setReceiverId(9);
+        when(friendChatMessageRepository.findById(30)).thenReturn(Optional.of(quoted));
+
+        assertThrows(IllegalArgumentException.class, () -> service.sendMessage(3, 5, "回复", "text", "q1", 30));
     }
 
     private void stubAcceptedPair() {

@@ -13,11 +13,20 @@ public interface MessageService {
     List<MessageDTO> getMessages(Integer userId, Integer friendId, Integer offset);
     MessageDTO sendMessage(Integer senderId, Integer receiverId, String content, String type);
     MessageDTO sendMessage(Integer senderId, Integer receiverId, String content, String type, String clientMsgId);
+    /** 单聊发送（带引用回复）：quoteMessageId 为被引用消息ID，非引用传 null。 */
+    MessageDTO sendMessage(Integer senderId, Integer receiverId, String content, String type, String clientMsgId, Integer quoteMessageId);
     List<MessageDTO> getMessagesBefore(Integer userId, Integer friendId, Integer beforeId, int limit);
+    /** 群聊历史分页：按会话行游标拉取。 */
+    List<MessageDTO> getConversationMessagesBefore(Integer userId, Integer conversationId, Integer beforeId, int limit);
+    /** 群消息发送：mentionUserIds 为被@成员ID，mentionAll 表示@全体；quoteMessageId 非引用传 null。 */
+    MessageDTO sendGroupMessage(Integer senderId, Integer groupId, String content, String type,
+                                String clientMsgId, Integer quoteMessageId, List<Integer> mentionUserIds, boolean mentionAll);
     MessageDTO sendSystemNotice(Integer userId, String content);
     boolean markMessageAsRead(Integer userId, Integer messageId);
     void markAllAsRead(Integer userId);
     void markAsReadByFriend(Integer userId, Integer friendId);
+    /** 标记整个会话（单聊/群聊）已读。 */
+    void markConversationRead(Integer userId, Integer conversationId);
     boolean deleteMessage(Integer userId, Integer messageId);
     MessageDTO recall(Integer userId, Integer messageId);
     Integer getUnreadCount(Integer userId);

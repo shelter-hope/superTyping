@@ -15,8 +15,11 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * /ws/im：JWT 握手。解析帧后委托 MessageService / ImEventBus / PresenceStore。
@@ -29,6 +32,11 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
     static final int STATUS_DISABLED = 0;
     private static final String PONG = "{\"type\":\"" + ImContracts.TYPE_PONG + "\"}";
 
+    /** 用户状态短 TTL 缓存：热路径（每帧）不再逐次远程查 user-svc，禁用状态最迟 TTL 后生效。 */
+    private static final long STATUS_TTL_MILLIS = 30_000;
+    private record CachedStatus(boolean enabled, long checkedAt) {
+    }
+
     private final ImSessionRegistry sessionRegistry;
     private final MessageService messageService;
     private final UserProfileClient userProfileClient;
@@ -36,7 +44,8 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
     private final ImEventBus imEventBus;
     private final PresenceStore presenceStore;
     private final ObjectMapper objectMapper;
-    private final SlidingRateLimiter rateLimiter = new SlidingRateLimiter(5, 1_000);
+    private final RedisRateLimiter rateLimiter;
+    private final Map<Integer, CachedStatus> statusCache = new ConcurrentHashMap<>();
 
     public OvernightImWebSocketHandler(ImSessionRegistry sessionRegistry,
                                        MessageService messageService,
@@ -44,7 +53,8 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
                                        UserSvcFriendsClient userSvcFriendsClient,
                                        ImEventBus imEventBus,
                                        PresenceStore presenceStore,
-                                       ObjectMapper objectMapper) {
+                                       ObjectMapper objectMapper,
+                                       RedisRateLimiter rateLimiter) {
         this.sessionRegistry = sessionRegistry;
         this.messageService = messageService;
         this.userProfileClient = userProfileClient;
@@ -52,6 +62,7 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
         this.imEventBus = imEventBus;
         this.presenceStore = presenceStore;
         this.objectMapper = objectMapper;
+        this.rateLimiter = rateLimiter;
     }
 
     @Override
@@ -104,12 +115,27 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
                 return;
             }
             if (ImContracts.ACTION_CHAT.equals(action)) {
-                MessageDTO saved = messageService.sendMessage(
-                        userId,
-                        body.path("receiverId").asInt(),
-                        body.path("content").asText(),
-                        body.path("type").asText("text"),
-                        clientMsgId);
+                // groupId>0 走群聊扇出（成员校验/禁言在 GroupService），否则好友单聊；quoteMessageId 非引用传 null
+                int groupId = body.path("groupId").asInt(0);
+                Integer quoteMessageId = body.path("quoteMessageId").canConvertToInt()
+                        ? body.path("quoteMessageId").asInt() : null;
+                MessageDTO saved = groupId > 0
+                        ? messageService.sendGroupMessage(
+                                userId,
+                                groupId,
+                                body.path("content").asText(),
+                                body.path("type").asText("text"),
+                                clientMsgId,
+                                quoteMessageId,
+                                parseMentionUserIds(body.path("mentionUserIds")),
+                                body.path("mentionAll").asBoolean(false))
+                        : messageService.sendMessage(
+                                userId,
+                                body.path("receiverId").asInt(),
+                                body.path("content").asText(),
+                                body.path("type").asText("text"),
+                                clientMsgId,
+                                quoteMessageId);
                 Map<String, Object> ack = new LinkedHashMap<>();
                 ack.put("type", ImContracts.TYPE_ACK);
                 ack.put("clientMsgId", clientMsgId == null ? "" : clientMsgId);
@@ -147,6 +173,7 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
     }
 
     public void sweepIdle(long now, long idleMillis) {
+        statusCache.values().removeIf(status -> now - status.checkedAt() >= STATUS_TTL_MILLIS);
         for (Integer userId : sessionRegistry.userIds()) {
             for (WebSocketSession session : sessionRegistry.sessions(userId)) {
                 Object seen = session.getAttributes().get(LAST_SEEN);
@@ -174,9 +201,17 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
         if (userId == null) {
             return false;
         }
+        // 命中未过期缓存则跳过远程查询；结果缓存短 TTL，禁用用户最迟 30s 被断开
+        long now = System.currentTimeMillis();
+        CachedStatus cached = statusCache.get(userId);
+        if (cached != null && now - cached.checkedAt() < STATUS_TTL_MILLIS) {
+            return cached.enabled();
+        }
         UserProfileDTO profile = userProfileClient.fetchProfile(userId);
-        return profile != null
+        boolean enabled = profile != null
                 && (profile.getStatus() == null || profile.getStatus() != STATUS_DISABLED);
+        statusCache.put(userId, new CachedStatus(enabled, now));
+        return enabled;
     }
 
     private Integer userIdOf(WebSocketSession session) {
@@ -210,6 +245,20 @@ public class OvernightImWebSocketHandler extends TextWebSocketHandler {
             payload.put("clientMsgId", clientMsgId);
         }
         return payload;
+    }
+
+    /** 解析群消息 @提及成员ID数组；非数组或非法元素静默忽略，交由服务层归一。 */
+    private static List<Integer> parseMentionUserIds(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        List<Integer> ids = new ArrayList<>();
+        for (JsonNode item : node) {
+            if (item.canConvertToInt()) {
+                ids.add(item.asInt());
+            }
+        }
+        return ids;
     }
 
     private static String textOrNull(JsonNode body, String field) {

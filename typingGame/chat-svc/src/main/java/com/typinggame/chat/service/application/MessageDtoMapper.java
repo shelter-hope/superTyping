@@ -56,7 +56,14 @@ public class MessageDtoMapper {
         messageDTO.setType(MessagePolicy.typeName(messageType, selfAddressed));
         messageDTO.setClientMsgId(message.getClientMsgId());
         messageDTO.setServerSeq(message.getServerSeq());
-        if (!recalled && (messageType == MessagePolicy.TYPE_IMAGE || messageType == MessagePolicy.TYPE_FILE)) {
+        // 群消息行 receiver_id=0 哨兵，DTO 以 conversationType + groupId 表达群归属
+        boolean groupMessage = message.getGroupId() != null;
+        messageDTO.setConversationType(groupMessage ? 2 : 1);
+        messageDTO.setGroupId(message.getGroupId());
+        messageDTO.setQuoteMessageId(message.getQuoteMessageId());
+        messageDTO.setQuotePreview(message.getQuotePreview());
+        messageDTO.setMentionUserIds(message.getMentionUserIds());
+        if (!recalled && isAttachmentType(messageType)) {
             attachmentOf(message.getMessageContent()).ifPresent(attachment -> {
                 messageDTO.setAttachmentName(attachment.getOriginalName());
                 messageDTO.setAttachmentMediaType(attachment.getMediaType());
@@ -64,6 +71,11 @@ public class MessageDtoMapper {
             });
         }
         return messageDTO;
+    }
+
+    /** 图片/文件/语音/表情包四类消息内容均为附件ID，需要补附件元数据。 */
+    private static boolean isAttachmentType(int messageType) {
+        return MessagePolicy.attachmentKind(messageType).isPresent();
     }
 
     public MessageDTO notificationToDto(SystemNotification n) {
@@ -88,6 +100,8 @@ public class MessageDtoMapper {
             case MessagePolicy.TYPE_EMOJI -> "[表情]";
             case MessagePolicy.TYPE_IMAGE -> "[图片]";
             case MessagePolicy.TYPE_FILE -> "[文件]";
+            case MessagePolicy.TYPE_VOICE -> "[语音]";
+            case MessagePolicy.TYPE_STICKER -> "[表情包]";
             default -> message.getMessageContent();
         };
     }

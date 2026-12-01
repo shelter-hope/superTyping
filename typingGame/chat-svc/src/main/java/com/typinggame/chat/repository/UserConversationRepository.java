@@ -13,4 +13,7 @@ public interface UserConversationRepository extends JpaRepository<UserConversati
     List<UserConversation> findByUserId(Integer userId);
     Optional<UserConversation> findByUserIdAndTargetUserId(Integer userId, Integer targetUserId);
     Optional<UserConversation> findByIdAndUserId(Integer id, Integer userId);
+    Optional<UserConversation> findByUserIdAndGroupId(Integer userId, Integer groupId);
+    List<UserConversation> findByGroupId(Integer groupId);
+    List<UserConversation> findByLastMessageIdIn(java.util.Collection<Integer> lastMessageIds);
 }

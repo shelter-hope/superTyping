@@ -50,6 +50,19 @@ public class UserConversation {
     @Comment("是否静音 0-否 1-是")
     private Boolean isMute = false;
 
+    /** 会话类型 1-单聊 2-群聊；群聊行 target_user_id 存 -groupId（负数编码，不与正数用户ID冲突）。 */
+    @Column(name = "conv_type", nullable = false, columnDefinition = "TINYINT DEFAULT 1")
+    @Comment("会话类型 1-单聊 2-群聊")
+    private Integer convType = 1;
+
+    @Column(name = "group_id")
+    @Comment("群聊会话所属群ID 单聊为NULL")
+    private Integer groupId;
+
+    @Column(name = "has_mention", nullable = false, columnDefinition = "TINYINT(1) DEFAULT 0")
+    @Comment("是否有@我未读消息 0-否 1-是")
+    private Boolean hasMention = false;
+
     @Column(name = "create_time", insertable = true, updatable = false, columnDefinition = "DATETIME DEFAULT CURRENT_TIMESTAMP")
     @Comment("会话创建时间")
     @CreationTimestamp

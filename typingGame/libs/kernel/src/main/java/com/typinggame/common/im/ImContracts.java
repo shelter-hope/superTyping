@@ -18,6 +18,8 @@ public final class ImContracts {
     public static final String TYPE_ERROR = "ERROR";
     public static final String TYPE_PING = "PING";
     public static final String TYPE_PONG = "PONG";
+    /** 群成员/群属性变更（建群、进出群、公告、禁言），前端收到后刷新群列表。 */
+    public static final String TYPE_GROUP_SYNC = "GROUP";
 
     public static final String ACTION_CHAT = "chat";
     public static final String ACTION_TYPING = "typing";
