@@ -27,7 +27,7 @@ public class RemoteAppDTO {
     /** 启动台分组（game/social/ai/tool/biz），与前端白名单枚举一致。 */
     private String category;
 
-    /** 声明的数据域（profile/friends/stats/finance/admin）。 */
+    /** 声明的数据域（profile/friends/stats/admin，与前端 APP_PERMISSIONS 白名单一致）。 */
     private List<String> permissions;
 
     /** 应用挂载路径（桥接路由生成依据）。 */

@@ -69,6 +69,8 @@ describe('workbench registry 护栏', () => {
       if (app.remote) {
         expect(app.remote.sandbox).toBe('iframe');
         expect(app.remote.allowedOrigins.length).toBeGreaterThan(0);
+        // 协议约束：远程应用路由由桥接路由生成，manifest 手写 routes 属于接入协议违规
+        expect(app.routes, `${app.id} 远程应用不得手写 routes`).toHaveLength(0);
       }
     }
   });

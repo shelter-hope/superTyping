@@ -10,7 +10,7 @@ export type WorkbenchUserCtx = {
 export const APP_CATEGORIES = ['game', 'social', 'ai', 'tool', 'biz'] as const;
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
-export const APP_PERMISSIONS = ['profile', 'friends', 'stats', 'finance', 'admin'] as const;
+export const APP_PERMISSIONS = ['profile', 'friends', 'stats', 'admin'] as const;
 export type AppPermission = (typeof APP_PERMISSIONS)[number];
 
 export type WorkbenchRoute = {

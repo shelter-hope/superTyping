@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import AppsDashboard from '@/components/common/workbench-shell/AppsDashboard';
 import { loadRecentActivity } from '@/workbench/activity';
 import { enabledApps } from '@/workbench/registry';
+import {
+  getRemoteAppsVersion,
+  subscribeRemoteApps,
+} from '@/workbench/registry.remote';
 import type { ActivityItem } from '@/workbench/types';
 
 export default function LauncherPage() {
   const { user, isAdmin } = useAuth();
   const ctx = { user, isAdmin };
+  // 远程清单版本订阅：清单到达/清空时重渲染，宫格随之增删远程应用入口
+  useSyncExternalStore(subscribeRemoteApps, getRemoteAppsVersion);
   const apps = enabledApps(ctx);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
 
