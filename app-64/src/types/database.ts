@@ -248,6 +248,52 @@ export interface MessageDTO {
   attachmentName?: string;
   attachmentMediaType?: string;
   attachmentSize?: number;
+  /** 会话类型 1-单聊 2-群聊；群聊行 receiverId 为 0 哨兵 */
+  conversationType?: 1 | 2;
+  /** 群聊消息所属群ID，单聊为空 */
+  groupId?: number | null;
+  /** 群名称（会话列表行返回，消息行可能为空） */
+  groupName?: string | null;
+  /** 引用回复目标消息ID */
+  quoteMessageId?: number | null;
+  /** 引用内容快照（引用时刻文本，不随后续撤回联动） */
+  quotePreview?: string | null;
+  /** 被 @ 名单：逗号分隔用户ID字符串，含 "all" 表示 @全体；后端原样返回 */
+  mentionUserIds?: string | null;
+  /** 会话行字段：是否有 @我 未读 */
+  hasMention?: boolean;
+  /** 会话行字段：免打扰 */
+  isMute?: boolean;
+}
+
+/** 群信息，对应后端 GroupDTO（JSON 字段为 id） */
+export interface GroupDTO {
+  id: number;
+  name: string;
+  ownerId: number;
+  announcement?: string | null;
+  memberCount: number;
+  createTime?: string;
+}
+
+/** 群成员，对应后端 GroupMemberDTO */
+export interface GroupMemberDTO {
+  userId: number;
+  username?: string;
+  nickname?: string | null;
+  avatar?: string;
+  /** 1-群主 2-成员 */
+  role: number;
+  /** 是否被群主禁言 */
+  muted: boolean;
+  joinTime?: string;
+}
+
+/** 用户自定义表情包，对应后端 StickerDTO；图片经 /messages/attachments/{attachmentId} 获取 */
+export interface StickerDTO {
+  id: number;
+  attachmentId: number;
+  sortOrder: number;
 }
 
 // ==================== 后台管理 / 系统配置 ====================

@@ -15,6 +15,8 @@ export const IM_EVENT = {
   ERROR: 'ERROR',
   PING: 'PING',
   PONG: 'PONG',
+  /** 群变更同步（建群/进出群/公告/禁言）：负载仅含 groupId，前端收到后拉取群列表 */
+  GROUP: 'GROUP',
 } as const;
 
 export const IM_ACTION = {

@@ -1,7 +1,9 @@
 /**
  * imSocket 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
+ * 握手优先使用一次性票据（token 不进 URL 日志），票据获取失败回退 token 直连。
  */
 import { backendBaseUrl } from '@/db/client';
+import { getWsTicket } from '@/services/social';
 import type { MessageDTO } from '@/types/database';
 
 export type ImStatus = 'idle' | 'connecting' | 'open' | 'closed';
@@ -15,6 +17,8 @@ export type ImEvent =
   | { type: 'RECALL'; clientMsgId: string }
   | { type: 'ACK'; clientMsgId: string; id: number; serverSeq?: number }
   | { type: 'UNREAD'; count: number }
+  /** 群变更同步：仅 groupId，收到后拉取群列表与成员 */
+  | { type: 'GROUP'; groupId: number; time?: string }
   | { type: 'ERROR'; message: string; clientMsgId?: string }
   | { type: 'PONG' };
 
@@ -25,11 +29,11 @@ const HEARTBEAT_MS = 25_000;
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 15_000;
 
-function buildUrl(token: string): string {
-  const base =
+function wsBase(): string {
+  return (
     (import.meta.env.VITE_IM_WS_URL as string | undefined) ||
-    backendBaseUrl.replace(/^http/, 'ws') + '/ws/im';
-  return `${base}?token=${encodeURIComponent(token)}`;
+    backendBaseUrl.replace(/^http/, 'ws') + '/ws/im'
+  );
 }
 
 /**
@@ -41,6 +45,8 @@ class ImSocket {
   private status: ImStatus = 'idle';
   private refCount = 0;
   private retry = 0;
+  /** 连接代际：异步取票据期间发生重连/关闭时，作废陈旧连接流程。 */
+  private connectGen = 0;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly eventListeners = new Set<EventListener>();
@@ -92,7 +98,26 @@ class ImSocket {
     }
 
     this.setStatus('connecting');
-    const ws = new WebSocket(buildUrl(token));
+    const gen = ++this.connectGen;
+    this.openWithTicket(gen, token);
+  }
+
+  /** 优先消费一次性票据握手；票据接口不可用时回退 token 直连，保证链路可用性。 */
+  private async openWithTicket(gen: number, token: string) {
+    let url: string;
+    try {
+      const ticket = await getWsTicket();
+      if (gen !== this.connectGen || this.refCount === 0) return;
+      url = `${wsBase()}?ticket=${encodeURIComponent(ticket)}`;
+    } catch {
+      if (gen !== this.connectGen || this.refCount === 0) return;
+      url = `${wsBase()}?token=${encodeURIComponent(token)}`;
+    }
+    this.open(url);
+  }
+
+  private open(url: string) {
+    const ws = new WebSocket(url);
     this.ws = ws;
 
     ws.onopen = () => {
@@ -153,6 +178,8 @@ class ImSocket {
   }
 
   private shutdown() {
+    // 作废在途的异步票据握手，避免 shutdown 后又弹出新连接
+    this.connectGen += 1;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;

@@ -18,5 +18,6 @@ export const socialApp: WorkbenchAppManifest = {
     { path: 'messages', name: '消息', element: MessageCenterPage, requireAuth: true, appNav: true },
     { path: 'friends', name: '好友', element: FriendsPage, requireAuth: true, appNav: true },
     { path: 'chat/:friendId', name: '聊天', element: ChatPage, requireAuth: true, immersive: true },
+    { path: 'chat/group/:groupId', name: '群聊', element: ChatPage, requireAuth: true, immersive: true },
   ],
 };

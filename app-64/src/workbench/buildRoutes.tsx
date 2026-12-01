@@ -53,6 +53,7 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
     alias('/messages', '/apps/social/messages'),
     alias('/friends', '/apps/social/friends'),
     alias('/chat/:friendId', '/apps/social/chat/:friendId'),
+    alias('/chat/group/:groupId', '/apps/social/chat/group/:groupId'),
     alias('/settings', '/apps/settings'),
     alias('/admin', '/apps/admin'),
   ];
