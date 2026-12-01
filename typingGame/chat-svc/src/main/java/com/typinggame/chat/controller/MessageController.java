@@ -4,6 +4,9 @@ import com.typinggame.chat.support.im.MessagePolicy;
 import com.typinggame.chat.support.im.WsTicketService;
 import com.typinggame.chat.service.ChatAttachmentService;
 import com.typinggame.chat.service.MessageService;
+import com.typinggame.chat.service.application.ConversationSettingService;
+import com.typinggame.chat.service.application.ForwardService;
+import com.typinggame.chat.service.application.MessageSearchService;
 import com.typinggame.dto.message.ChatAttachmentDTO;
 import com.typinggame.dto.message.MessageDTO;
 import com.typinggame.vo.ResultMessage;
@@ -37,6 +40,15 @@ public class MessageController {
 
     @Autowired
     private ChatAttachmentService chatAttachmentService;
+
+    @Autowired
+    private ForwardService forwardService;
+
+    @Autowired
+    private MessageSearchService messageSearchService;
+
+    @Autowired
+    private ConversationSettingService conversationSettingService;
 
     @GetMapping("/conversations")
     public ResponseEntity<ResultMessage<List<MessageDTO>>> getConversations() {
@@ -79,8 +91,11 @@ public class MessageController {
     }
 
     @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ResultMessage<ChatAttachmentDTO>> uploadAttachment(@RequestParam("file") MultipartFile file) {
-        return ResponseEntity.ok(ResultMessage.success(chatAttachmentService.store(getCurrentUserId(), file)));
+    public ResponseEntity<ResultMessage<ChatAttachmentDTO>> uploadAttachment(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(name = "kind", required = false) Integer kind) {
+        // kind 缺省按扩展名自动分类；7=语音条、8=自定义表情包走定向校验
+        return ResponseEntity.ok(ResultMessage.success(chatAttachmentService.store(getCurrentUserId(), file, kind)));
     }
 
     /** 下载附件；图片 inline、其它 attachment；鉴权与 ACL 由 ChatAttachmentService 判定。 */
@@ -104,15 +119,82 @@ public class MessageController {
         return ResponseEntity.ok(ResultMessage.success(messageService.recall(getCurrentUserId(), messageId)));
     }
 
+    /** 发送消息：groupId 与 receiverId 二选一；群消息可带 @提及名单；quoteMessageId 为引用回复目标。 */
     @PostMapping
     public ResponseEntity<ResultMessage<MessageDTO>> sendMessage(@RequestBody Map<String, Object> body) {
         Integer senderId = getCurrentUserId();
-        Integer receiverId = body.get("receiverId") instanceof Number number ? number.intValue() : null;
+        Integer groupId = body.get("groupId") instanceof Number number && number.intValue() > 0
+                ? number.intValue() : null;
         String content = body.get("content") == null ? null : String.valueOf(body.get("content"));
         String type = body.get("type") == null ? "text" : String.valueOf(body.get("type"));
         String clientMsgId = body.get("clientMsgId") == null ? null : String.valueOf(body.get("clientMsgId"));
-        MessageDTO message = messageService.sendMessage(senderId, receiverId, content, type, clientMsgId);
+        Integer quoteMessageId = body.get("quoteMessageId") instanceof Number number && number.intValue() > 0
+                ? number.intValue() : null;
+        MessageDTO message;
+        if (groupId != null) {
+            message = messageService.sendGroupMessage(senderId, groupId, content, type, clientMsgId, quoteMessageId,
+                    parseIds(body.get("mentionUserIds")), Boolean.TRUE.equals(body.get("mentionAll")));
+        } else {
+            Integer receiverId = body.get("receiverId") instanceof Number number ? number.intValue() : null;
+            message = messageService.sendMessage(senderId, receiverId, content, type, clientMsgId, quoteMessageId);
+        }
         return ResponseEntity.ok(ResultMessage.success(message));
+    }
+
+    /** 转发消息：messageId 为源消息，targetUserId / targetGroupId 二选一。 */
+    @PostMapping("/forward")
+    public ResponseEntity<ResultMessage<MessageDTO>> forward(@RequestBody Map<String, Object> body) {
+        Integer userId = getCurrentUserId();
+        Integer messageId = body.get("messageId") instanceof Number number ? number.intValue() : null;
+        Integer targetUserId = body.get("targetUserId") instanceof Number number ? number.intValue() : null;
+        Integer targetGroupId = body.get("targetGroupId") instanceof Number number ? number.intValue() : null;
+        return ResponseEntity.ok(ResultMessage.success(forwardService.forward(userId, messageId, targetUserId, targetGroupId)));
+    }
+
+    /** 全局搜索本人会话内的消息（已撤回不参与匹配），按时间倒序。 */
+    @GetMapping("/search")
+    public ResponseEntity<ResultMessage<List<MessageDTO>>> search(
+            @RequestParam(name = "keyword") String keyword,
+            @RequestParam(name = "limit", required = false) Integer limit) {
+        return ResponseEntity.ok(ResultMessage.success(messageSearchService.search(getCurrentUserId(), keyword, limit)));
+    }
+
+    /** 消息定位：以锚点消息为中心返回前后上下文窗口（正序），供搜索结果滚动定位。 */
+    @GetMapping("/conversation/{conversationId}/around")
+    public ResponseEntity<ResultMessage<List<MessageDTO>>> around(
+            @PathVariable Integer conversationId,
+            @RequestParam(name = "messageId") Integer messageId,
+            @RequestParam(name = "before", required = false) Integer before,
+            @RequestParam(name = "after", required = false) Integer after) {
+        return ResponseEntity.ok(ResultMessage.success(
+                messageSearchService.around(getCurrentUserId(), conversationId, messageId, before, after)));
+    }
+
+    /** 会话免打扰开关（单聊/群聊通用），不影响服务端未读计数。 */
+    @PatchMapping("/conversation/{conversationId}/mute")
+    public ResponseEntity<ResultMessage<Boolean>> setConversationMute(
+            @PathVariable Integer conversationId,
+            @RequestBody Map<String, Object> body) {
+        boolean mute = Boolean.TRUE.equals(body.get("mute"));
+        return ResponseEntity.ok(
+                ResultMessage.success(conversationSettingService.setMute(getCurrentUserId(), conversationId, mute)));
+    }
+
+    /** 会话游标历史（单聊/群聊通用）；beforeId 缺省返回最新一页。 */
+    @GetMapping("/conversation/{conversationId}/before")
+    public ResponseEntity<ResultMessage<List<MessageDTO>>> getConversationMessagesBefore(
+            @PathVariable Integer conversationId,
+            @RequestParam(name = "beforeId", required = false) Integer beforeId,
+            @RequestParam(name = "limit", defaultValue = "20") int limit) {
+        return ResponseEntity.ok(ResultMessage.success(
+                messageService.getConversationMessagesBefore(getCurrentUserId(), conversationId, beforeId, limit)));
+    }
+
+    /** 整会话已读（单聊/群聊通用），清除未读与 @我 红点。 */
+    @PostMapping("/conversation/{conversationId}/read")
+    public ResponseEntity<ResultMessage<Boolean>> markConversationRead(@PathVariable Integer conversationId) {
+        messageService.markConversationRead(getCurrentUserId(), conversationId);
+        return ResponseEntity.ok(ResultMessage.success(true));
     }
 
     @PostMapping("/read")
@@ -159,6 +241,17 @@ public class MessageController {
     public ResponseEntity<ResultMessage<Boolean>> markNotificationAsRead(@PathVariable Integer notificationId) {
         boolean result = messageService.markNotificationAsRead(getCurrentUserId(), notificationId);
         return ResponseEntity.ok(ResultMessage.success(result));
+    }
+
+    /** @提及名单 JSON 数组转整数ID列表，非法项忽略，交由服务层归一。 */
+    private static List<Integer> parseIds(Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .filter(item -> item instanceof Number)
+                .map(item -> ((Number) item).intValue())
+                .toList();
     }
 
     private Integer getCurrentUserId() {

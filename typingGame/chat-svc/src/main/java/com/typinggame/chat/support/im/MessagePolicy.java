@@ -8,8 +8,15 @@ public final class MessagePolicy {
     public static final int TYPE_EMOJI = 2;
     public static final int TYPE_IMAGE = 5;
     public static final int TYPE_FILE = 6;
+    /** 语音条，附件 kind 同为 7，上限 2MB / 60 秒。 */
+    public static final int TYPE_VOICE = 7;
+    /** 自定义表情包（chat_attachment kind=8，单张上限 1MB）。内置表情仍走 TYPE_EMOJI。 */
+    public static final int TYPE_STICKER = 8;
     /** 系统私信。2 按表注释留给表情，旧数据里发给自己的 2 仍按系统消息读。 */
     public static final int TYPE_SYSTEM = 9;
+    public static final int VOICE_MAX_BYTES = 2 * 1024 * 1024;
+    public static final int VOICE_MAX_SECONDS = 60;
+    public static final int STICKER_MAX_BYTES = 1024 * 1024;
     /** 与 {@link com.typinggame.common.im.ImContracts#RECALL_MINUTES} 保持一致。 */
     public static final int RECALL_MINUTES = com.typinggame.common.im.ImContracts.RECALL_MINUTES;
     public static final Set<String> STICKERS = Set.of("smile", "wave", "gg", "fire", "think");
@@ -21,9 +28,11 @@ public final class MessagePolicy {
         String value = type == null ? "text" : type.trim().toLowerCase();
         return switch (value) {
             case "", "text", "friend", "1" -> TYPE_TEXT;
-            case "emoji", "sticker", "2" -> TYPE_EMOJI;
+            case "emoji", "2" -> TYPE_EMOJI;
             case "image", "5" -> TYPE_IMAGE;
             case "file", "6" -> TYPE_FILE;
+            case "voice", "7" -> TYPE_VOICE;
+            case "sticker", "8" -> TYPE_STICKER;
             case "system" -> throw new IllegalArgumentException("不能发送系统消息");
             default -> throw new IllegalArgumentException("不支持的消息类型");
         };
@@ -56,7 +65,20 @@ public final class MessagePolicy {
             case TYPE_EMOJI -> "emoji";
             case TYPE_IMAGE -> "image";
             case TYPE_FILE -> "file";
+            case TYPE_VOICE -> "voice";
+            case TYPE_STICKER -> "sticker";
             default -> "text";
+        };
+    }
+
+    /** 消息类型 → 附件 kind（上传分类），非附件类消息返回空。 */
+    public static java.util.Optional<Integer> attachmentKind(int messageType) {
+        return switch (messageType) {
+            case TYPE_IMAGE -> java.util.Optional.of(5);
+            case TYPE_FILE -> java.util.Optional.of(6);
+            case TYPE_VOICE -> java.util.Optional.of(7);
+            case TYPE_STICKER -> java.util.Optional.of(8);
+            default -> java.util.Optional.empty();
         };
     }
 
