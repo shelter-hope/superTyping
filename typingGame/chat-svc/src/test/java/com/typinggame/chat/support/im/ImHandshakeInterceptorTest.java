@@ -22,12 +22,14 @@ import static org.mockito.Mockito.when;
 class ImHandshakeInterceptorTest {
 
     private JwtTokenProvider jwtTokenProvider;
+    private WsTicketService wsTicketService;
     private ImHandshakeInterceptor interceptor;
 
     @BeforeEach
     void setUp() {
         jwtTokenProvider = mock(JwtTokenProvider.class);
-        interceptor = new ImHandshakeInterceptor(jwtTokenProvider);
+        wsTicketService = mock(WsTicketService.class);
+        interceptor = new ImHandshakeInterceptor(jwtTokenProvider, wsTicketService);
     }
 
     @Test
@@ -56,6 +58,26 @@ class ImHandshakeInterceptorTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertFalse(handshake("token=bad", response, new HashMap<>()));
+        assertEquals(HttpStatus.UNAUTHORIZED.value(), response.getStatus());
+    }
+
+    @Test
+    void validTicketIsConsumedAndUserIdStored() {
+        when(wsTicketService.consume("one-time")).thenReturn(9);
+        Map<String, Object> attributes = new HashMap<>();
+
+        boolean accepted = handshake("ticket=one-time", new MockHttpServletResponse(), attributes);
+
+        assertTrue(accepted);
+        assertEquals(9, attributes.get(ImHandshakeInterceptor.USER_ID_ATTR));
+    }
+
+    @Test
+    void invalidTicketIsRejectedWith401() {
+        when(wsTicketService.consume("stale")).thenReturn(null);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertFalse(handshake("ticket=stale", response, new HashMap<>()));
         assertEquals(HttpStatus.UNAUTHORIZED.value(), response.getStatus());
     }
 

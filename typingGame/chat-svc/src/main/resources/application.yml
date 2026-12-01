@@ -28,6 +28,12 @@ chat:
   friends:
     auth-mode: user-svc
     user-svc-base-url: http://user-svc/user-svc
+  im:
+    # IM WebSocket 握手允许的 Origin 模式，逗号分隔；生产环境应收敛为实际站点域名
+    allowed-origin-patterns: "*"
+    # 集群级发送限流：窗口内每用户最多条数与窗口毫秒数
+    rate-limit: 5
+    rate-limit-window-millis: 1000
 
 springdoc:
   api-docs:

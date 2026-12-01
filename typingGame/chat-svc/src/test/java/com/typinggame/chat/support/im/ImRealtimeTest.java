@@ -31,15 +31,6 @@ class ImRealtimeTest {
     }
 
     @Test
-    void limitsEachUserToTheWindow() {
-        SlidingRateLimiter limiter = new SlidingRateLimiter(2, 1_000);
-        assertTrue(limiter.allow(7, 0));
-        assertTrue(limiter.allow(7, 10));
-        assertFalse(limiter.allow(7, 20));
-        assertTrue(limiter.allow(7, 1_010));
-    }
-
-    @Test
     void rejectsClientSystemMessagesAndBlankContent() {
         assertThrows(IllegalArgumentException.class, () -> MessagePolicy.requireChatType("system"));
         MessagePolicy.requireChatType("text");

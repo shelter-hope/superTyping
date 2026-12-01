@@ -9,7 +9,8 @@ import java.time.Duration;
 import java.util.UUID;
 
 /**
- * 领域服务接口。
+ * IM WebSocket 一次性握手票据：由 /api/v1/messages/ws-ticket 凭有效 access token 签发，
+ * Redis 存储 30 秒 TTL、getAndDelete 保证单次消费，握手成功后票据即失效。
  */
 @Service
 public class WsTicketService {

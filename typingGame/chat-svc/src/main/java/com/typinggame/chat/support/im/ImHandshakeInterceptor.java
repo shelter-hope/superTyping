@@ -13,7 +13,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.Map;
 
 /**
- * 浏览器 WebSocket 无法自定义 Authorization 头，JWT 通过 ?token= 传入。
+ * 浏览器 WebSocket 无法自定义 Authorization 头。
+ * 握手优先消费 ?ticket= 一次性票据（WsTicketService 签发，30 秒有效、单次使用），
+ * 避免长效 JWT 进入网关/代理访问日志；保留 ?token= 直连作为兼容回退。
  */
 @Component
 public class ImHandshakeInterceptor implements HandshakeInterceptor {
@@ -21,16 +23,28 @@ public class ImHandshakeInterceptor implements HandshakeInterceptor {
     public static final String USER_ID_ATTR = "imUserId";
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final WsTicketService wsTicketService;
 
-    public ImHandshakeInterceptor(JwtTokenProvider jwtTokenProvider) {
+    public ImHandshakeInterceptor(JwtTokenProvider jwtTokenProvider, WsTicketService wsTicketService) {
         this.jwtTokenProvider = jwtTokenProvider;
+        this.wsTicketService = wsTicketService;
     }
 
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) {
-        String token = UriComponentsBuilder.fromUri(request.getURI()).build()
-                .getQueryParams().getFirst("token");
+        var params = UriComponentsBuilder.fromUri(request.getURI()).build().getQueryParams();
+        String ticket = params.getFirst("ticket");
+        if (StringUtils.hasText(ticket)) {
+            Integer userId = wsTicketService.consume(ticket);
+            if (userId == null) {
+                response.setStatusCode(HttpStatus.UNAUTHORIZED);
+                return false;
+            }
+            attributes.put(USER_ID_ATTR, userId);
+            return true;
+        }
+        String token = params.getFirst("token");
         if (!StringUtils.hasText(token) || !jwtTokenProvider.validateToken(token)) {
             response.setStatusCode(HttpStatus.UNAUTHORIZED);
             return false;

@@ -30,7 +30,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
-                        // IM 握手：ticket（/ws）由 ImWebSocketConfig 校验；JWT（/ws/im）由 ImHandshakeInterceptor 校验
+                        // IM 握手 /ws/**：?ticket= 一次性票据由 WsTicketService 校验，?token= JWT 兜底由 ImHandshakeInterceptor 校验
                         .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers("/api/v1/internal/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

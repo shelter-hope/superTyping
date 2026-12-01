@@ -2,6 +2,7 @@ package com.typinggame.chat.support.im;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -23,22 +24,26 @@ public class ImWebSocketConfig implements WebSocketConfigurer {
     private final ImHandshakeInterceptor imHandshakeInterceptor;
     private final ImSessionRegistry registry;
     private final ObjectMapper objectMapper;
+    /** 握手允许的 Origin 模式，逗号分隔；默认全放行（开发态），生产应收敛为站点域名。 */
+    private final String allowedOriginPatterns;
 
     public ImWebSocketConfig(OvernightImWebSocketHandler handler,
                              ImHandshakeInterceptor imHandshakeInterceptor,
                              ImSessionRegistry registry,
-                             ObjectMapper objectMapper) {
+                             ObjectMapper objectMapper,
+                             @Value("${chat.im.allowed-origin-patterns:*}") String allowedOriginPatterns) {
         this.handler = handler;
         this.imHandshakeInterceptor = imHandshakeInterceptor;
         this.registry = registry;
         this.objectMapper = objectMapper;
+        this.allowedOriginPatterns = allowedOriginPatterns;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(handler, IM_PATH)
                 .addInterceptors(imHandshakeInterceptor)
-                .setAllowedOriginPatterns("*");
+                .setAllowedOriginPatterns(allowedOriginPatterns.split(","));
     }
 
     @Bean
