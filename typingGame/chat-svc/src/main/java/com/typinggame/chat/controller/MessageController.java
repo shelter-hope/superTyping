@@ -70,6 +70,11 @@ public class MessageController {
         return ResponseEntity.ok(ResultMessage.success(messages));
     }
 
+    /**
+     * @deprecated 票据签发已迁 auth-svc（Phase 2.3）：改用 {@code POST /api/v1/auth/tickets/ws}，
+     * 本端点仅作 compat 保留，消费契约（Redis im:ticket:<uuid>、TTL 30s、一次性）不受影响。
+     */
+    @Deprecated
     @PostMapping("/ws-ticket")
     public ResponseEntity<ResultMessage<Map<String, String>>> wsTicket(jakarta.servlet.http.HttpServletRequest request) {
         String header = request.getHeader("Authorization");

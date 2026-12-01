@@ -80,13 +80,13 @@
 
 | 机制 | 位置 | 说明 |
 |---|---|---|
-| WS 票据 | chat-svc `WsTicketService` + `ImHandshakeInterceptor` | 消费侧：WS 握手 `?ticket=`，Redis `im:ticket:<uuid>` getAndDelete 一次性，TTL 30s。签发侧 Phase 2.2 起迁至 auth-svc（`POST /api/v1/auth/tickets/ws`，key/value/TTL 契约与消费侧逐字对齐）；chat-svc 旧签发端点 Phase 2.3 标 `@Deprecated` |
+| WS 票据 | chat-svc `WsTicketService` + `ImHandshakeInterceptor` | 消费侧：WS 握手 `?ticket=`，Redis `im:ticket:<uuid>` getAndDelete 一次性，TTL 30s。签发侧 Phase 2.2 起迁至 auth-svc（`POST /api/v1/auth/tickets/ws`，key/value/TTL 契约与消费侧逐字对齐）；chat-svc 旧签发端点 `POST /messages/ws-ticket` 已于 Phase 2.3 标 `@Deprecated`（compat 保留） |
 | 应用票据 | auth-svc `TicketService` | Redis `auth:ticket:<uuid>` TTL 600s；`POST /api/v1/auth/tickets/exchange` 白名单校验→getAndDelete 单次消费→签发 aud=appId 的受限 access JWT（scope 来自 `auth.ticket.clients.<appId>.scopes`） |
 | IM 事件广播 | chat-svc `ImEventPublisher`（Redis Pub/Sub `convertAndSend`） | 同服务多实例事件分发，失败抛 `IllegalStateException`（在事务内调用，需注意）；非 MQ |
 
 ## 六、改造期间的维护检查点
 
 - [x] auth-svc 迁移（Phase 2.2 已完成）：`/api/v1/auth/**` 网关路由切至 auth-svc；上表存量 6 处 user-svc internal 端点归属不受影响（用户资料/好友仍在 user-svc）；新增 auth→user 4 条链路（getByUsername/createUser/deleteUser/touchLastLogin）已登记入表
-- [ ] user-svc 剥离认证（Phase 2.3）：删除旧 AuthController/AuthService 等认证代码，`user_info.password` 列保留不再写入；chat-svc 旧 ws-ticket 签发端点标 `@Deprecated`
+- [x] user-svc 剥离认证（Phase 2.3 已完成）：删除 AuthController/AuthService/AuthServiceImpl/UserDetailsServiceImpl 及 SecurityConfig 签发侧 Bean（password 列保留不再写入）；chat-svc 旧 ws-ticket 签发端点标 `@Deprecated`；前端 getWsTicket 切 `/api/v1/auth/tickets/ws`
 - [ ] game-core 领域分包（Phase 3）：`InternalPlayerDataController`、`InternalBootstrapController`、admin 代理端点路径不变，包结构调整不影响本表
 - [ ] 新增 internal 链路：先在本表登记，再合码（code review 必查项）

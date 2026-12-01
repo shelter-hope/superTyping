@@ -221,7 +221,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | `/api/v1/stats/**` | game-core-svc | 字符统计、趋势分析、训练建议 |
 | `/api/v1/admin/**` | admin-svc | 管理后台聚合接口，转发到各服务 `/api/v1/internal/admin/**` |
 | `/api/v1/ai/**` | ai-svc | AI 助手对话 |
-| `/api/v1/messages/**` | chat-svc | 消息中心：单聊/群聊消息、会话历史（`conversation/{id}`、`/before`、`/around` 定位）、转发、搜索、免打扰、整会话已读、附件（图片/文件/语音/表情包）、ws-ticket |
+| `/api/v1/messages/**` | chat-svc | 消息中心：单聊/群聊消息、会话历史（`conversation/{id}`、`/before`、`/around` 定位）、转发、搜索、免打扰、整会话已读、附件（图片/文件/语音/表情包）。`POST /messages/ws-ticket` 已废弃（Phase 2.3 标 `@Deprecated`），票据改由 auth-svc `POST /api/v1/auth/tickets/ws` 签发，消费侧契约不变 |
 | `/api/v1/groups/**` | chat-svc | 群聊：建群、邀请/移除成员、退群/解散、群公告、群主禁言、成员列表 |
 | `/api/v1/leaderboard/**` | game-core-svc | 排行榜。公开读不包含 `/my-rank` |
 | `/api/v1/dictionary/**` | dict-svc | 词库管理兼容路径 |

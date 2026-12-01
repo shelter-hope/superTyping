@@ -246,7 +246,8 @@ export async function setGroupMemberMute(groupId: number, targetUserId: number, 
 
 /** 获取 IM WebSocket 一次性握手票据（30 秒有效、单次消费），避免长效 token 出现在 WS URL 中。 */
 export async function getWsTicket(): Promise<string> {
-  const response = await apiClient.post('/messages/ws-ticket');
+  // Phase 2.3：票据签发已由 chat-svc 迁至 auth-svc，端点响应形状（{ticket}）保持一致
+  const response = await apiClient.post('/auth/tickets/ws');
   return response.data.data.ticket;
 }
 
