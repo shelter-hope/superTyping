@@ -19,6 +19,9 @@ export const typingApp: WorkbenchAppManifest = {
   enabled: true,
   basePath: '/apps/typing',
   homePath: '/apps/typing',
+  // 启动台归入「游戏」组；数据域覆盖个人档案与训练统计
+  category: 'game',
+  permissions: ['profile', 'stats'],
   routes: [
     { path: '', name: '概览', element: HomePage, appNav: true },
     { path: 'prepare', name: '准备', element: PreparePage, requireAuth: true, immersive: false },

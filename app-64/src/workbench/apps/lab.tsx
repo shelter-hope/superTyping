@@ -13,6 +13,8 @@ export const labApp: WorkbenchAppManifest = {
   enabled: true,
   basePath: '/apps/lab',
   homePath: '/apps/lab',
+  // 启动台归入「工具」组；实验快照不涉敏感数据域，故不声明 permissions
+  category: 'tool',
   routes: [
     { path: '', name: '实验台', element: LabPage, appNav: true },
     { path: 'history', name: '历史', element: LabHistoryPage, requireAuth: true, appNav: true },
