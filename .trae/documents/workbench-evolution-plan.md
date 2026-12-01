@@ -261,6 +261,11 @@ typingGame/auth-svc/                       # 端口 8088，库 typing_game_auth
 
 **交付物**：干净基线 + 调用图谱。**依赖**：无。
 
+**执行记录（2026-12-01）**：
+- 死代码清理：已完成（14 个零引用文件删除，前后端门禁全绿）
+- RocketMQ PoC：**明确延期**。复核发现 docker-compose 实际未定义 RocketMQ/Zipkin（仅 nacos/redis/mysql + 8 应用服务），pom 与配置均无 MQ 依赖——「已部署」前提不成立；且统计落库旁路调用（user-svc 回写、dict-svc 词统计）已具备同步降级，IM 实时事件已由 Redis Pub/Sub 覆盖，无事件解耦紧迫缺口。接入需先补基础设施定义与依赖，超出 Phase 0「基线卫生、不改主流程」边界，移入后续触发式决策（与 stats-svc 拆分同类评估）。README 中「RocketMQ/Zipkin 已启动」的过期描述留待 Phase 5 文档同步修正
+- internal-call-map：见 `typingGame/docs/internal-call-map.md`
+
 ### Phase 1：前端工作台框架 Phase-1（第 2-4 周）
 | 任务 | 边界 | 验证 |
 |---|---|---|
