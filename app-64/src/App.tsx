@@ -8,6 +8,8 @@ import Footer from '@/components/common/Footer';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import routes from './routes';
 import { SoundPreferenceSync } from '@/features/settings/SoundPreferenceSync';
+import { findAppByPath } from '@/workbench/registry';
+import { useAppLifecycle } from '@/workbench/useAppLifecycle';
 
 function LoadingFallback() {
   return (
@@ -22,6 +24,9 @@ function LoadingFallback() {
 
 function AppShell() {
   const location = useLocation();
+  // 工作台生命周期接线：按当前路由解析所属应用，进入/离开 basePath 驱动钩子；
+  // 未声明 lifecycle 的应用在此零行为（现有应用零改动的前提）
+  useAppLifecycle(findAppByPath(location.pathname));
   // 对局与聊天是沉浸式页面：不挂页脚（含旧路径别名命中前的瞬间）
   const immersive =
     location.pathname.includes('/game') ||
