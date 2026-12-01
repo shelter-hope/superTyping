@@ -9,7 +9,7 @@
 --   2. 再执行本脚本完成存量凭证搬运；
 --   3. 最后才进行网关 /api/v1/auth/** 切流。新装环境（空 user_info）执行本脚本为空操作，属预期。
 --
--- 幂等性：ON DUPLICATE KEY UPDATE 按 user_id 去重，可重复执行；
+-- 幂等性：两步写法可重复执行——先按 user_id 覆盖已有凭证，再补齐缺失凭证；
 --         每次执行都会用 user_info 当前密码覆盖凭证侧哈希（以 user_info 为准的过渡期双写语义）。
 --
 -- 验证：
@@ -19,16 +19,17 @@
 
 USE typing_game_auth;
 
+-- 第一步：已有凭证的用户，用 user_info 当前密码覆盖
+UPDATE auth_credential c
+JOIN typing_game_user.user_info u ON u.user_id = c.user_id
+SET c.password_hash = u.password,
+    c.status        = COALESCE(u.status, 1),
+    c.last_login_at = u.last_login_time
+WHERE u.password IS NOT NULL AND u.password <> '';
+
+-- 第二步：补齐尚无凭证的用户；NOT EXISTS 保证重复执行不重复插入
 INSERT INTO auth_credential (user_id, password_hash, status, last_login_at)
-SELECT
-    u.user_id,
-    u.password,
-    COALESCE(u.status, 1),
-    u.last_login_time
+SELECT u.user_id, u.password, COALESCE(u.status, 1), u.last_login_time
 FROM typing_game_user.user_info u
 WHERE u.password IS NOT NULL AND u.password <> ''
-AS new
-ON DUPLICATE KEY UPDATE
-    password_hash = new.password_hash,
-    status = new.status,
-    last_login_at = new.last_login_at;
+  AND NOT EXISTS (SELECT 1 FROM auth_credential c WHERE c.user_id = u.user_id);
