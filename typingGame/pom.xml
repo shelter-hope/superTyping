@@ -170,6 +170,10 @@
                         <source>${java.version}</source>
                         <target>${java.version}</target>
                         <encoding>UTF-8</encoding>
+                        <!-- 保留方法参数名：本项目未继承 spring-boot-starter-parent，
+                             而 Spring 6.1 起 @PathVariable/@RequestParam 省略名称时依赖该编译参数，
+                             缺失会在运行时抛 "Name for argument of type ... not specified" -->
+                        <parameters>true</parameters>
                     </configuration>
                 </plugin>
             </plugins>
