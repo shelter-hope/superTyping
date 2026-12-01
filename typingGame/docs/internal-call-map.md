@@ -1,6 +1,6 @@
 # 跨服务 internal 调用图谱（internal-call-map）
 
-> 版本：v1.1（2026-12-01；v1.0 为 Phase 0 交付物，v1.1 登记 Phase 2.2 auth-svc 切流新增的 auth→user 4 条链路与票据机制）
+> 版本：v1.2（2026-12-01；v1.0 为 Phase 0 交付物，v1.1 登记 Phase 2.2 auth-svc 切流新增的 auth→user 4 条链路与票据机制，v1.2 登记 Phase 3.3 逐条核对结论：13 条 HTTP 链路超时/降级策略与代码一致、无缺口）
 > 目的：全量登记 `/api/v1/internal/**` 跨服务调用链路（调用方 → 被调方 → 用途 → 超时 → 降级策略），为服务拆分、认证迁移（auth-svc）、领域分包提供改造基线视图，防止迁移漏改。
 > 维护约定：**任何新增/修改/删除 internal 链路的改动，必须同步更新本表**；本表与代码不一致时以代码为准并立即修表。
 
@@ -88,5 +88,5 @@
 
 - [x] auth-svc 迁移（Phase 2.2 已完成）：`/api/v1/auth/**` 网关路由切至 auth-svc；上表存量 6 处 user-svc internal 端点归属不受影响（用户资料/好友仍在 user-svc）；新增 auth→user 4 条链路（getByUsername/createUser/deleteUser/touchLastLogin）已登记入表
 - [x] user-svc 剥离认证（Phase 2.3 已完成）：删除 AuthController/AuthService/AuthServiceImpl/UserDetailsServiceImpl 及 SecurityConfig 签发侧 Bean（password 列保留不再写入）；chat-svc 旧 ws-ticket 签发端点标 `@Deprecated`；前端 getWsTicket 切 `/api/v1/auth/tickets/ws`
-- [ ] game-core 领域分包（Phase 3）：`InternalPlayerDataController`、`InternalBootstrapController`、admin 代理端点路径不变，包结构调整不影响本表
+- [x] game-core 领域分包（Phase 3.1 已完成）：`InternalPlayerDataController`、`InternalBootstrapController`、admin 代理端点路径不变，包结构调整（迁移至 `domain.*` 二级包）不影响本表；Phase 3.3 逐条核对：13 条 HTTP 链路的超时（集群内统一 connect 2s / read 3s，LLM 外呼 3s / 15s）与降级策略均与上表一致，无代码缺口
 - [ ] 新增 internal 链路：先在本表登记，再合码（code review 必查项）
