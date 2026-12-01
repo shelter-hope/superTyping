@@ -1,4 +1,4 @@
-# 通用服务镜像定义（8 个服务共用一份，按 SERVICE 构建不同模块）
+# 通用服务镜像定义（9 个服务共用一份，按 SERVICE 构建不同模块）
 #
 # 构建前置：
 #   mvn -q -DskipTests -pl user-svc -am package
@@ -22,7 +22,7 @@ RUN mkdir -p /app/uploads /app/logs
 
 COPY ${SERVICE}/target/${SERVICE}-0.0.1-SNAPSHOT.jar /app/app.jar
 
-EXPOSE 8080-8087
+EXPOSE 8080-8088
 
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC"
 

@@ -16,6 +16,7 @@
         <module>libs/security</module>
         <module>api-gateway</module>
         <module>user-svc</module>
+        <module>auth-svc</module>
         <module>game-core-svc</module>
         <module>ai-svc</module>
         <module>chat-svc</module>

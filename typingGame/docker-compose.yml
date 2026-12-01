@@ -1,6 +1,6 @@
 # typing-game 全栈编排（P4-3）
-# 基础设施：nacos（注册中心）、redis、mysql（7 个空 schema，表由各服务 Flyway V1 建立）
-# 业务服务：api-gateway + 7 个微服务，全部通过 deploy/docker/Dockerfile 统一构建
+# 基础设施：nacos（注册中心）、redis、mysql（8 个空 schema，表由各服务 Flyway V1 建立）
+# 业务服务：api-gateway + 8 个微服务，全部通过 deploy/docker/Dockerfile 统一构建
 #
 # 使用：
 #   mvn -q -DskipTests -DskipITs package
@@ -76,7 +76,7 @@ services:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
     volumes:
       - mysql-data:/var/lib/mysql
-      # 首次启动只建 7 个空 schema；表结构由各服务的 Flyway V1__init.sql 建立
+      # 首次启动只建 8 个空 schema；表结构由各服务的 Flyway V1__init.sql 建立
       - ./DB/00-create-schemas.sql:/docker-entrypoint-initdb.d/00-create-schemas.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-123456}"]
@@ -124,6 +124,27 @@ services:
       - "8081:8081"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/user-svc/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  auth-svc:
+    <<: *service-defaults
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: auth-svc
+    image: typing-game/auth-svc:local
+    container_name: auth-svc
+    environment:
+      <<: *service-env
+      MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_auth?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    ports:
+      - "8088:8088"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8088/auth-svc/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 12

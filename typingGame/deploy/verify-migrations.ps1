@@ -31,6 +31,7 @@ if (-not (Test-Path $MysqlExe)) { throw "mysql 客户端不存在: $MysqlExe" }
 # 服务 → 迁移脚本目录（与各服务 application.yml 的 MYSQL_URL 一致）
 $services = [ordered]@{
     'user'     = 'user-svc'
+    'auth'     = 'auth-svc'
     'game'     = 'game-core-svc'
     'ai'       = 'ai-svc'
     'chat'     = 'chat-svc'

@@ -1,0 +1,34 @@
+-- =============================================================================
+-- 001-auth-credential-up.sql：存量登录凭证迁移（auth-svc 接管认证的数据准备）
+--
+-- 方向：typing_game_user.user_info（username/password/status/last_login_time）
+--      → typing_game_auth.auth_credential（user_id/password_hash/status/last_login_at）
+--
+-- 执行时机（顺序不可颠倒）：
+--   1. 先启动 auth-svc（或手工执行其 V1__init.sql），确保 auth_credential 表已存在；
+--   2. 再执行本脚本完成存量凭证搬运；
+--   3. 最后才进行网关 /api/v1/auth/** 切流。新装环境（空 user_info）执行本脚本为空操作，属预期。
+--
+-- 幂等性：ON DUPLICATE KEY UPDATE 按 user_id 去重，可重复执行；
+--         每次执行都会用 user_info 当前密码覆盖凭证侧哈希（以 user_info 为准的过渡期双写语义）。
+--
+-- 验证：
+--   SELECT COUNT(*) FROM typing_game_user.user_info WHERE password IS NOT NULL AND password <> '';
+--   SELECT COUNT(*) FROM typing_game_auth.auth_credential;   -- 两值应一致（多次执行后仍一致）
+-- =============================================================================
+
+USE typing_game_auth;
+
+INSERT INTO auth_credential (user_id, password_hash, status, last_login_at)
+SELECT
+    u.user_id,
+    u.password,
+    COALESCE(u.status, 1),
+    u.last_login_time
+FROM typing_game_user.user_info u
+WHERE u.password IS NOT NULL AND u.password <> ''
+AS new
+ON DUPLICATE KEY UPDATE
+    password_hash = new.password_hash,
+    status = new.status,
+    last_login_at = new.last_login_at;
