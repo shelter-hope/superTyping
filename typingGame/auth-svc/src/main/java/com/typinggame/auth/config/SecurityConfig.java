@@ -42,8 +42,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 容器探活与编排 healthcheck：只放行 health/info，其余 actuator 端点仍由 exposure 限制
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        // 匿名入口：登录/注册/刷新（票据 exchange 凭 ticket 本身鉴权，见 2.2/2.4 落地时再放行）
+                        // 匿名入口：登录/注册/刷新；票据 exchange 放行是因为 ticket 本身即一次性凭证，
+                        // appId 白名单 + Redis 单次消费（getAndDelete）承担鉴权语义
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/signup", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers("/api/v1/auth/tickets/exchange").permitAll()
                         // 集群内服务调用；网关已屏蔽含 /internal/ 的外部请求
                         .requestMatchers("/api/v1/internal/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()

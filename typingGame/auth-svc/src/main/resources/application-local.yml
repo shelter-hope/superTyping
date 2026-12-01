@@ -17,5 +17,18 @@ spring:
       password: ${REDIS_PASSWORD:123456}
 
 # 与全集群共享同一 JWT 密钥：存量 token 在 auth-svc 接管后继续有效（计划 8.2 兼容承诺）
+# TTL 取值与 user-svc config.properties 保持一致，保证切流前后 expiresIn 语义不变
 jwt:
   secret: ${JWT_SECRET:H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}
+  expiration: ${JWT_EXPIRATION:86400000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+# 票据交换（Phase 2.4）远程应用白名单：appId -> 可申请 scope；未登记的 appId 一律拒绝。
+# 新增接入方只加配置不改代码；scope 为空列表表示仅换取身份标识
+auth:
+  ticket:
+    clients:
+      workbench:
+        scopes: [profile, stats]
+      finance-demo:
+        scopes: [finance]

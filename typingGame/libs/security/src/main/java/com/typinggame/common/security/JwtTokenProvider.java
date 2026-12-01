@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -35,6 +36,28 @@ public class JwtTokenProvider {
                 .signWith(getSignInKey())
                 .expiration(new java.util.Date(System.currentTimeMillis() + jwtExpiration))
                 .compact();
+    }
+
+    /**
+     * 定制 access token（auth-svc 票据交换专用）：显式 TTL + aud 受众 + scope 受限授权。
+     * 新 claims（aud/scope）对 JwtAuthenticationFilter 透明——过滤器只读 sub/role/tokenType，
+     * 因此本重载签发的令牌可被所有业务服务原样校验，换取 zero 改动兼容。
+     */
+    public String generateToken(Integer userId, String role, long ttlMillis, String audience, List<String> scopes) {
+        var builder = Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("role", normalizeRole(role))
+                .claim("tokenType", "access")
+                .id(UUID.randomUUID().toString())
+                .expiration(new Date(System.currentTimeMillis() + ttlMillis));
+        if (audience != null && !audience.isBlank()) {
+            builder.audience().add(audience).and();
+        }
+        // scope 采用 OAuth2 惯例的空格分隔字符串，便于下游按字符串切分校验
+        if (scopes != null && !scopes.isEmpty()) {
+            builder.claim("scope", String.join(" ", scopes));
+        }
+        return builder.signWith(getSignInKey()).compact();
     }
 
     public String generateRefreshToken(Integer userId) {

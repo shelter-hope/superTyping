@@ -196,7 +196,8 @@ typingGame/
 | 服务名称 | 端口 | 职责 | 状态 |
 |----------|------|------|------|
 | api-gateway | 8080 | 统一入口、路由转发 | ✅ |
-| user-svc | 8081 | 用户认证、用户管理、好友管理 | ✅ |
+| auth-svc | 8088 | 认证中心：注册、登录、令牌签发/刷新、IM 票据与应用票据（Phase 2.2 起承接 `/api/v1/auth/**`） | ✅ |
+| user-svc | 8081 | 用户管理、用户配置、好友管理、头像上传（认证能力已迁 auth-svc，旧端点 compat 期保留） | ✅ |
 | game-core-svc | 8082 | 游戏核心逻辑、游戏记录、统计分析、自适应算法、排行榜 | ✅ |
 | ai-svc | 8083 | AI 对话、训练建议、LLM 集成 | ✅ |
 | chat-svc | 8084 | 消息中心、通知、IM | ✅ |
@@ -212,7 +213,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 
 | 路径前缀 | 目标服务 | 说明 |
 |----------|----------|------|
-| `/api/v1/auth/**` | user-svc | 注册、登录、令牌刷新 |
+| `/api/v1/auth/**` | auth-svc | 认证中心：注册、登录、`me`、令牌刷新、登出、改密；票据：`POST /api/v1/auth/tickets/ws`（IM 握手票据）、`POST /api/v1/auth/tickets`（应用票据）、`POST /api/v1/auth/tickets/exchange`（应用票据换受限 access token，免登公开端点）。token 语义与旧 user-svc 端点完全一致 |
 | `/api/v1/user/**` | user-svc | 用户设置等兼容路径 |
 | `/api/v1/profiles/**` | user-svc | 用户资料、头像、用户统计 |
 | `/api/v1/friends/**` | user-svc | 好友管理 |

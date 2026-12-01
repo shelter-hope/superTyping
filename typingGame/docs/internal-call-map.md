@@ -1,6 +1,6 @@
 # 跨服务 internal 调用图谱（internal-call-map）
 
-> 版本：v1.0（2026-12-01，工作台演进计划 Phase 0 交付物）
+> 版本：v1.1（2026-12-01；v1.0 为 Phase 0 交付物，v1.1 登记 Phase 2.2 auth-svc 切流新增的 auth→user 4 条链路与票据机制）
 > 目的：全量登记 `/api/v1/internal/**` 跨服务调用链路（调用方 → 被调方 → 用途 → 超时 → 降级策略），为服务拆分、认证迁移（auth-svc）、领域分包提供改造基线视图，防止迁移漏改。
 > 维护约定：**任何新增/修改/删除 internal 链路的改动，必须同步更新本表**；本表与代码不一致时以代码为准并立即修表。
 
@@ -12,6 +12,12 @@
 |---|---|---|---|---|
 | `AdminOverviewClient` | user / game-core / chat / dict（section→service 映射硬编码于 `AdminLocalController`） | `/api/v1/internal/admin/overview/{section}` | 管理端数据概览汇总 | 单段失败 `log.warn` + return null，整页不中断（`fetchSection`） |
 | `AdminProxyClient` | user / game-core / chat / dict / ai / lab（`AdminRoutes.resolveTargetService` 路由） | `/api/v1/internal/admin/**`（透传前端 `/api/v1/admin/**`） | 管理端 HTTP 通配代理 | `HttpStatusCodeException` 原样回传下游状态码与响应体；**连接类异常无降级**（500 兜底） |
+
+### auth-svc（RestTemplate `authRestTemplate`，connect 2s / read 3s，见 `config/AuthClientConfig.java`，Phase 2.2 新增）
+
+| Client | 目标服务 | 目标路径 | 用途 | 降级策略 |
+|---|---|---|---|---|
+| `UserProfileClient` | user-svc | `/api/v1/internal/users/username/{username}`、`/{userId}`（读）、`POST /`（建号）、`DELETE /{userId}`（补偿）、`/{userId}/last-login`（写） | 登录存在性查证、注册建号与补偿删除、资料 enrich、最后登录时间回写 | 读：404→null；非 404 → 转 500 fail-closed（登录/refresh 的存在性查证失败必须中断，防止误建号）；资料 enrich 失败可降级（仅 userId/role）；`deleteUser`/`touchLastLogin` 补偿类失败仅 `log.warn`，不影响主响应 |
 
 ### ai-svc（RestTemplate，connect 2s / read 3s，见 `config/RestTemplateConfig.java`）
 
@@ -47,7 +53,7 @@
 
 | 被调 Controller | 基路径 | 端点 | 调用方 |
 |---|---|---|---|
-| user-svc `InternalUserController` | `/internal/users` | {userId}、batch、ids、{userId}/exists、{userId}/game-summary、{userId}/daily-stats | ai / chat / game-core 三方 |
+| user-svc `InternalUserController` | `/internal/users` | {userId}、batch、ids、{userId}/exists、{userId}/game-summary、{userId}/daily-stats、username/{username}（Phase 2.2）、POST 创建（Phase 2.2）、DELETE {userId}（Phase 2.2）、{userId}/last-login（Phase 2.2） | ai / chat / game-core 三方（存量 6 端点）；auth（Phase 2.2 新增 4 端点） |
 | user-svc `InternalFriendController` | `/internal/friends` | can-message、ids | chat |
 | 各服务 `InternalAdminController`（user/game-core/chat/dict/ai）+ dict `DictionaryAdminController` + game-core `GameRuleAdminController`（`/internal/admin/game-rules`）+ lab `LabAdminController` | `/internal/admin/**` | 分页列表 / PATCH / DELETE / overview 等 50+ 端点 | admin-svc `AdminProxyClient` 通配代理（前端经 `/api/v1/admin/**` 间接使用） |
 | game-core `InternalPlayerDataController` | `/internal/player-data` | game-records、weak-chars | ai `GameCoreClient` |
@@ -74,11 +80,13 @@
 
 | 机制 | 位置 | 说明 |
 |---|---|---|
-| WS 票据 | chat-svc `WsTicketService` + `ImHandshakeInterceptor` | 签发（`/api/v1/messages/ws-ticket`）与消费（WS 握手 `?ticket=`，Redis getAndDelete 一次性，TTL 30s）全链路在 chat-svc 进程内 + Redis，不经网关、不调其他服务；auth-svc 迁移时平移 |
+| WS 票据 | chat-svc `WsTicketService` + `ImHandshakeInterceptor` | 消费侧：WS 握手 `?ticket=`，Redis `im:ticket:<uuid>` getAndDelete 一次性，TTL 30s。签发侧 Phase 2.2 起迁至 auth-svc（`POST /api/v1/auth/tickets/ws`，key/value/TTL 契约与消费侧逐字对齐）；chat-svc 旧签发端点 Phase 2.3 标 `@Deprecated` |
+| 应用票据 | auth-svc `TicketService` | Redis `auth:ticket:<uuid>` TTL 600s；`POST /api/v1/auth/tickets/exchange` 白名单校验→getAndDelete 单次消费→签发 aud=appId 的受限 access JWT（scope 来自 `auth.ticket.clients.<appId>.scopes`） |
 | IM 事件广播 | chat-svc `ImEventPublisher`（Redis Pub/Sub `convertAndSend`） | 同服务多实例事件分发，失败抛 `IllegalStateException`（在事务内调用，需注意）；非 MQ |
 
 ## 六、改造期间的维护检查点
 
-- [ ] auth-svc 迁移（Phase 2）：上表 6 处 user-svc internal 端点归属不受影响（用户资料/好友仍在 user-svc），仅 `/api/v1/auth/**` 网关路由切换
+- [x] auth-svc 迁移（Phase 2.2 已完成）：`/api/v1/auth/**` 网关路由切至 auth-svc；上表存量 6 处 user-svc internal 端点归属不受影响（用户资料/好友仍在 user-svc）；新增 auth→user 4 条链路（getByUsername/createUser/deleteUser/touchLastLogin）已登记入表
+- [ ] user-svc 剥离认证（Phase 2.3）：删除旧 AuthController/AuthService 等认证代码，`user_info.password` 列保留不再写入；chat-svc 旧 ws-ticket 签发端点标 `@Deprecated`
 - [ ] game-core 领域分包（Phase 3）：`InternalPlayerDataController`、`InternalBootstrapController`、admin 代理端点路径不变，包结构调整不影响本表
 - [ ] 新增 internal 链路：先在本表登记，再合码（code review 必查项）

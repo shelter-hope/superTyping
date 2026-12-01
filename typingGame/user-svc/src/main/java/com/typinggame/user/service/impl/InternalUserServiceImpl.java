@@ -1,13 +1,20 @@
 package com.typinggame.user.service.impl;
 
+import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.user.DailyStatsUpdateDTO;
 import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
+import com.typinggame.user.dto.InternalUserCreateDTO;
 import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.entity.UserInfo;
+import com.typinggame.user.repository.UserAppConfigRepository;
 import com.typinggame.user.repository.UserDailyStatsRepository;
 import com.typinggame.user.repository.UserInfoRepository;
 import com.typinggame.user.service.InternalUserService;
+import com.typinggame.user.service.UserRegistrationInitService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,13 +32,21 @@ import java.util.Objects;
 @Service
 public class InternalUserServiceImpl implements InternalUserService {
 
+    private static final Logger log = LoggerFactory.getLogger(InternalUserServiceImpl.class);
+
     private final UserInfoRepository userInfoRepository;
     private final UserDailyStatsRepository userDailyStatsRepository;
+    private final UserAppConfigRepository userAppConfigRepository;
+    private final UserRegistrationInitService userRegistrationInitService;
 
     public InternalUserServiceImpl(UserInfoRepository userInfoRepository,
-                                   UserDailyStatsRepository userDailyStatsRepository) {
+                                   UserDailyStatsRepository userDailyStatsRepository,
+                                   UserAppConfigRepository userAppConfigRepository,
+                                   UserRegistrationInitService userRegistrationInitService) {
         this.userInfoRepository = userInfoRepository;
         this.userDailyStatsRepository = userDailyStatsRepository;
+        this.userAppConfigRepository = userAppConfigRepository;
+        this.userRegistrationInitService = userRegistrationInitService;
     }
 
     @Override
@@ -138,6 +153,71 @@ public class InternalUserServiceImpl implements InternalUserService {
 
     private static int safeInt(Integer value) {
         return value == null ? 0 : value;
+    }
+
+    @Override
+    @Transactional
+    public UserProfileDTO createUser(InternalUserCreateDTO create) {
+        // 预检 + 唯一约束兜底双重拦截：并发注册时靠 DataIntegrityViolation 报 409
+        if (userInfoRepository.findByUsername(create.getUsername()).isPresent()) {
+            throw new BusinessException(409, "用户名已存在");
+        }
+        UserInfo userInfo = new UserInfo();
+        userInfo.setUsername(create.getUsername());
+        // 密码列刻意不写：凭证哈希归 auth-svc 独占，此处只维护用户主数据
+        userInfo.setNickname(create.getNickname());
+        userInfo.setRole("user");
+        userInfo.setStatus(UserInfo.STATUS_ACTIVE);
+        userInfo.setEnabled(true);
+
+        UserInfo savedUser;
+        try {
+            savedUser = userInfoRepository.save(userInfo);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(409, "用户名已存在");
+        }
+
+        // 注册初始化（应用偏好 + game-core bootstrap）与建用户同事务，保证新账号数据完整
+        userRegistrationInitService.initForNewUser(savedUser);
+        return toProfile(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public boolean deleteUser(Integer userId) {
+        if (userId == null) {
+            return false;
+        }
+        UserInfo user = userInfoRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return false;
+        }
+        // 覆盖注册初始化产生的数据（应用偏好）；game-core 侧 bootstrap 数据以 userId 键控、
+        // 无业务语义，残留无害，故不做跨服务补偿（保持补偿操作与删除同事务、原子可见）
+        userAppConfigRepository.deleteByUserId(userId);
+        userInfoRepository.delete(user);
+        return true;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserProfileDTO getByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        return userInfoRepository.findByUsername(username).map(InternalUserServiceImpl::toProfile).orElse(null);
+    }
+
+    @Override
+    @Transactional
+    public void touchLastLogin(Integer userId) {
+        if (userId == null) {
+            return;
+        }
+        userInfoRepository.findById(userId).ifPresent(user -> {
+            user.setLastLoginTime(new Date());
+            userInfoRepository.save(user);
+        });
     }
 
     private static BigDecimal weightedAverage(BigDecimal oldValue, int oldCount, BigDecimal newValue, int newCount) {

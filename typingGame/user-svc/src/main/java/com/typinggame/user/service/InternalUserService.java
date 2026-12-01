@@ -2,6 +2,7 @@ package com.typinggame.user.service;
 
 import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
+import com.typinggame.user.dto.InternalUserCreateDTO;
 
 import java.util.List;
 
@@ -27,4 +28,16 @@ public interface InternalUserService {
 
     /** 按日期累加一局的对局统计；统计口径（加权均值、峰值、场次累加）在 user-svc 内部完成。 */
     void upsertDailyStats(Integer userId, com.typinggame.dto.user.DailyStatsUpdateDTO update);
+
+    /** 认证迁 auth-svc 后的注册建用户入口：只写资料不写密码，同事务完成注册初始化；重名抛 409。 */
+    UserProfileDTO createUser(InternalUserCreateDTO create);
+
+    /** 注册补偿删除：仅用于 auth-svc 凭证写入失败后的回滚，删除用户行与注册初始化数据；用户不存在返回 false。 */
+    boolean deleteUser(Integer userId);
+
+    /** 按用户名查档案（auth-svc 登录解析 username→userId/role/status）；不存在返回 null。 */
+    UserProfileDTO getByUsername(String username);
+
+    /** 登录成功后刷新 user_info.last_login_time（auth-svc 尽力调用，失败不影响登录）。 */
+    void touchLastLogin(Integer userId);
 }

@@ -5,8 +5,10 @@ import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.entity.UserInfo;
+import com.typinggame.user.repository.UserAppConfigRepository;
 import com.typinggame.user.repository.UserDailyStatsRepository;
 import com.typinggame.user.repository.UserInfoRepository;
+import com.typinggame.user.service.UserRegistrationInitService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,13 +31,18 @@ class InternalUserServiceImplTest {
 
     private UserInfoRepository userInfoRepository;
     private UserDailyStatsRepository userDailyStatsRepository;
+    private UserAppConfigRepository userAppConfigRepository;
+    private UserRegistrationInitService userRegistrationInitService;
     private InternalUserServiceImpl service;
 
     @BeforeEach
     void setUp() {
         userInfoRepository = mock(UserInfoRepository.class);
         userDailyStatsRepository = mock(UserDailyStatsRepository.class);
-        service = new InternalUserServiceImpl(userInfoRepository, userDailyStatsRepository);
+        userAppConfigRepository = mock(UserAppConfigRepository.class);
+        userRegistrationInitService = mock(UserRegistrationInitService.class);
+        service = new InternalUserServiceImpl(userInfoRepository, userDailyStatsRepository,
+                userAppConfigRepository, userRegistrationInitService);
     }
 
     private static UserInfo user(int id, String nickname) {

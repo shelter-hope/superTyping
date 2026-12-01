@@ -15,10 +15,18 @@ spring:
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_FIRST
       routes:
+        # Phase 2.2 切流：/api/v1/auth/** 由 user-svc 迁至 auth-svc（token 语义不变，compat 期 user-svc 旧端点保留但不再被路由）
+        - id: auth-service
+          uri: lb://auth-svc
+          predicates:
+            - Path=/api/v1/auth/**
+          filters:
+            - StripPrefix=0
+            - PrefixPath=/auth-svc
         - id: user-service
           uri: lb://user-svc
           predicates:
-            - Path=/api/v1/auth/**,/api/v1/user/**,/api/v1/profiles/**,/api/v1/friends/**,/uploads/**
+            - Path=/api/v1/user/**,/api/v1/profiles/**,/api/v1/friends/**,/uploads/**
           filters:
             - StripPrefix=0
             - PrefixPath=/user-svc

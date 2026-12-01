@@ -11,4 +11,7 @@ import java.util.Optional;
 public interface UserAppConfigRepository extends JpaRepository<UserAppConfig, Integer>, JpaSpecificationExecutor<UserAppConfig> {
 
     Optional<UserAppConfig> findByUserId(Integer userId);
+
+    /** 注册补偿删除使用：清理 initForNewUser 写入的应用偏好行（须在事务内调用）。 */
+    void deleteByUserId(Integer userId);
 }
