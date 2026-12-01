@@ -19,12 +19,14 @@ import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2 } from 'lucide-react';
+import { Bell, BellOff, Loader2, Search, UsersRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
 import type { MessageDTO, FriendRequestDTO } from '@/types/database';
-import { getSystemMessages, getConversations, getFriendRequests, handleFriendRequest, markMessageAsRead, markNotificationAsRead } from '@/services/social';
+import { getSystemMessages, getConversations, getFriendRequests, handleFriendRequest, markMessageAsRead, markNotificationAsRead, setConversationMute } from '@/services/social';
+import { SearchDialog } from '@/features/im/SearchDialog';
+import { CreateGroupDialog } from '@/features/im/GroupDialogs';
 
 /** 方框头像：姓名单字，发丝线边框 */
 function SquareAvatar({ name, size = 'md' }: { name?: string; size?: 'md' | 'sm' }) {
@@ -83,6 +85,8 @@ export default function MessageCenterPage() {
   const [conversations, setConversations] = useState<MessageDTO[]>([]);
   const [friendRequests, setFriendRequests] = useState<FriendRequestDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
 
   // 进入消息中心或从聊天返回时拉取数据，保证未读数是最新的
   useEffect(() => {
@@ -187,6 +191,27 @@ export default function MessageCenterPage() {
     navigate(`/chat/${friendId}`);
   }
 
+  /** 群会话跳群聊天页（路由 chat/group/:groupId） */
+  function handleOpenGroup(groupId: number) {
+    navigate(`/chat/group/${groupId}`);
+  }
+
+  /** 会话免打扰开关：本地同步更新行内静音标记，未读计数不受影响 */
+  async function onToggleMute(conv: MessageDTO) {
+    const cid = conv.conversationId;
+    if (!cid) return;
+    try {
+      await setConversationMute(cid, !conv.isMute);
+      setConversations((prev) =>
+        prev.map((c) => (c.conversationId === cid ? { ...c, isMute: !conv.isMute } : c))
+      );
+      toast({ title: conv.isMute ? '已关闭免打扰' : '已开启免打扰' });
+    } catch (error) {
+      console.error('免打扰设置失败:', error);
+      toast({ title: '操作失败', description: '无法修改免打扰设置', variant: 'destructive' });
+    }
+  }
+
   const unreadSystemCount = systemMessages.filter(m => !m.isRead).length;
   const unreadConversationCount = conversations.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
   const pendingRequestCount = friendRequests.length;
@@ -213,6 +238,18 @@ export default function MessageCenterPage() {
         eyebrow="信箱 · INBOX"
         title="消息中心"
         description={`${conversations.length} 个会话 · ${pendingRequestCount} 条好友请求 · ${unreadSystemCount} 条未读系统消息`}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setSearchOpen(true)}>
+              <Search className="h-4 w-4" />
+              搜索消息
+            </Button>
+            <Button variant="outline" onClick={() => setCreateGroupOpen(true)}>
+              <UsersRound className="h-4 w-4" />
+              创建群聊
+            </Button>
+          </>
+        }
       />
 
       <Tabs defaultValue="conversations" className="mt-8 w-full">
@@ -250,7 +287,7 @@ export default function MessageCenterPage() {
         <TabsContent value="conversations" className="mt-0">
           <SectionHead
             eyebrow="会话 · CONVERSATIONS"
-            title="最近联系人"
+            title="最近会话"
             count={`${conversations.length} 个 · ${unreadConversationCount} 条未读`}
           />
           <ScrollArea className="mt-4 h-[520px] border-y border-border">
@@ -260,39 +297,71 @@ export default function MessageCenterPage() {
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {conversations.map((conv) => (
-                  <li key={conv.conversationId ?? conv.id ?? conv.senderId}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenChat(conv.senderId)}
-                      className="flex w-full items-center gap-4 px-1 py-4 text-left transition-colors hover:bg-muted/40"
-                    >
-                      <SquareAvatar name={conv.senderName} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="truncate font-serif text-[15px] leading-none">
-                            {conv.senderName ?? '未知'}
-                          </span>
-                          {conv.sendTime && (
-                            <span className="label-mono shrink-0 text-[9px]">
-                              {formatMoment(conv.sendTime)}
+                {conversations.map((conv) => {
+                  const isGroup = conv.conversationType === 2 && !!conv.groupId;
+                  const title = isGroup ? (conv.groupName ?? '群聊') : (conv.senderName ?? '未知');
+                  return (
+                    <li key={conv.conversationId ?? conv.id ?? conv.senderId} className="group flex items-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          isGroup ? handleOpenGroup(conv.groupId!) : handleOpenChat(conv.senderId)
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-4 px-1 py-4 text-left transition-colors hover:bg-muted/40"
+                      >
+                        <SquareAvatar name={title} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="truncate font-serif text-[15px] leading-none">
+                              {title}
                             </span>
-                          )}
-                        </div>
-                        <div className="mt-1.5 flex items-baseline justify-between gap-3">
-                          <p className="truncate text-[12.5px] leading-5 text-muted-foreground">
-                            {conv.content || '暂无消息'}
-                          </p>
-                          {(conv.unreadCount ?? 0) > 0 && (
-                            <span className="mono-num shrink-0 text-[11px] text-accent">
-                              {conv.unreadCount}
+                            {conv.sendTime && (
+                              <span className="label-mono shrink-0 text-[9px]">
+                                {formatMoment(conv.sendTime)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                            <p className="truncate text-[12.5px] leading-5 text-muted-foreground">
+                              {conv.content || '暂无消息'}
+                            </p>
+                            <span className="flex shrink-0 items-center gap-2">
+                              {isGroup && conv.hasMention && (conv.unreadCount ?? 0) > 0 && !conv.isMute && (
+                                <span className="bg-foreground px-1 py-0.5 text-[9px] leading-none text-background">
+                                  @我
+                                </span>
+                              )}
+                              {/* 免打扰会话不显示未读数字，只显示静音图标 */}
+                              {(conv.unreadCount ?? 0) > 0 && !conv.isMute && (
+                                <span className="mono-num text-[11px] text-accent">
+                                  {conv.unreadCount}
+                                </span>
+                              )}
+                              {conv.isMute && (
+                                <BellOff className="h-3.5 w-3.5 text-muted-foreground" aria-label="免打扰" />
+                              )}
                             </span>
-                          )}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  </li>
-                ))}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={conv.isMute ? '关闭免打扰' : '开启免打扰'}
+                        title={conv.isMute ? '关闭免打扰' : '开启免打扰'}
+                        className={`shrink-0 p-2 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 ${
+                          conv.isMute ? 'opacity-100' : 'opacity-0'
+                        }`}
+                        onClick={() => onToggleMute(conv)}
+                      >
+                        {conv.isMute ? (
+                          <BellOff className="h-4 w-4" />
+                        ) : (
+                          <Bell className="h-4 w-4" />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </ScrollArea>
@@ -388,6 +457,13 @@ export default function MessageCenterPage() {
           </ScrollArea>
         </TabsContent>
       </Tabs>
+
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+      <CreateGroupDialog
+        open={createGroupOpen}
+        onOpenChange={setCreateGroupOpen}
+        onCreated={(groupId) => navigate(`/chat/group/${groupId}`)}
+      />
     </PageBody>
   );
 }

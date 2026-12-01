@@ -1,9 +1,9 @@
 export const STICKERS = [
-  { id: 'smile', label: '微笑' },
-  { id: 'wave', label: '挥手' },
-  { id: 'gg', label: '好球' },
-  { id: 'fire', label: '加油' },
-  { id: 'think', label: '思考' },
+  { id: 'smile', char: '😄', label: '微笑' },
+  { id: 'wave', char: '👋', label: '挥手' },
+  { id: 'gg', char: '🏀', label: '好球' },
+  { id: 'fire', char: '🔥', label: '加油' },
+  { id: 'think', char: '🤔', label: '思考' },
 ] as const;
 
 export type StickerId = (typeof STICKERS)[number]['id'];

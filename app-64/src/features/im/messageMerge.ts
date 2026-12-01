@@ -27,3 +27,22 @@ export function canRecall(message: MessageDTO, userId: number) {
   if (message.senderId !== userId || message.recalled || message.id < 0) return false;
   return Date.now() - new Date(message.sendTime).getTime() < IM_RECALL_WINDOW_MS;
 }
+
+/** 消息的单行预览文案：引用条与搜索结果共用，非文本类型显示类型标签。 */
+export function previewText(message: MessageDTO): string {
+  if (message.recalled) return '[已撤回]';
+  switch (message.type) {
+    case 'emoji':
+      return '[表情]';
+    case 'sticker':
+      return '[表情包]';
+    case 'image':
+      return '[图片]';
+    case 'file':
+      return `[文件] ${message.attachmentName || ''}`;
+    case 'voice':
+      return '[语音]';
+    default:
+      return message.content;
+  }
+}
