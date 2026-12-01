@@ -23,20 +23,20 @@
 3. **Manifest**：新建 `app-64/src/workbench/apps/<id>.tsx`：
 
    ```tsx
-   import { defineApp } from '@/workbench/registry'; // 或按现有 manifest 的对象字面量风格
+   import type { WorkbenchAppManifest } from '@/workbench/types';
 
-   export default {
+   export const fooApp: WorkbenchAppManifest = {
      id: 'foo',
      title: '示例应用',
      blurb: '一句话说明',
-     icon: 'Sparkles',           // lucide 名，壳层映射
-     order: 70,                  // 与现有应用错开（护栏：唯一且升序）
+     icon: 'sparkles',           // 图标标识（字符串），由壳层映射
+     order: 70,                  // 与现有应用错开（护栏：唯一）
      enabled: true,              // 或 (ctx) => boolean
      basePath: '/apps/foo',      // 护栏：与应用间互不为前缀
      homePath: '/apps/foo',
      // 启动台分组 + 数据域声明（注释说明归类依据）
      category: 'tool',           // 白名单：game | social | ai | tool | biz
-     permissions: ['profile'],   // 白名单：profile | friends | stats | finance | admin；无敏感数据域可不声明
+     permissions: ['profile'],   // 白名单：profile | friends | stats | admin；无敏感数据域可不声明
      routes: [
        { path: '', name: '示例首页', requireAuth: true },
      ],
@@ -70,7 +70,7 @@ npm run build
 | `basePath` | string | 应用间互不为前缀；`homePath` 必须归属本应用 |
 | `routes[].path` | string | 不以 `/` 开头；拼全路径后全局唯一 |
 | `category` | `'game'\|'social'\|'ai'\|'tool'\|'biz'` | 枚举白名单（`APP_CATEGORIES`）；缺省归「未分类」置底 |
-| `permissions` | `('profile'\|'friends'\|'stats'\|'finance'\|'admin')[]` | 枚举白名单（`APP_PERMISSIONS`）；声明应用所需数据域 |
+| `permissions` | `('profile'\|'friends'\|'stats'\|'admin')[]` | 枚举白名单（`APP_PERMISSIONS`）；声明应用所需数据域 |
 | `lifecycle` | `{ onActivate?, onDeactivate? }` | 可选；`onActivate` 可返回清理函数 |
 | `remote` | `{ entryUrl, allowedOrigins, sandbox: 'iframe' }` | 可选；`allowedOrigins` 必须为非空 Origin 白名单 |
 
@@ -112,20 +112,70 @@ npm run build
   useWbEvent('social', 'friend-request-received', (e) => console.log(e.requestId));
   ```
 
-## 四、远程应用接入（Phase 4 提供能力后生效）
+## 四、远程应用接入（Phase 4 已交付）
 
-> 状态：协议已冻结于 manifest `remote` 字段与计划 3.3 节；`RemoteAppHost` 通用宿主与票据交换端点在 Phase 4 交付，本节先行约定流程。
+> 状态：宿主侧 `RemoteAppHost` + 票据端点 + postMessage 桥已实现（Phase 4-A）；协议纯函数在 `app-64/src/workbench/remoteBridge.ts`，改动必须同步本文。
 
 **前置门槛（安全，缺一不接）**：应用方独立部署、独立域名/端口、独立数据库；HTTPS；接入审批 = 服务端远程清单配置 + permissions 授权——**平台侧无清单配置即不出现入口**。
 
-流程：
+### 4.1 身份与票据代换（长期 JWT 不出主域）
 
-1. 应用方按「票据交换协议」实现：`POST /api/v1/auth/tickets/exchange`（一次性 ticket → 短时效 token）+ postMessage 握手（握手 / 上下文 / 路由 / 登出四类消息，协议见计划 3.3 节）。
-2. 平台侧：网关加远程应用路由（路径白名单）；`registry.remote.ts` 配置清单（id / entryUrl / allowedOrigins / permissions）；应用零平台代码，由 `RemoteAppHost` 通用宿主承载。
+远程应用**拿不到**平台用户的长期 JWT；iframe 内只持有 10 分钟有效的受限 token：
+
+1. 宿主收到 iframe 的 `HELLO` 后，用当前登录态调用 `POST /api/v1/auth/app-tickets` 签发票据，得到 `ticket`（一次性、短时效）。
+2. 宿主在**主域**内调用 `POST /api/v1/auth/app-tickets/exchange` 换取受限 token，响应为 `{ accessToken, tokenType, expiresIn, scope }`。
+3. 宿主通过 `CONTEXT` 消息把该 token 与该用户的 `userId` 下发给 iframe（`targetOrigin` 精确到入口 URL 的 origin）。
+4. iframe 用该 token 访问自身后端；token 过期后重新走 1~3（宿主在 `expiresIn` 前重发 `CONTEXT`）。
+
+约束：`ticket` 一次性，重复 exchange 必须失败；`exchange` 只在宿主域发起，iframe 不参与换取过程；token 的 `scope` 由清单授权决定，不继承用户全量权限。
+
+### 4.2 postMessage 桥协议（版本 1）
+
+消息一律为 JSON 对象，必须携带 `type`；`origin` 必须是 `allowedOrigins` 中的**精确**匹配项（不支持通配），否则宿主静默丢弃。
+
+| 方向 | type | 字段 | 宿主行为 / 应用要求 |
+|---|---|---|---|
+| iframe → 宿主 | `HELLO` | `{ type, version }` | `version !== 1` 直接拒收（应用需升级）；通过后走 4.1 并回发 `CONTEXT` |
+| 宿主 → iframe | `CONTEXT` | `{ type, appId, accessToken, tokenType, expiresIn, scope, user: { userId? } }` | 应用以此建立会话；`user` 为空对象表示无身份 |
+| iframe → 宿主 | `ROUTE` | `{ type, path }` | `path` 必须以 `/` 开头且为相对 basePath 的子路径；宿主以 `history.replaceState` 同步浏览器地址（不触发 React Router 重渲染） |
+| 宿主 → iframe | `ROUTE` | `{ type, path }` | 浏览器侧路径变化时透传（含深链接进入）；应用以 hash 路由消费 |
+| iframe → 宿主 | `RESIZE` | `{ type, height }` | `0 < height ≤ 20000` 才生效；用于 iframe 高度自适应 |
+| 宿主 → iframe | `LOGOUT` | `{ type }` | 用户登出时下发；应用必须清理本地会话并回到未登录视图 |
+
+iframe 侧接收模板（宿主→应用方向只信任 `event.source === window.parent` 且 `event.origin` 为平台域名）：
+
+```ts
+window.parent.postMessage({ type: 'HELLO', version: 1 }, '*'); // 握手
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent) return;
+  const data = event.data as { type?: string; accessToken?: string; path?: string };
+  switch (data.type) {
+    case 'CONTEXT': /* 保存受限 token 与 userId */ break;
+    case 'ROUTE':   /* location.hash 同步，不整页刷新 */ break;
+    case 'LOGOUT':  /* 清理会话 */ break;
+  }
+});
+window.parent.postMessage({ type: 'RESIZE', height: document.documentElement.scrollHeight }, '*');
+```
+
+宿主侧单向约束（应用不可绕过）：
+
+- iframe `sandbox="allow-scripts allow-forms"`，**不含** `allow-same-origin`：应用脚本读不到宿主 DOM / storage / cookie。
+- 路由透传为 `#/sub` 哈希形式：`basePath` 之后的部分落入 hash，`basePath` 本身固定为 `#/`。
+- 宿主不转发任何业务数据；跨应用数据由远程应用自己的后端提供。
+
+### 4.3 平台侧接入步骤
+
+1. 应用方实现 4.1 票据端点约定与 4.2 消息处理（握手 / 上下文 / 路由 / 登出 / 高度）。
+2. 平台侧：网关加远程应用路由（路径白名单）；`registry.remote.ts` 按服务端清单加载 manifest（id / entryUrl / allowedOrigins / permissions / category / order）；`routes` **不要手写**，由 `RemoteAppHost` 注入。
 3. 数据边界：平台不碰远程应用数据，仅传身份上下文。
-4. CSP/沙箱：iframe `sandbox` 精确枚举 + Origin 白名单校验（沿用 chat-svc WS 握手 Origin 校验模式）。
+4. 清单变更走 code review + 部署配置双确认；清单删除即下线（回滚点）。
 
-**护栏**：远程清单变更需 code review + 部署配置双确认；清单删除即下线（回滚点）。
+**护栏**：远程清单条目会经 `registerExternalApps` 校验——id/basePath/order 与静态表冲突、`allowedOrigins` 为空、`category`/`permissions` 不在白名单，整条拒绝并告警；拉取失败降级为空清单，不影响静态应用。
+
+### 4.4 本地验证（无外部应用时）
+
+远程应用机制本身有单测覆盖（`remoteBridge.test.ts` / `registry.remote.test.ts`）；联调时在 `app-64/src/workbench/apps.remote.local.ts` 的 `localRemoteApps` 中临时加一条 fixture（`entryUrl` 指向任意静态页），仅本地生效、不得提交业务配置。
 
 ## 五、护栏与维护
 
