@@ -1,9 +1,9 @@
 package com.typinggame.game.support;
 
-import com.typinggame.game.dto.CharacterStatsView;
-import com.typinggame.game.dto.GameRecordView;
-import com.typinggame.game.entity.CharacterStats;
-import com.typinggame.game.entity.GameRecord;
+import com.typinggame.game.domain.stats.dto.CharacterStatsView;
+import com.typinggame.game.domain.record.dto.GameRecordView;
+import com.typinggame.game.domain.stats.entity.CharacterStats;
+import com.typinggame.game.domain.record.entity.GameRecord;
 
 /** game-core 实体 → 公开 API 视图。 */
 public final class GameViewMapper {

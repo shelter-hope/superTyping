@@ -1,10 +1,10 @@
 package com.typinggame.game.service.impl;
 
 import com.typinggame.game.service.admin.ConfigAdminService;
-import com.typinggame.game.service.admin.ConfusionAdminService;
-import com.typinggame.game.service.admin.LeaderboardAdminService;
-import com.typinggame.game.service.admin.RecordAdminService;
-import com.typinggame.game.service.admin.RuleAdminService;
+import com.typinggame.game.domain.stats.service.admin.ConfusionAdminService;
+import com.typinggame.game.domain.leaderboard.service.admin.LeaderboardAdminService;
+import com.typinggame.game.domain.record.service.admin.RecordAdminService;
+import com.typinggame.game.domain.game.service.admin.RuleAdminService;
 import com.typinggame.game.service.InternalAdminService;
 import org.springframework.stereotype.Service;
 

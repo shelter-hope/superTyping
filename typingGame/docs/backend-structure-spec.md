@@ -82,6 +82,44 @@ entity ← 仅 repository / service / config / support
 
 反方向一律禁止；由 ArchUnit 规则在 `mvn test` 中强制。
 
+### 3.3 game-core-svc 领域分包（平台化 P3 新增）
+
+game-core-svc 在 7 包模板之上按业务领域二次分包：五个领域各自持有 `controller / service(+impl/admin/rule/word) / repository / entity / dto`；跨域聚合能力（InternalAdmin、InternalPlayerData、ConfigAdmin、PartialUpdate）与 `config` / `support` / `Application` 留在服务根包，构成 shared 层：
+
+```
+com.typinggame.game/
+├── GameCoreServiceApplication.java
+├── config/  support/                       # shared：配置与跨服务 client
+├── controller/  service/(impl|admin)/      # shared：InternalAdmin、InternalPlayerData、ConfigAdmin、PartialUpdate
+└── domain/
+    ├── game/          # 对局与怪物：GameConfig/GameRound/兼容壳 GameController/GameRuleAdmin/InternalBootstrap + rule/word
+    ├── record/        # 对局记录：GameRecord*、RecordAdminService
+    ├── stats/         # 字符统计与错误分析：Stats/CharacterStats/KeyConfusion/ConfusionAdmin
+    ├── leaderboard/   # 排行榜
+    └── model/         # 难度模型与自适应参数
+```
+
+规范（由 `ArchitectureTest` 的领域断言强制，仅 game-core-svc 持有）：
+
+- 领域间**只准经对方域的 service 接口调用**，禁止直连他域 `repository`；
+- domain 切面内任何非 controller 类不得依赖任何 domain 的 `controller` 层；
+- shared 层不归属任何域，不受切面约束，但仍受 7 包模板分层规则约束；
+- 领域分包只影响包结构，**对外 HTTP 路径、网关路由、服务端口全部不变**。
+
+存量例外：以下跨域 repository 直连是结算/统计/建模链路的现实数据依赖，登记在 `ArchitectureTest#CROSS_DOMAIN_REPOSITORY_WHITELIST`（白名单只允许缩短：收敛一条改走 service 接口，即删除对应一行）：
+
+| 方向 | 边 | 收敛方向 |
+|---|---|---|
+| record→leaderboard | GameRecordServiceImpl → GameLeaderboardEntryRepository | 结算落榜经 LeaderboardService 接口 |
+| record→game | GameRecordServiceImpl、GameRecordPostProcessServiceImpl → MonsterDataRepository / GameRoundRepository / StringParentRepository | 结算读对局上下文经 game 域接口 |
+| record→model | GameRecordPostProcessServiceImpl → ModelInitParamsRepository / UserModelAdaptLogRepository / UserModelParamsRepository | 自适应写参数经 DifficultyModelService |
+| record→stats | RecordAdminService → CharacterStatsRepository | 管理端修补经 stats 域接口 |
+| game→model | UserBootstrapServiceImpl → ModelInitParamsRepository / UserModelParamsRepository；GameRoundServiceImpl → UserModelAdaptLogRepository | 引导初始化与对局写入经 model 域接口 |
+| stats→record | StatsServiceImpl → GameRecordRepository | 趋势计算经 GameRecordService 接口 |
+| model→game | DifficultyModelServiceImpl → SystemMonsterCommoConfigRepository | 建模读配置经 game 域接口 |
+
+另有两条**实体级外键边**不在白名单断言范围（属 JPA 数据模型，调整涉及表结构）：`game.entity.MonsterData → record.entity.GameRecord`、`model.entity.UserModelAdaptLog → record.entity.GameRecord`（均为 `@ManyToOne`）。
+
 ## 4. 已落地的 ArchUnit 护栏
 
 每个服务（含 api-gateway）都有 `src/test/java/com/typinggame/archtest/ArchitectureTest.java`，扫描 `com.typinggame` 并强制以下规则（规则通过 `allowEmptyShould` 容忍「本服务没有该层」的情况）：
@@ -91,7 +129,9 @@ entity ← 仅 repository / service / config / support
 3. `service` 不得依赖 `controller`；
 4. `repository` 不得依赖 `service` / `controller`；
 5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）；
-6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）。
+6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）；
+7. 仅 game-core-svc：domain 切面内非 controller 类不得依赖任何 domain 的 `controller` 层（领域分包门面隔离，见 3.3 节）；
+8. 仅 game-core-svc：跨域 `repository` 直连必须登记在 `CROSS_DOMAIN_REPOSITORY_WHITELIST` 白名单（见 3.3 节），白名单外新增直接失败。
 
 后续阶段追加（见第 9 节）：
 - P2：禁止跨服务 `com.typinggame.<其它服务>` 编译期依赖（由独立 `arch-tests` 模块检查，因为单服务 classpath 看不到其它服务）；

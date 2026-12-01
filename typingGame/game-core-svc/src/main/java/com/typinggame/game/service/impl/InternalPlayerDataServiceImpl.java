@@ -2,10 +2,10 @@ package com.typinggame.game.service.impl;
 
 import com.typinggame.dto.game.GameRecordSummaryDTO;
 import com.typinggame.dto.stats.WeakCharDTO;
-import com.typinggame.game.entity.CharacterStats;
-import com.typinggame.game.entity.GameRecord;
-import com.typinggame.game.repository.CharacterStatsRepository;
-import com.typinggame.game.repository.GameRecordRepository;
+import com.typinggame.game.domain.stats.entity.CharacterStats;
+import com.typinggame.game.domain.record.entity.GameRecord;
+import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
+import com.typinggame.game.domain.record.repository.GameRecordRepository;
 import com.typinggame.game.service.InternalPlayerDataService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;

@@ -5,25 +5,25 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.common.admin.AdminFilter;
 import com.typinggame.common.admin.AdminPageSupport;
 import com.typinggame.common.exception.BusinessException;
-import com.typinggame.game.entity.SystemGameModeConfig;
-import com.typinggame.game.entity.SystemMonsterCommoConfig;
-import com.typinggame.game.entity.SystemMonsterTypeConfig;
-import com.typinggame.game.entity.SystemParam;
-import com.typinggame.game.entity.SystemMonsterConfig;
-import com.typinggame.game.entity.ModelConstant;
-import com.typinggame.game.entity.ModelInitParams;
-import com.typinggame.game.entity.UserModelAdaptLog;
-import com.typinggame.game.repository.GameModeConfigRepository;
-import com.typinggame.game.repository.ModelConstantRepository;
-import com.typinggame.game.repository.ModelInitParamsRepository;
-import com.typinggame.game.repository.SystemMonsterCommoConfigRepository;
-import com.typinggame.game.repository.SystemMonsterConfigRepository;
-import com.typinggame.game.repository.SystemMonsterTypeConfigRepository;
-import com.typinggame.game.repository.SystemParamRepository;
-import com.typinggame.game.repository.UserModelAdaptLogRepository;
-import com.typinggame.game.repository.UserGameModeConfigRepository;
-import com.typinggame.game.repository.UserModelParamsRepository;
-import com.typinggame.game.repository.UserMonsterConfigRepository;
+import com.typinggame.game.domain.game.entity.SystemGameModeConfig;
+import com.typinggame.game.domain.game.entity.SystemMonsterCommoConfig;
+import com.typinggame.game.domain.game.entity.SystemMonsterTypeConfig;
+import com.typinggame.game.domain.game.entity.SystemParam;
+import com.typinggame.game.domain.game.entity.SystemMonsterConfig;
+import com.typinggame.game.domain.model.entity.ModelConstant;
+import com.typinggame.game.domain.model.entity.ModelInitParams;
+import com.typinggame.game.domain.model.entity.UserModelAdaptLog;
+import com.typinggame.game.domain.game.repository.GameModeConfigRepository;
+import com.typinggame.game.domain.model.repository.ModelConstantRepository;
+import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
+import com.typinggame.game.domain.game.repository.SystemMonsterCommoConfigRepository;
+import com.typinggame.game.domain.game.repository.SystemMonsterConfigRepository;
+import com.typinggame.game.domain.game.repository.SystemMonsterTypeConfigRepository;
+import com.typinggame.game.domain.game.repository.SystemParamRepository;
+import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
+import com.typinggame.game.domain.game.repository.UserGameModeConfigRepository;
+import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
+import com.typinggame.game.domain.game.repository.UserMonsterConfigRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -43,6 +43,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import com.typinggame.game.domain.game.entity.UserGameModeConfig;
+import com.typinggame.game.domain.game.entity.UserMonsterConfig;
+import com.typinggame.game.domain.model.entity.UserModelParams;
 
 /**
  * 领域服务接口。
@@ -89,19 +92,19 @@ public class ConfigAdminService {
     }
 
     public Map<String, Object> getUserGameModeConfigs(int page, int pageSize, Integer userId, String modeName) {
-        AdminFilter<com.typinggame.game.entity.UserGameModeConfig> f = AdminFilter.of(com.typinggame.game.entity.UserGameModeConfig.class)
+        AdminFilter<UserGameModeConfig> f = AdminFilter.of(UserGameModeConfig.class)
                 .eq("userId", userId).eq("modeName", modeName);
         return AdminPageSupport.pageMap("items", userGameModeConfigRepository.findAll(f, pageable(page, pageSize, "id")));
     }
 
     public Map<String, Object> getUserMonsterConfigs(int page, int pageSize, Integer userId, String type) {
-        AdminFilter<com.typinggame.game.entity.UserMonsterConfig> f = AdminFilter.of(com.typinggame.game.entity.UserMonsterConfig.class)
+        AdminFilter<UserMonsterConfig> f = AdminFilter.of(UserMonsterConfig.class)
                 .eq("userId", userId).eq("type", type);
         return AdminPageSupport.pageMap("items", userMonsterConfigRepository.findAll(f, pageable(page, pageSize, "id")));
     }
 
     public Map<String, Object> getUserModelParams(int page, int pageSize, Integer userId, String gameMode) {
-        AdminFilter<com.typinggame.game.entity.UserModelParams> f = AdminFilter.of(com.typinggame.game.entity.UserModelParams.class)
+        AdminFilter<UserModelParams> f = AdminFilter.of(UserModelParams.class)
                 .eq("userId", userId).eq("gameMode", gameMode);
         return AdminPageSupport.pageMap("items", userModelParamsRepository.findAll(f, pageable(page, pageSize, "paramId")));
     }
