@@ -13,10 +13,10 @@
     <artifactId>typing-game-kernel</artifactId>
     <packaging>jar</packaging>
     <name>typing-game-kernel</name>
-    <description>公共内核库 - 实体、DTO、枚举、工具、VO、异常处理与跨服务契约（不含认证授权实现）</description>
+    <description>公共内核库 - 跨服务契约（DTO/枚举/VO）、工具、全局异常与 Admin 过滤器（不含认证授权实现与 JPA 实体）</description>
 
     <dependencies>
-        <!-- 实体（JPA）与 Specification 工具 -->
+        <!-- AdminFilter 构建 JPA Specification 需要的 criteria API（kernel 不含 JPA 实体） -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -46,23 +46,8 @@
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct-processor</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
-        </dependency>
-        <!-- BCryptUtil -->
-        <dependency>
-            <groupId>org.mindrot</groupId>
-            <artifactId>jbcrypt</artifactId>
-            <version>0.4</version>
         </dependency>
         <!-- 运行时依赖：保持服务侧原有可运行性（原先由 common 传递提供） -->
         <dependency>

@@ -120,6 +120,39 @@ com.typinggame.game/
 
 另有两条**实体级外键边**不在白名单断言范围（属 JPA 数据模型，调整涉及表结构）：`game.entity.MonsterData → record.entity.GameRecord`、`model.entity.UserModelAdaptLog → record.entity.GameRecord`（均为 `@ManyToOne`）。
 
+### 3.4 kernel 管理与瘦身评审机制（平台化 P3 新增）
+
+**职责边界**：kernel 只承载三类内容——
+
+1. 跨服务契约：DTO / VO / 枚举，准入条件是**至少 2 个服务实际引用**；
+2. 横切设施：`AdminFilter` / `AdminPageSupport`（JPA Specification 构建工具）、`BusinessException` / `GlobalExceptionHandler`（经各服务 `scanBasePackages` 扫描生效，无显式 import）；
+3. 不含：JPA 实体、业务组件（`@Service` / `@Repository` / `@Controller` / `@RestController`）、对任何服务模块的反向依赖。
+
+**新增内容门禁**（`KernelArchitectureTest` 三条断言常驻 `mvn test`，另配人工流程）：
+
+- 自动门禁：kernel 内禁 `@Entity`、禁业务组件注解（`@RestControllerAdvice` 的全局异常处理器为例外）、禁依赖 `com.typinggame.(user|auth|game|chat|dict|ai|lab|admin)..`；
+- 人工流程：新增 kernel 类必须在提交说明中列出使用方服务清单；仅 1 个服务使用的契约不得进 kernel（放该服务 `dto` 包），出现第二个消费方时再上移。
+
+**瘦身评审机制**（重大改动时或定期执行，结论登记于本节）：
+
+- 盘点方法：扫描各服务对 `com.typinggame.(common|dto|enums|util|vo)` 的 import，统计每类被多少服务引用；组件扫描类（如 `GlobalExceptionHandler`）单独确认；
+- 分级处置：0 引用 = 删除；1 服务引用 = 登记为迁回所属服务的收敛候选；≥2 服务 = 保留；
+- 依赖评审：kernel 依赖仅保留代码实际所需；**运行时传递依赖不得由 kernel 供给**（服务连接 MySQL、暴露指标等依赖必须各服务 pom 自声明）。
+
+**评审记录（2026-12，P3 执行）**：
+
+| 盘点项 | 结论 | 处置 |
+|---|---|---|
+| 6 个横切/异常/IM 契约类（ResultMessage、AdminFilter、AdminPageSupport、BusinessException、ImContracts、PresenceKeys） | 保留 | 引用服务 2-8 个 |
+| GlobalExceptionHandler | 保留 | 8 服务组件扫描生效 |
+| 11 个跨服务 DTO（UserProfileDTO、Dictionary 系 4 个、GameRecordSummaryDTO、WeakCharDTO、DailyStatsUpdateDTO、UserGameSummaryDTO、UserProfilesQueryDTO） | 保留 | 引用服务 2-5 个 |
+| BCryptUtil、枚举 CharType / ConversationType / MonsterType / ParamType | 死代码 | 本次删除（全仓零引用；密码哈希实际使用 auth-svc 的 `BCryptPasswordEncoder`） |
+| 30 个单服务 DTO（dto.ai 全部、dto.auth 全部、dto.dictionary.DictionaryCreateDTO、dto.friend 全部、dto.game 12 个、dto.leaderboard、dto.message 2 个、dto.stats 除 WeakCharDTO 外 10 个、dto.user 4 个单服务部分） | 登记收敛 | 契约暂留 kernel（前端 JSON 契约不受包路径影响，迁移纯编译期收益），待对应服务演进时迁回 |
+| 枚举 GameMode / FriendRelationStatus / ReadStatus | 登记收敛 | 各仅 1 服务引用，同上 |
+| kernel pom：mapstruct(+processor)、jbcrypt | 无引用依赖 | 本次删除 |
+| kernel pom：data-jpa | 保留 | AdminFilter 需要 JPA criteria / Specification |
+| kernel pom：mysql-connector-j、micrometer-prometheus、logstash（runtime 传递） | 待收敛 | 7-8 个服务靠 kernel 传递获取，移除前须各服务 pom 自声明并跑 smoke 验证；触发式处理（下次动对应服务或单独提交） |
+
 ## 4. 已落地的 ArchUnit 护栏
 
 每个服务（含 api-gateway）都有 `src/test/java/com/typinggame/archtest/ArchitectureTest.java`，扫描 `com.typinggame` 并强制以下规则（规则通过 `allowEmptyShould` 容忍「本服务没有该层」的情况）：
