@@ -57,13 +57,11 @@
 | 分布式锁 | Redisson | 3.26.x | Redis 分布式锁与缓存 |
 | 认证 | JWT (JJWT) | 0.12.x | 无状态身份认证 |
 | 实时通信 | WebSocket | - | 好友聊天、消息推送 |
-| 消息队列 | RocketMQ | 2.3.x | 异步消息处理 |
 | 对象映射 | MapStruct | 1.5.x | DTO/Entity 转换 |
 | 工具库 | Lombok | - | 简化 Java 代码 |
 | 数学计算 | Apache Commons Math3 | 3.6.x | 难度系数计算、统计分析 |
 | Excel 处理 | EasyPOI | 4.4.x | 数据导出 |
 | 文件解析 | Apache POI | 5.2.x | Word/PDF 文件解析 |
-| 链路追踪 | Zipkin | - | 分布式链路追踪 |
 
 ---
 
@@ -102,7 +100,7 @@
                                 ▼
 ┌─────────────────────────────────────────────────────────────┐
 │  服务实际依赖：Nacos(8848) | Redis(6379) | MySQL(3306)       │
-│  Compose 已启动、代码未接入：Zipkin(9411) | RocketMQ         │
+│  已移除：Zipkin | RocketMQ（P4 清理，Compose 与代码均不含） │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -365,6 +363,17 @@ MySQL 首次初始化只建 7 个空 schema（`DB/00-create-schemas.sql`）；�
 
 服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 已包含 8 个服务与健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）。
 
+### 存量凭证迁移（auth-svc 切换前必做）
+
+认证已由 auth-svc 接管（`typing_game_auth.auth_credential`），存量用户密码仍需从 `typing_game_user.user_info` 搬一次，否则切换后老用户无法登录：
+
+1. 启动 auth-svc（或其 Flyway `V1__init.sql`）确保 `auth_credential` 表已存在；
+2. 执行 `deploy/migrations/001-auth-credential-up.sql`（按 `user_id` upsert，可重复执行；新装空库执行为空操作）；
+3. 校验 `user_info` 有密码的行数与 `auth_credential` 行数一致（脚本头部给了两条 SQL）；
+4. 再执行 `002-user-password-nullable-up.sql` 把 `user_info.password` 改为可空，最后才切流 `/api/v1/auth/**`。
+
+回滚按 001/002 的 `-down.sql` 逆序执行（回退前先把 `auth_credential.password_hash` 回写 `user_info.password`，见 002-down 注释）。
+
 ### 构建与运行
 
 1. **构建项目**
@@ -404,7 +413,6 @@ java -jar admin-svc/target/admin-svc-0.0.1-SNAPSHOT.jar
 - 网关健康检查：`http://localhost:8080/actuator/health`
 - 业务服务健康检查带 context-path，例如 `http://localhost:8081/user-svc/actuator/health`
 - Nacos 控制台：`http://localhost:8848/nacos`（用户名/密码：nacos/nacos）
-- Zipkin：`http://localhost:9411`（容器已启动，服务尚未上报链路）
 
 ---
 
@@ -449,7 +457,6 @@ java -jar admin-svc/target/admin-svc-0.0.1-SNAPSHOT.jar
 ### 监控与日志
 
 - 使用 Spring Boot Actuator 进行系统监控
-- 使用 Zipkin 进行分布式链路追踪
 - 配置日志记录，便于问题排查
 - 定期备份数据库
 

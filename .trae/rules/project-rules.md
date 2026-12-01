@@ -54,7 +54,8 @@
 - `typingGame/libs/security/`：认证授权库（JWT 签发校验、认证过滤器、令牌吊销）。
 - `typingGame/libs/`：只放库，不放可启动服务；`typingGame/common/` 已删除，不得恢复。
 - `typingGame/api-gateway/`：统一网关入口。
-- `typingGame/user-svc/`：用户、登录、配置、好友关系。
+- `typingGame/user-svc/`：用户资料、配置、好友关系。
+- `typingGame/auth-svc/`：登录凭证（`auth_credential`）、JWT 签发 / 刷新 / 吊销、远程应用票据签发与代换。认证写入只归此服务，user-svc 不再处理密码。
 - `typingGame/game-core-svc/`：对局记录、统计、自适应、怪物、模型、排行榜。
 - `typingGame/chat-svc/`：好友消息、通知、即时通讯。
 - `typingGame/dict-svc/`：系统 / 自定义词库与词条。
