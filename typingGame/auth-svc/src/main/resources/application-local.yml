@@ -32,3 +32,19 @@ auth:
         scopes: [profile, stats]
       finance-demo:
         scopes: [finance]
+  # 远程应用清单（Phase 3.4 /api/v1/workbench/apps）：key 即前端 registry.remote 注册的应用 id；
+  # required-roles 为空 = 登录即可见，非空 = 须持有其一（ADMIN/USER 裸角色名，服务端补 ROLE_ 前缀）；
+  # entry-url 与 allowed-origins 必填，缺失条目被端点跳过、其余照常返回（读失败降级语义）。
+  # finance-demo 为 Phase 4 金融 Demo 预留，本地入口走环境变量占位
+  remote-apps:
+    finance-demo:
+      title: 金融实验台
+      blurb: 远程接入的金融行情示例应用（iframe 沙箱）
+      icon: chart
+      order: 70
+      category: biz
+      permissions: [finance]
+      base-path: /finance
+      home-path: /finance
+      entry-url: "${FINANCE_APP_URL:http://localhost:3100}"
+      allowed-origins: ["${FINANCE_APP_ORIGIN:http://localhost:3100}"]
