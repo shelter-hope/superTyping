@@ -32,7 +32,7 @@
 - **自适应进化**：怪物与难度随表现变化，针对薄弱字符加强训练
 - **数据驱动**：记录对局与字符级统计，支持趋势、对比与训练建议
 - **游戏化**：无尽适应、词库、限时等模式，配合教程与实时反馈
-- **社交**：消息中心、好友列表、私聊。实时通道为网关 `/ws/im`，断线后回退 REST 轮询
+- **社交**：消息中心、好友列表、单聊与群聊（建群/群管理/@提及/群主禁言）、语音条、引用回复、消息转发、全局搜索定位、会话免打扰、自定义表情包。实时通道为网关 `/ws/im`，断线后回退 REST 轮询
 - **AI 助手**：对话走后端 `/api/v1/ai/chat` 接口，训练摘要会读取真实对局与字符统计数据
 
 ### 管理后台（管理员）
@@ -54,7 +54,8 @@
 | `/api/v1/stats/**` | game-core-svc | 统计分析 |
 | `/api/v1/admin/**` | admin-svc | 管理后台聚合接口 |
 | `/api/v1/ai/**` | ai-svc | AI 助手 |
-| `/api/v1/messages/**` | chat-svc | 消息中心 |
+| `/api/v1/messages/**` | chat-svc | 消息中心（单聊/群聊、转发、搜索、免打扰、附件） |
+| `/api/v1/groups/**` | chat-svc | 群聊管理 |
 | `/api/v1/leaderboard/**` | game-core-svc | 排行榜 |
 | `/api/v1/dictionary/**`、`/api/v1/dictionaries/**` | dict-svc | 词库管理 |
 
@@ -196,6 +197,7 @@ app-64/
 | `/messages` | MessageCenterPage | 消息中心 |
 | `/friends` | FriendsPage | 好友列表 |
 | `/chat/:friendId` | ChatPage | 好友聊天 |
+| `/chat/group/:groupId` | ChatPage | 群聊 |
 | `/settings` | SettingsPage | 设置 |
 | `/admin` | AdminPage | 管理后台 |
 

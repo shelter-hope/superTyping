@@ -220,7 +220,8 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | `/api/v1/stats/**` | game-core-svc | 字符统计、趋势分析、训练建议 |
 | `/api/v1/admin/**` | admin-svc | 管理后台聚合接口，转发到各服务 `/api/v1/internal/admin/**` |
 | `/api/v1/ai/**` | ai-svc | AI 助手对话 |
-| `/api/v1/messages/**` | chat-svc | 消息中心 |
+| `/api/v1/messages/**` | chat-svc | 消息中心：单聊/群聊消息、会话历史（`conversation/{id}`、`/before`、`/around` 定位）、转发、搜索、免打扰、整会话已读、附件（图片/文件/语音/表情包）、ws-ticket |
+| `/api/v1/groups/**` | chat-svc | 群聊：建群、邀请/移除成员、退群/解散、群公告、群主禁言、成员列表 |
 | `/api/v1/leaderboard/**` | game-core-svc | 排行榜。公开读不包含 `/my-rank` |
 | `/api/v1/dictionary/**` | dict-svc | 词库管理兼容路径 |
 | `/api/v1/dictionaries/**` | dict-svc | 词库管理 |
@@ -263,9 +264,15 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 ### 社交系统
 
 - **好友管理**：申请可带附言，同意和拒绝只能由被申请人操作。拉黑把关系标为 `2` 并记下 `blocked_by`，只有拉黑方能解除。删除会去掉这一条关系。好友列表的在线状态读取 `im:online:{userId}`。
-- **好友聊天**：REST 负责历史、断线补发和回退发送。发送使用 JSON body，带 `clientMsgId` 幂等和服务端序号。实时只有 `/ws/im?token=`：文本、表情、图片、文件、正在输入、已读、撤回和在线都走这条连接。下行先发到 Redis `im.events`，再由各实例交给本机连接。连接断开时前端回退轮询。图片限 5MB（jpeg、png、gif、webp），普通文件限 10MB（pdf、txt、zip），文件放在 `data/chat-files`，不进入公开上传目录。
-- **消息中心**：系统消息、好友消息和带附言的好友申请。
-- 表结构统一由 `DB/typing_word_game.sql` 创建（历史增量已合并）。
+- **好友聊天**：REST 负责历史、断线补发和回退发送。发送使用 JSON body，带 `clientMsgId` 幂等和服务端序号。实时只有 `/ws/im?token=`：文本、表情、图片、文件、语音条、正在输入、已读、撤回和在线都走这条连接。下行先发到 Redis `im.events`，再由各实例交给本机连接。连接断开时前端回退轮询。图片限 5MB（jpeg、png、gif、webp），普通文件限 10MB（pdf、txt、zip），语音条限 2MB/60 秒（mp3、wav、m4a、aac、ogg、webm，`kind=7`），文件放在 `data/chat-files`，不进入公开上传目录。
+- **引用回复**：发送携带 `quoteMessageId`，服务端落 `quote_preview` 快照（前 200 字），被引用消息撤回后引用条仍显示快照。
+- **消息转发**：`POST /messages/forward`，`targetUserId`（好友）与 `targetGroupId`（群聊）二选一。
+- **搜索与定位**：`GET /messages/search?keyword=` 全局搜本人会话消息（按时间倒序）；`GET /messages/conversation/{id}/around?messageId=` 以锚点为中心返回前后上下文窗口（时间正序），前端用于搜索结果跳转定位高亮。
+- **免打扰**：`PATCH /messages/conversation/{id}/mute`，仅抑制前端未读红点与提示音，服务端未读计数不受影响。
+- **群聊**：建群（可勾选好友）、邀请/移除成员、退群/解散（仅群主）、群公告（群主可改）、群主禁言成员、@提及（`mentionUserIds` 逗号串存库，`@全体成员` 仅群主生效）。群消息按成员各存一行（`receiver_id=0` 哨兵 + `group_id`），群会话行 `target_user_id=-groupId`；群变更（公告/成员/禁言）通过 WS 下行 `GROUP` 帧 `{type:'GROUP',groupId,time}` 通知在线成员拉取刷新。
+- **自定义表情包**：`/stickers` CRUD + `PUT /stickers/order` 排序；收藏的是本人上传的 `kind=8` 附件（png/gif/webp ≤1MB）。
+- **消息中心**：系统消息、好友消息和带附言的好友申请；会话行带 `conversationType`（1 单聊 / 2 群聊）、`hasMention`、`isMute`。
+- 每服务 schema 由 Flyway 迁移脚本创建（chat-svc：`V1__init`、`V2__unique_conversation_server_seq`、`V3__group_voice_quote_sticker`），`DB/typing_word_game.sql` 仅作基线参考。
 
 ### AI 服务模块
 

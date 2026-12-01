@@ -35,7 +35,7 @@ typingGame/
 | --- | --- | --- |
 | user-svc | `typing_game_user` | 6 |
 | game-core-svc | `typing_game_game` | 24 |
-| chat-svc | `typing_game_chat` | 4 |
+| chat-svc | `typing_game_chat` | 7 |
 | dict-svc | `typing_game_dict` | 4 |
 | ai-svc | `typing_game_ai` | 2 |
 | lab-svc | `typing_game_lab` | 3 |
