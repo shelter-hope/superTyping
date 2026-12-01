@@ -122,12 +122,12 @@ npm run build
 
 远程应用**拿不到**平台用户的长期 JWT；iframe 内只持有 10 分钟有效的受限 token：
 
-1. 宿主收到 iframe 的 `HELLO` 后，用当前登录态调用 `POST /api/v1/auth/app-tickets` 签发票据，得到 `ticket`（一次性、短时效）。
-2. 宿主在**主域**内调用 `POST /api/v1/auth/app-tickets/exchange` 换取受限 token，响应为 `{ accessToken, tokenType, expiresIn, scope }`。
+1. 宿主收到 iframe 的 `HELLO` 后，用当前登录态调用 `POST /api/v1/auth/tickets` 签发票据（`TicketResponseDTO`，10 分钟一次性）。
+2. 宿主在**主域**内调用 `POST /api/v1/auth/tickets/exchange`（body `{ ticket, appId }`）换取受限 token，响应为 `{ accessToken, tokenType, expiresIn, scope }`。
 3. 宿主通过 `CONTEXT` 消息把该 token 与该用户的 `userId` 下发给 iframe（`targetOrigin` 精确到入口 URL 的 origin）。
 4. iframe 用该 token 访问自身后端；token 过期后重新走 1~3（宿主在 `expiresIn` 前重发 `CONTEXT`）。
 
-约束：`ticket` 一次性，重复 exchange 必须失败；`exchange` 只在宿主域发起，iframe 不参与换取过程；token 的 `scope` 由清单授权决定，不继承用户全量权限。
+约束：`ticket` 一次性，重复 exchange 返回 401；`exchange` 端点匿名可达但票据单次消费且绑定 `appId`（`aud`），`/tickets` 签发必须为登录态；token 的 `scope` 由清单授权决定，不继承用户全量权限。
 
 ### 4.2 postMessage 桥协议（版本 1）
 
