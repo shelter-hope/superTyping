@@ -1,4 +1,5 @@
 import { adminApp } from './apps/admin';
+import { aichatApp } from './apps/aichat';
 import { assistantApp } from './apps/assistant';
 import { labApp } from './apps/lab';
 import { settingsApp } from './apps/settings';
@@ -11,6 +12,7 @@ export const workbenchApps: WorkbenchAppManifest[] = [
   labApp,
   socialApp,
   assistantApp,
+  aichatApp,
   settingsApp,
   adminApp,
 ].sort((a, b) => a.order - b.order);

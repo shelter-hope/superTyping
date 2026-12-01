@@ -27,3 +27,55 @@ export async function postAiChat(message: string, conversationId?: number): Prom
   const response = await apiClient.post('/ai/chat', { message, conversationId });
   return response.data.data;
 }
+
+/** 会话列表条目（GET /ai/conversations，置顶优先、最近消息倒序）。 */
+export interface AiConversationItem {
+  conversationId: number;
+  title: string;
+  aiRobotId: number;
+  lastMessageTime?: string;
+  isTop: boolean;
+}
+
+/** 会话分页响应：page 从 1 起，total 为过滤后总数。 */
+export interface AiConversationPage {
+  items: AiConversationItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** 拉取当前用户会话分页（AI 聊天应用左侧栏数据源）。 */
+export async function listAiConversations(page = 1, pageSize = 50): Promise<AiConversationPage> {
+  const response = await apiClient.get('/ai/conversations', { params: { page, pageSize } });
+  return response.data.data;
+}
+
+/** 历史消息条目：messageRole 1=用户 2=助手；success=false 为生成失败占位。 */
+export interface AiChatMessageItem {
+  messageId: number;
+  messageRole: number;
+  content: string;
+  sendTime?: string;
+  success?: boolean;
+}
+
+/** 消息分页响应：后端按最近消息倒序返回，前端展示前反转成正序时间流。 */
+export interface AiChatMessagePage {
+  items: AiChatMessageItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** 拉取会话历史消息分页；会话不存在或不属于当前用户时后端返回 404。 */
+export async function listAiConversationMessages(
+  conversationId: number,
+  page = 1,
+  pageSize = 50
+): Promise<AiChatMessagePage> {
+  const response = await apiClient.get(`/ai/conversations/${conversationId}/messages`, {
+    params: { page, pageSize },
+  });
+  return response.data.data;
+}
