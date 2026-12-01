@@ -58,7 +58,7 @@ public class AuthController {
 
     /** 刷新令牌：query 参数传 refreshToken（与旧契约一致），换发全新双 token。 */
     @PostMapping("/refresh")
-    public ResponseEntity<ResultMessage<TokenResponseDTO>> refreshToken(@RequestParam String refreshToken) {
+    public ResponseEntity<ResultMessage<TokenResponseDTO>> refreshToken(@RequestParam("refreshToken") String refreshToken) {
         TokenResponseDTO tokenResponseDTO = tokenService.refreshToken(refreshToken);
         return ResponseEntity.ok(ResultMessage.success(tokenResponseDTO));
     }

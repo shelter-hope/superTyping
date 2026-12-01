@@ -37,14 +37,14 @@ public class InternalUserController {
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<UserProfileDTO> profile(@PathVariable Integer userId) {
+    public ResponseEntity<UserProfileDTO> profile(@PathVariable("userId") Integer userId) {
         UserProfileDTO profile = internalUserService.getProfile(userId);
         return profile == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(profile);
     }
 
     /** auth-svc 登录/刷新流程按用户名解析用户（userId/role/status）；不存在返回 404。 */
     @GetMapping("/username/{username}")
-    public ResponseEntity<UserProfileDTO> byUsername(@PathVariable String username) {
+    public ResponseEntity<UserProfileDTO> byUsername(@PathVariable("username") String username) {
         UserProfileDTO profile = internalUserService.getByUsername(username);
         return profile == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(profile);
     }
@@ -57,13 +57,13 @@ public class InternalUserController {
 
     /** auth-svc 注册补偿删除（凭证写入失败回滚）；用户不存在返回 deleted=false。 */
     @DeleteMapping("/{userId}")
-    public ResponseEntity<Map<String, Object>> delete(@PathVariable Integer userId) {
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable("userId") Integer userId) {
         return ResponseEntity.ok(Map.of("deleted", internalUserService.deleteUser(userId)));
     }
 
     /** auth-svc 登录成功后刷新 last_login_time；用户不存在静默返回（尽力调用语义）。 */
     @PostMapping("/{userId}/last-login")
-    public ResponseEntity<Map<String, Object>> touchLastLogin(@PathVariable Integer userId) {
+    public ResponseEntity<Map<String, Object>> touchLastLogin(@PathVariable("userId") Integer userId) {
         internalUserService.touchLastLogin(userId);
         return ResponseEntity.ok(Map.of("updated", true));
     }
@@ -79,19 +79,19 @@ public class InternalUserController {
     }
 
     @GetMapping("/{userId}/exists")
-    public ResponseEntity<Map<String, Object>> exists(@PathVariable Integer userId) {
+    public ResponseEntity<Map<String, Object>> exists(@PathVariable("userId") Integer userId) {
         return ResponseEntity.ok(Map.of("exists", internalUserService.exists(userId)));
     }
 
     @PostMapping("/{userId}/game-summary")
-    public ResponseEntity<UserProfileDTO> applyGameSummary(@PathVariable Integer userId,
+    public ResponseEntity<UserProfileDTO> applyGameSummary(@PathVariable("userId") Integer userId,
                                                            @RequestBody UserGameSummaryDTO summary) {
         UserProfileDTO profile = internalUserService.applyGameSummary(userId, summary);
         return profile == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(profile);
     }
 
     @PostMapping("/{userId}/daily-stats")
-    public ResponseEntity<Map<String, Object>> upsertDailyStats(@PathVariable Integer userId,
+    public ResponseEntity<Map<String, Object>> upsertDailyStats(@PathVariable("userId") Integer userId,
                                                                 @RequestBody DailyStatsUpdateDTO update) {
         internalUserService.upsertDailyStats(userId, update);
         return ResponseEntity.ok(Map.of("updated", true));
