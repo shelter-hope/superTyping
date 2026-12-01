@@ -306,15 +306,23 @@ typingGame/auth-svc/                       # 端口 8088，库 typing_game_auth
 
 **交付物**：异构应用可插拔验证通过。**回滚点**：远程清单配置删除即下线。
 
+**执行结果（2026-12-01）**：4-A（RemoteAppHost + remoteBridge 协议层 + registry.remote + 票据服务封装）、4-B（AI 聊天应用：ai-svc 会话/消息分页接口 + aichat 前端应用）、4-C（接入指南桥协议文档）已完成。**金融应用 Demo 取消**（需求方确认属口误）：远程应用机制以 `RemoteAppHost` 通用宿主 + `remoteBridge.test.ts`/`registry.remote.test.ts` 单测 + `apps.remote.local.ts` 本地 fixture 验证，不再交付演示应用。
+
 ### Phase 5：收尾与加固（第 13 周）
 文档同步（README/spec/rules/GatewayRouteConsistencyTest）、全量回归、灰度观察、Phase 3 遗留触发式决策评审（是否拆 stats-svc、是否补 OIDC）。
+
+**执行结果（2026-12-01）**：
+
+- 文档同步：根 README / typingGame README / app-64 README / `docs/backend-architecture.md` 删除 Zipkin、RocketMQ 过期描述（Compose 已在 P4 移除且代码未接入）；README 补「存量凭证迁移」步骤（`deploy/migrations/001/002`）；`.trae/rules/project-rules.md` 服务清单补 `auth-svc` 并修正 user-svc 职责。
+- 加固：父 POM 的 maven-compiler-plugin 补 `<parameters>true</parameters>`——项目未继承 `spring-boot-starter-parent`，全仓 70 处省略名称的 `@PathVariable/@RequestParam` 在此前属运行时隐患。
+- 遗留决策（不阻塞）：是否拆 stats-svc、是否补 OIDC、是否引入消息队列/链路追踪，按「出现真实瓶颈再决策」处理。
 
 ### 里程碑汇总
 
 ```
 W1  ── 基线（Phase 0）
 W2-4 ── 工作台框架（Phase 1）────────┐
-W5-6 ── SSO/auth-svc（Phase 2）──────┼──→ W10-12 远程接入+AI聊天+金融Demo（Phase 4）
+W5-6 ── SSO/auth-svc（Phase 2）──────┼──→ W10-12 远程接入机制+AI聊天（Phase 4）
 W7-9 ── 后端分包治理（Phase 3）──────┘         │
                                     W13 ── 收尾加固（Phase 5）
 ```

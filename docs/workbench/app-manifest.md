@@ -45,6 +45,7 @@ type ActivityItem = {
 | lab | `/apps/lab` | `/apps/lab` | Lab 演示、实验历史 |
 | social | `/apps/social` | `/apps/social/messages` | friends/messages/chat |
 | assistant | `/apps/assistant` | `/apps/assistant` | AI 助手 |
+| aichat | `/apps/aichat` | `/apps/aichat` | AI 聊天（Phase 4 新增：多会话与历史回看） |
 | settings | `/apps/settings` | `/apps/settings` | 设置 |
 | admin | `/apps/admin` | `/apps/admin` | 管理台（仅 admin） |
 

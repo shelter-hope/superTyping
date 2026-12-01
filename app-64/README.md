@@ -181,6 +181,8 @@ app-64/
 
 ## 路由与页面
 
+> 页面实际挂载路径由 `src/workbench/apps/<id>.tsx` 的 manifest 决定（`basePath` + `routes`），下表旧路径仅作历史别名参考。
+
 | 路径 | 页面组件 | 功能 |
 |------|----------|------|
 | `/` | HomePage | 首页 |
@@ -194,6 +196,7 @@ app-64/
 | `/leaderboard` | LeaderboardPage | 排行榜 |
 | `/dictionary` | DictionaryPage | 词库管理 |
 | `/ai-assistant` | AIAssistantPage | AI 助手 |
+| `/apps/aichat` | AiChatPage | AI 聊天（多会话、历史回看，`workbench/apps/aichat.tsx`） |
 | `/messages` | MessageCenterPage | 消息中心 |
 | `/friends` | FriendsPage | 好友列表 |
 | `/chat/:friendId` | ChatPage | 好友聊天 |
@@ -217,7 +220,8 @@ API 服务按业务域拆分为独立模块，每个模块负责特定业务的�
 | 统计 | services/stats.ts | 数据统计、趋势分析 | game-core-svc |
 | 词库 | services/dictionary.ts | 词库管理、单词查询 | dict-svc |
 | 社交 | services/social.ts | 好友、聊天、消息 | user-svc / chat-svc |
-| AI | services/ai.ts | AI 助手对话 | ai-svc |
+| AI | services/ai.ts | AI 助手对话、会话列表与历史消息分页 | ai-svc |
+| 工作台 | services/workbench.ts | 远程应用目录、应用票据签发与代换 | auth-svc |
 | 管理 | services/admin.ts | 管理后台接口 | admin-svc（代理各领域服务内部管理接口） |
 
 各服务模块统一从 `db/client.ts` 导入 axios 实例，确保请求配置一致（自动附加 JWT、统一错误处理）。
