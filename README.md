@@ -325,11 +325,11 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 | `/apps/typing/profile`、`/apps/typing/trends` | 资料、趋势 | 是 |
 | `/apps/typing/leaderboard` | 排行榜 | 否 |
 | `/apps/typing/dictionary` | 词库 | 是 |
-| `/apps/assistant` | AI 助手 | 是 |
-| `/apps/aichat` | AI 聊天（多会话、历史回看） | 是 |
+| `/apps/ai` | AI 智能体对话（多会话、历史回看） | 是 |
+| `/apps/ai/coach` | AI 训练顾问与摘要 | 是 |
 | `/apps/lab` | 群体智能实验室 | 是 |
 | `/apps/social/messages`、`/apps/social/friends`、`/apps/social/chat/:friendId` | 消息、好友、私聊 | 是 |
-| `/apps/settings` | 设置 | 是 |
+| `/apps/typing/settings` | 设置 | 是 |
 | `/apps/admin` | 管理后台 | 是，且角色为 admin |
 
 游戏模式取值：`endless`（无尽适应）、`dictionary`（词源界定）、`limit`（限时冲刺）。

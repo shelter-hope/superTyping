@@ -9,6 +9,7 @@ const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
 const TrendsPage = lazy(() => import('@/pages/TrendsPage'));
 const LeaderboardPage = lazy(() => import('@/pages/LeaderboardPage'));
 const DictionaryPage = lazy(() => import('@/pages/DictionaryPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 
 export const typingApp: WorkbenchAppManifest = {
   id: 'typing',
@@ -31,6 +32,8 @@ export const typingApp: WorkbenchAppManifest = {
     { path: 'trends', name: '趋势', element: TrendsPage, requireAuth: true, appNav: true },
     { path: 'leaderboard', name: '排行', element: LeaderboardPage, appNav: true },
     { path: 'dictionary', name: '词库', element: DictionaryPage, requireAuth: true, appNav: true },
+    // 设置属于账号与偏好，作为键域的二级页，不再单独占用工作台应用入口
+    { path: 'settings', name: '设置', element: SettingsPage, requireAuth: true, appNav: true },
   ],
   activityProvider: async (ctx) => {
     const userId = ctx.user?.userId;

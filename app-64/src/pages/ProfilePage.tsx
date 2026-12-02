@@ -365,7 +365,7 @@ export default function ProfilePage() {
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button size="sm" asChild>
-                <Link to="/apps/assistant">
+                <Link to="/apps/ai">
                   <MessageCircle />
                   打开 AI 对话
                 </Link>

@@ -181,11 +181,12 @@ app-64/
 
 ## 路由与页面
 
-> 页面实际挂载路径由 `src/workbench/apps/<id>.tsx` 的 manifest 决定（`basePath` + `routes`），下表旧路径仅作历史别名参考。
+> 页面实际挂载路径由 `src/workbench/apps/<id>.tsx` 的 manifest 决定（`basePath` + `routes`）。
+> 启动台按 5 个应用组织：**键域**（`/apps/typing`）、**IM 即时通信**（`/apps/social`）、**AI 智能体**（`/apps/ai`）、**群体智能实验室**（`/apps/lab`）、**管理后台**（`/apps/admin`）；旧路径保留重定向别名。
 
 | 路径 | 页面组件 | 功能 |
 |------|----------|------|
-| `/` | HomePage | 首页 |
+| `/` | LauncherPage | 工作台启动台 |
 | `/login` | LoginPage | 登录 |
 | `/register` | RegisterPage | 注册 |
 | `/prepare` | PreparePage | 游戏准备 |
@@ -195,13 +196,13 @@ app-64/
 | `/trends` | TrendsPage | 趋势分析 |
 | `/leaderboard` | LeaderboardPage | 排行榜 |
 | `/dictionary` | DictionaryPage | 词库管理 |
-| `/ai-assistant` | AIAssistantPage | AI 助手 |
-| `/apps/aichat` | AiChatPage | AI 聊天（多会话、历史回看，`workbench/apps/aichat.tsx`） |
+| `/apps/ai` | AiChatPage | AI 智能体对话（多会话、历史回看） |
+| `/apps/ai/coach` | AIAssistantPage | AI 训练顾问与摘要（旧 `/ai-assistant` 重定向至此） |
 | `/messages` | MessageCenterPage | 消息中心 |
 | `/friends` | FriendsPage | 好友列表 |
 | `/chat/:friendId` | ChatPage | 好友聊天 |
 | `/chat/group/:groupId` | ChatPage | 群聊 |
-| `/settings` | SettingsPage | 设置 |
+| `/apps/typing/settings` | SettingsPage | 设置（旧 `/settings` 重定向至此） |
 | `/admin` | AdminPage | 管理后台 |
 
 游戏模式常见值：**endless**（无尽适应）、**dictionary**（词源界定）、**limit**（限时冲刺）。

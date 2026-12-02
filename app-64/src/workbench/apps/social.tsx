@@ -7,8 +7,8 @@ const ChatPage = lazy(() => import('@/pages/ChatPage'));
 
 export const socialApp: WorkbenchAppManifest = {
   id: 'social',
-  title: '社交',
-  blurb: '好友、消息与私聊',
+  title: 'IM 即时通信',
+  blurb: '消息、好友、私聊与群聊',
   icon: 'users',
   order: 30,
   enabled: (ctx) => !!ctx.user,

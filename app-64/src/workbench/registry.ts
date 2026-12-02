@@ -1,8 +1,6 @@
 import { adminApp } from './apps/admin';
-import { aichatApp } from './apps/aichat';
-import { assistantApp } from './apps/assistant';
+import { aiApp } from './apps/ai';
 import { labApp } from './apps/lab';
-import { settingsApp } from './apps/settings';
 import { socialApp } from './apps/social';
 import { typingApp } from './apps/typing';
 import { APP_CATEGORIES, APP_PERMISSIONS, type WorkbenchAppManifest, type WorkbenchUserCtx } from './types';
@@ -11,9 +9,7 @@ export const workbenchApps: WorkbenchAppManifest[] = [
   typingApp,
   labApp,
   socialApp,
-  assistantApp,
-  aichatApp,
-  settingsApp,
+  aiApp,
   adminApp,
 ].sort((a, b) => a.order - b.order);
 

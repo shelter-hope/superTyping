@@ -10,11 +10,12 @@ import type { WorkbenchAppManifest } from '@/workbench/types';
 
 /** 分组展示名（与 APP_CATEGORIES 枚举一一对应）；未声明 category 的应用归入兜底组，置底显示 */
 const CATEGORY_LABELS: Record<(typeof APP_CATEGORIES)[number], string> = {
-  game: '游戏',
-  social: '社交',
-  ai: 'AI',
+  game: '训练',
+  social: '沟通',
+  ai: '智能',
+  lab: '实验室',
   tool: '工具',
-  biz: '业务',
+  biz: '管理',
 };
 
 const UNCATEGORIZED_KEY = '__uncategorized__';
@@ -82,12 +83,12 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
               <span className="rule h-px flex-1" aria-hidden />
               <span className="label-mono text-[12px] text-muted-foreground">{group.apps.length}</span>
             </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="motion-stagger mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.apps.map((app) => (
                 <Link
                   key={app.id}
                   to={app.homePath}
-                  className="group border border-border bg-card p-4 transition-colors hover:border-accent"
+                  className="group motion-lift border border-border bg-card p-4 hover:border-accent"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="font-serif text-[17px] leading-none group-hover:text-accent">{app.title}</h4>

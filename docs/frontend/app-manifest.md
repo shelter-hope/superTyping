@@ -37,27 +37,26 @@ type ActivityItem = {
 };
 ```
 
-## 首期应用划分
+## 当前应用划分
 
 | appId | basePath | homePath | 迁入 |
 |-------|----------|----------|------|
-| typing | `/apps/typing` | `/apps/typing` | 原首页营销、prepare/game/result、dictionary、trends、profile、leaderboard |
-| lab | `/apps/lab` | `/apps/lab` | Lab 演示、实验历史 |
-| social | `/apps/social` | `/apps/social/messages` | friends/messages/chat |
-| assistant | `/apps/assistant` | `/apps/assistant` | AI 助手 |
-| aichat | `/apps/aichat` | `/apps/aichat` | AI 聊天（Phase 4 新增：多会话与历史回看） |
-| settings | `/apps/settings` | `/apps/settings` | 设置 |
-| admin | `/apps/admin` | `/apps/admin` | 管理台（仅 admin） |
+| typing | `/apps/typing` | `/apps/typing` | 键域：首页概览、prepare/game/result、dictionary、trends、profile、leaderboard、settings |
+| lab | `/apps/lab` | `/apps/lab` | 群体智能实验室：算法演示、实验历史 |
+| social | `/apps/social` | `/apps/social/messages` | IM 即时通信：friends/messages/chat/group |
+| ai | `/apps/ai` | `/apps/ai` | AI 智能体：多会话对话（`/apps/ai`）与训练顾问/摘要（`/apps/ai/coach`） |
+| admin | `/apps/admin` | `/apps/admin` | 管理后台（仅 admin） |
 
 启动器 `/`：应用磁贴 + 跨应用最近活动。登录/注册仍在壳层：`/login`、`/register`。
 
 ## 旧路径别名
 
 实现阶段将 `/lab`、`/prepare`、`/game` 等 **Navigate** 到对应 `/apps/...`。书签与外链不立刻失效。
+AI 助手与 AI 聊天已合并：`/apps/aichat` → `/apps/ai`，`/apps/assistant`、`/ai-assistant` → `/apps/ai/coach`；设置并入键域：`/apps/settings`、`/settings` → `/apps/typing/settings`。
 
 ## 壳 UI
 
-- 顶栏左：中性名「实验台」+ AppSwitcher
+- 顶栏左：中性名「工作台」+ AppSwitcher
 - 顶栏右：消息（深链 social）、用户菜单
 - 沉浸式路径：`chrome=minimal`（对局、聊天、Lab 全屏）
 - typing 应用内可保留「打字进化」纸墨品牌；壳不使用游戏营销文案

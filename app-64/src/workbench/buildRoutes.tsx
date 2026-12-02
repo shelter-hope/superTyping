@@ -52,12 +52,17 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
     alias('/dictionary', '/apps/typing/dictionary'),
     alias('/lab', '/apps/lab'),
     alias('/lab/:algorithmId', '/apps/lab/:algorithmId'),
-    alias('/ai-assistant', '/apps/assistant'),
+    alias('/ai-assistant', '/apps/ai/coach'),
+    // AI 助手与 AI 聊天合并为 AI 智能体：旧入口保留，分别落到对话与训练顾问
+    alias('/apps/aichat', '/apps/ai'),
+    alias('/apps/assistant', '/apps/ai/coach'),
     alias('/messages', '/apps/social/messages'),
     alias('/friends', '/apps/social/friends'),
     alias('/chat/:friendId', '/apps/social/chat/:friendId', true),
     alias('/chat/group/:groupId', '/apps/social/chat/group/:groupId', true),
-    alias('/settings', '/apps/settings'),
+    // 设置并入键域二级页
+    alias('/apps/settings', '/apps/typing/settings'),
+    alias('/settings', '/apps/typing/settings'),
     alias('/admin', '/apps/admin'),
   ];
 

@@ -6,15 +6,15 @@ const LabHistoryPage = lazy(() => import('@/pages/lab/LabHistoryPage'));
 
 export const labApp: WorkbenchAppManifest = {
   id: 'lab',
-  title: '群体智能',
+  title: '群体智能实验室',
   blurb: '算法演示与实验快照历史',
   icon: 'flask',
   order: 20,
   enabled: true,
   basePath: '/apps/lab',
   homePath: '/apps/lab',
-  // 启动台归入「工具」组；实验快照不涉敏感数据域，故不声明 permissions
-  category: 'tool',
+  // 独立「实验室」分组；实验快照不涉敏感数据域，故不声明 permissions
+  category: 'lab',
   routes: [
     { path: '', name: '实验台', element: LabPage, appNav: true },
     { path: 'history', name: '历史', element: LabHistoryPage, requireAuth: true, appNav: true },

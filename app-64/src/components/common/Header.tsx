@@ -50,7 +50,7 @@ export default function Header() {
         <div className="flex min-w-0 items-center gap-3 lg:gap-6">
           <Link to="/" className="group flex items-baseline gap-2">
             <span className="mb-[3px] h-[6px] w-[6px] shrink-0 rounded-full bg-accent" aria-hidden />
-            <span className="display-serif whitespace-nowrap text-[17px] tracking-[0.02em]">实验台</span>
+            <span className="display-serif whitespace-nowrap text-[17px] tracking-[0.02em]">工作台</span>
             <span className="label-mono hidden text-[12px] text-ink-tertiary lg:inline">
               workbench
             </span>
@@ -102,7 +102,7 @@ export default function Header() {
                   <User className="w-4 h-4 mr-2" />
                   个人信息
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/apps/settings')}>
+                <DropdownMenuItem onClick={() => navigate('/apps/typing/settings')}>
                   <Settings className="w-4 h-4 mr-2" />
                   设置
                 </DropdownMenuItem>
