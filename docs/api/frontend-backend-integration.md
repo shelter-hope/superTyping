@@ -16,7 +16,7 @@
 | 项目信息 | 说明 |
 | :--- | :--- |
 | 技术栈 | Spring Boot 3.3 + Spring Security + JWT + Spring Data JPA + Redis + WebSocket |
-| 架构 | 微服务架构（API网关 + 5个微服务） |
+| 架构 | 微服务架构（9 个服务：API网关 + 8个微服务） |
 | 数据库 | MySQL 8.0+ |
 | API风格 | RESTful API + WebSocket |
 | 主要功能 | 用户认证、游戏记录管理、字符统计、词库管理、遗传进化算法、好友系统、AI对话系统 |
@@ -26,14 +26,15 @@
 ```
 前端 (app-64)
     │
-    ├── API Gateway (8080/typingWord)
-    │       ├── user-svc (8081)      - 认证、用户、好友
+    ├── API Gateway (8080)
+    │       ├── auth-svc (8088)      - 认证
+    │       ├── user-svc (8081)      - 用户、好友
     │       ├── game-core-svc (8082) - 游戏、记录、统计
     │       ├── ai-svc (8083)        - AI对话
     │       ├── chat-svc (8084)      - 消息、IM
     │       └── dict-svc (8087)      - 词库
     │
-    └── WebSocket (8080/typingWord/ws)
+    └── WebSocket (8080/ws)
             └── chat-svc (8084)      - 实时聊天
 ```
 
@@ -68,7 +69,7 @@
 
 ### 4.1 基础配置
 
-前端通过 API 网关（`http://localhost:8080/typingWord`）统一访问后端微服务：
+前端通过 API 网关（`http://localhost:8080`）统一访问后端微服务：
 
 ```typescript
 // src/db/client.ts
@@ -148,23 +149,23 @@ function getDefaultErrorMessage(status: number): string {
 
 | 功能模块 | 前端服务文件 | 主要API接口 | 后端服务 | 后端Controller |
 | :--- | :--- | :--- | :--- | :--- |
-| 用户认证 | `src/services/auth.ts` | `/api/v1/auth/login`, `/api/v1/auth/signup`, `/api/v1/auth/refresh` | user-svc | `AuthController` |
-| 用户管理 | `src/services/user.ts` | `/api/v1/user/profile`, `/api/v1/user/avatar` | user-svc | `UserController` |
+| 用户认证 | `src/services/auth.ts` | `/api/v1/auth/login`, `/api/v1/auth/signup`, `/api/v1/auth/refresh` | auth-svc | `AuthController` |
+| 用户管理 | `src/services/user.ts` | `/api/v1/profiles/{userId}`, `/api/v1/profiles/{userId}/avatar` | user-svc | `UserController` |
 | 好友系统 | `src/services/social.ts` | `/api/v1/friends`, `/api/v1/friends/request` | user-svc | `FriendController` |
 | 游戏记录 | `src/services/game.ts` | `/api/v1/game/records`, `/api/v1/game/config/next-round` | game-core-svc | `GameRecordController`, `GameConfigController` |
-| 字符统计 | `src/services/stats.ts` | `/api/v1/stats/character`, `/api/v1/stats/character/user/{userId}` | game-core-svc | `StatsController` |
+| 字符统计 | `src/services/stats.ts` | `/api/v1/stats/character` | game-core-svc | `StatsController` |
 | 词库管理 | `src/services/dictionary.ts` | `/api/v1/dictionaries/custom`, `/api/v1/dictionaries/system` | dict-svc | `DictionaryController` |
 | 游戏配置 | `src/services/game.ts` | `/api/v1/game/config/next-round`, `/api/v1/game/config/char-types` | game-core-svc | `GameConfigController` |
 | 排行榜 | `src/services/game.ts` | `/api/v1/leaderboard` | game-core-svc | `LeaderboardController` |
 | 遗传进化 | `src/services/game.ts` | `/api/v1/game/config/next-round` | game-core-svc | `GameConfigController` |
-| 消息系统 | `src/services/social.ts` | `/api/v1/messages/conversations`, `/api/v1/messages/send` | chat-svc | `MessageController` |
+| 消息系统 | `src/services/social.ts` | `/api/v1/messages/conversations`, `POST /api/v1/messages` | chat-svc | `MessageController` |
 | AI对话 | `src/services/ai.ts` | `/api/v1/ai/chat`, `/api/v1/ai/training-summary` | ai-svc | `AiController` |
 
 ### 4.3 API路由表
 
 | API路径前缀 | 目标服务 | 职责 |
 |-------------|----------|------|
-| `/api/v1/auth/**` | user-svc | 认证 |
+| `/api/v1/auth/**` | auth-svc | 认证 |
 | `/api/v1/user/**` | user-svc | 用户管理 |
 | `/api/v1/friends/**` | user-svc | 好友管理 |
 | `/api/v1/game/**` | game-core-svc | 游戏核心 |
@@ -498,7 +499,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ requiredRole }) 
 
 前端通过 API 网关访问 WebSocket 服务：
 
-- **端点**: `ws://localhost:8080/typingWord/ws`
+- **端点**: `ws://localhost:8080/ws`
 - **订阅主题**: `/topic/messages/{conversationId}`
 
 ```typescript
@@ -510,7 +511,7 @@ class WebSocketService {
   private subscribers: Map<string, ((message: any) => void)[]> = new Map();
 
   connect(token: string) {
-    const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL || 'http://localhost:8080/typingWord';
+    const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL || 'http://localhost:8080';
     const wsUrl = baseUrl.replace('http://', 'ws://').replace('https://', 'wss://') + '/ws';
     
     this.client = new Client({
@@ -708,7 +709,7 @@ export function isAuthError(error: unknown): boolean {
 
 | 变量 | 说明 | 默认值 |
 | :--- | :--- | :--- |
-| VITE_BACKEND_BASE_URL | API 网关地址 | `http://localhost:8080/typingWord` |
+| VITE_BACKEND_BASE_URL | API 网关地址 | `http://localhost:8080` |
 
 ### 10.2 Vite 代理配置
 
@@ -718,12 +719,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8080/typingWord',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         rewrite: (path) => path,
       },
       '/ws': {
-        target: 'ws://localhost:8080/typingWord',
+        target: 'ws://localhost:8080',
         ws: true,
         changeOrigin: true,
       },
@@ -761,7 +762,7 @@ export default defineConfig({
 
 3. **前端配置**
 
-   设置正确的 `VITE_BACKEND_BASE_URL`（默认 `http://localhost:8080/typingWord`）
+   设置正确的 `VITE_BACKEND_BASE_URL`（默认 `http://localhost:8080`）
 
 4. **启动前端**
 
@@ -775,7 +776,7 @@ export default defineConfig({
 
 | 优先级 | 测试模块 | 测试内容 | 对应服务 |
 | :--- | :--- | :--- | :--- |
-| P0 | 认证与授权 | 登录/注册功能，JWT认证 | user-svc |
+| P0 | 认证与授权 | 登录/注册功能，JWT认证 | auth-svc |
 | P0 | 游戏核心功能 | 游戏流程完整，与后端API交互正常 | game-core-svc |
 | P1 | 统计与分析 | 数据统计和图表展示正常 | game-core-svc |
 | P1 | 遗传进化算法 | 进化算法调用正常，难度调整生效 | game-core-svc |

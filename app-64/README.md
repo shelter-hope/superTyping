@@ -47,7 +47,7 @@
 
 | API 路径前缀 | 后端服务 | 职责 |
 |-------------|----------|------|
-| `/api/v1/auth/**` | user-svc | 认证 |
+| `/api/v1/auth/**` | auth-svc | 认证 |
 | `/api/v1/user/**`、`/api/v1/profiles/**` | user-svc | 用户管理 |
 | `/api/v1/friends/**` | user-svc | 好友管理 |
 | `/api/v1/game/**` | game-core-svc | 游戏核心 |
@@ -214,7 +214,7 @@ API 服务按业务域拆分为独立模块，每个模块负责特定业务的�
 
 | 模块 | 文件 | 职责 | 目标服务 |
 |------|------|------|----------|
-| 认证 | services/auth.ts | 登录、注册、令牌刷新 | user-svc |
+| 认证 | services/auth.ts | 登录、注册、令牌刷新 | auth-svc |
 | 用户 | services/user.ts | 用户资料、设置 | user-svc |
 | 游戏 | services/game.ts | 游戏核心、记录、配置、排行榜封装 | game-core-svc |
 | 统计 | services/stats.ts | 数据统计、趋势分析 | game-core-svc |

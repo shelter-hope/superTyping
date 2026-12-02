@@ -167,10 +167,10 @@ v1 用 `weightComposure` 兼任「易错字符增益」，语义被复用；v2 �
 
 - `com.typinggame.game.rule.DifficultyEngine`：`nextDifficulty`（唯一的难度更新）、`targetDifficulty`、`thetaAccuracy`、`predictedAccuracy`
 - `com.typinggame.game.rule.DifficultyRule`：缺省参数与配置字段
-- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`coldStartStepMultiplier∈[1,5]`、`timeDecayPerDay/timeDecayFloor∈[0,1]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
+- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`coldStartStepMultiplier∈[1,5]`、`timeDecayPerDay/timeDecayFloor∈[0,1]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0,10]`
 - `com.typinggame.game.service.rule.RuleConfigService`：把新字段写进 `rule_config.config_json`
 - `GameRoundServiceImpl.completeRound`：唯一的轮内积分，管理端「重新调整」会走同一条 `nextDifficulty`
 - `GameConfigServiceImpl.getNextRound`：只投影已结算难度
 - `GameRecordPostProcessServiceImpl`：优先沿用最后一轮的 `difficulty_after`
-- 初始化脚本 `typingGame/DB/typing_word_game.sql` 里 `game_rule_config` 的种子行已包含 v2 字段；缺字段时引擎用 `DifficultyRule` 的 Java 默认值
+- 初始化脚本 `typingGame/DB/typing_word_game.sql` 里 `game_rule_config` 的种子行**尚未包含** v2 新增的 4 个字段（`keystrokeReference`/`coldStartStepMultiplier`/`timeDecayPerDay`/`timeDecayFloor`），当前由 `DifficultyRule` 的 Java 默认值兜底
 - 管理端「准确率、速度偏差、峰值偏差」三项之和必须为 1。易错强化系数 `weakExposureGain` 单独取值，不参与这个和。

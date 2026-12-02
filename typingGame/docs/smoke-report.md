@@ -1,6 +1,6 @@
 # 本地联调冒烟报告（L1）
 
-> 记录 `typingGame/deploy/smoke.ps1` 在本地 7 库环境下的运行结果与排障过程。
+> 记录 `typingGame/deploy/smoke.ps1` 在本地 8 库环境下的运行结果与排障过程。
 
 ## 环境
 
@@ -8,9 +8,9 @@
 | --- | --- |
 | 时间 | 2026-10-30 05:5x（Asia/Shanghai） |
 | 代码 | `main` 分支，HEAD `c86abfb` 之上（本轮解耦 5 个共享实体 + V1 脚本校正） |
-| 数据库 | 本机 MySQL 8.0.30，全新 7 schema（`typing_game_user/game/ai/chat/admin/lab/dict`） |
-| 启动方式 | `java -jar` 逐个启动 8 个服务（未走 Docker），Nacos 注册中心未启动、服务直连 |
-| 服务端口 | gateway 8080、user 8081、game-core 8082、ai 8083、chat 8084、admin 8085、lab 8086、dict 8087 |
+| 数据库 | 本机 MySQL 8.0.30，全新 8 schema（`typing_game_user/auth/game/ai/chat/admin/lab/dict`） |
+| 启动方式 | `java -jar` 逐个启动 9 个服务（未走 Docker），Nacos 注册中心未启动、服务直连 |
+| 服务端口 | gateway 8080、user 8081、game-core 8082、ai 8083、chat 8084、admin 8085、lab 8086、dict 8087、auth 8088 |
 
 ## 结果
 
@@ -18,7 +18,7 @@
 
 ```
 == 1/3 等待服务健康 ==
-[ OK ] api-gateway / user-svc / game-core-svc / ai-svc / chat-svc / admin-svc / lab-svc / dict-svc 均就绪
+[ OK ] api-gateway / user-svc / game-core-svc / ai-svc / chat-svc / admin-svc / lab-svc / dict-svc / auth-svc 均就绪
 
 == 2/3 业务链路（经网关）==
 [ OK ] 登录 test/test123 -> 200
@@ -29,7 +29,7 @@
 [ OK ] 内部接口经网关 404（符合预期）
 
 == 3/3 结果 ==
-冒烟通过：8 个服务健康 + 核心链路可用
+冒烟通过：9 个服务健康 + 核心链路可用
 ```
 
 `/api/v1/internal/**` 经网关一律 404（`GatewayGuardFilter` 拦截），直连服务可访问，符合设计。

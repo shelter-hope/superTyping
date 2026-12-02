@@ -6,7 +6,7 @@
 
 > **执行状态（2026-10-30 更新）**
 > - ✅ **P0 已完成**（提交 `8d5347e`）：规范文件、8 个服务的 ArchUnit 护栏、lab-svc 配置拆分、网关单份路由、`deploy/` 与 Dockerfile、compose 样板。
-> - ✅ **P1 已完成**：`common` 拆为 `libs/kernel` + `libs/security`（包名不变），7 个服务改为双库依赖，删除死代码 `TraceIdFilter` 与未使用的 `SecurityConfigBase`。
+> - ✅ **P1 已完成**：`common` 拆为 `libs/kernel` + `libs/security`（包名不变），8 个服务改为双库依赖，删除死代码 `TraceIdFilter` 与未使用的 `SecurityConfigBase`。
 > - ✅ **P2 已完成**（2026-10-30）：十一刀全部落地，实体已全部归位到各自服务，`libs/kernel` 只剩跨服务共享的 DTO / 枚举 / 工具；跨服务读取统一走 `/api/v1/internal/**`，`admin-svc` 对应路由已改指 game-core。逐刀明细见 `typingGame/docs/backend-structure-spec.md §9.1`。
 > - ✅ **P3 已完成**（2026-10-30）：8 个模块全部收敛到 7 包模板（`controller / service(+impl) / repository / entity / dto / config / support`），实现类与测试同步归位，明细见 `typingGame/docs/backend-structure-spec.md §9.2`。
 > - ⏭ 下一步 **P4**：分 schema + Flyway + 每服务 Dockerfile + compose 全栈。
@@ -263,7 +263,7 @@ com.typinggame.<svc>/
 | 阶段 | 内容 | 验收 | 风险 |
 |---|---|---|---|
 | **P0 规范化基线（1–2 天）** | 写 `docs/backend-structure-spec.md`；引入 ArchUnit（先只禁用“跨服务 import”）；统一配置写法（先改 `lab-svc` 内联 → application-local.yml）；修根 `Dockerfile` 与 compose（至少能构建一个服务）；网关路由表合并为单份 | `mvn -q -DskipTests compile` 全绿；每个服务本地 `GET /actuator/health` 200；`docker build` 可产出 1 个服务镜像 | 低 |
-| **P1 拆分 common（2–3 天）——已完成** | 建 `libs/kernel`、`libs/security`；`common` 全部内容按职责迁入（kernel：entity/dto/enums/util/vo/exception/admin/im；security：security），删除 `observability` 死代码与未使用的 `SecurityConfigBase`；7 个服务改为依赖 `typing-game-kernel` + `typing-game-security`；**Java 包名保持不变**，零 import 改动 | `mvn -o test` 全绿（11 模块、39 个测试）；8 个 ArchUnit 护栏通过 | 低 |
+| **P1 拆分 common（2–3 天）——已完成** | 建 `libs/kernel`、`libs/security`；`common` 全部内容按职责迁入（kernel：entity/dto/enums/util/vo/exception/admin/im；security：security），删除 `observability` 死代码与未使用的 `SecurityConfigBase`；8 个服务改为依赖 `typing-game-kernel` + `typing-game-security`；**Java 包名保持不变**，零 import 改动 | `mvn -o test` 全绿（11 模块、39 个测试）；8 个 ArchUnit 护栏通过 | 低 |
 | **P2 实体/DTO 归位（1–2 周）** | 按 3.4 表归属把 `libs/kernel` 里的 entity/dto/repository 迁到各服务；跨域读先改 API（带缓存与降级）；kernel 只留真正的横切类型 | 全量编译 + 测试通过；kernel 内不再包含业务实体；ArchUnit 的“禁止跨服务 entity import”规则打开后通过；每个服务启动只加载自己 schema 的表 | **中高**（数据边界改动，建议按域逐个提交可回滚） |
 | **P3 统一内部结构（3–5 天）** | 每个服务按 3.2 模板重排包；统一 interface+impl 规则；清理领域包（`chat/application`、`game/rule` 等归入 `service`/`support`） | ArchUnit 全规则通过；`mvn verify` 全绿 | 中（机械移动，但文件多） |
 | **P4 数据与部署（1–2 周）** | 分 schema + Flyway baseline；`ddl-auto=validate`；网关路由仓库化；每服务 Dockerfile + compose 全链路 | `docker compose up` 起全套；冒烟脚本跑通 171 个端点的核心路径；Flyway 在空库可完整迁移 | **高**（需要停机窗口/双写方案） |
@@ -311,21 +311,21 @@ P0 完成后再决定 P1/P2 的节奏。
 
 ### P4 数据与部署（进行中）
 
-- [x] **P4-1 分 schema Flyway 脚本**（`f9544fa`）：以 `DB/typing_word_game.sql` 为唯一源，切成 7 份 `V1__init.sql`（44 表 / 21 条同 schema 外键），跨 schema 21 条外键降级并登记 `DB/cross-schema-foreign-keys.md`；本地 MySQL 8.0.30 逐份导入 0 ERROR。
-- [x] **P4-2 Flyway 接入**（`f9544fa`）：7 个服务加 `flyway-core` + `flyway-mysql`；`spring.flyway.*` 开启、`baseline-on-migrate`；数据源默认库改为各自 schema；`ddl-auto` 默认 `validate`。
+- [x] **P4-1 分 schema Flyway 脚本**（`f9544fa`）：以 `DB/typing_word_game.sql` 为唯一源，切成 8 份 `V1__init.sql`（44 表 / 21 条同 schema 外键），跨 schema 21 条外键降级并登记 `DB/cross-schema-foreign-keys.md`；本地 MySQL 8.0.30 逐份导入 0 ERROR。
+- [x] **P4-2 Flyway 接入**（`f9544fa`）：8 个服务加 `flyway-core` + `flyway-mysql`；`spring.flyway.*` 开启、`baseline-on-migrate`；数据源默认库改为各自 schema；`ddl-auto` 默认 `validate`。
 - [x] **P4-3 部署全栈**（`bc3f466`）：`deploy/docker/Dockerfile` 通用构建 + `docker-compose.yml` 补齐 nacos/redis/mysql + 8 个服务（各自 schema、健康检查、依赖顺序）+ `deploy/smoke.ps1`（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 断言）。
-- [x] **P4-4 空库验证**：新增 `deploy/verify-migrations.ps1` 作为门禁——7 个服务各建临时 schema、执行自己的 `V1__init.sql`、用 `information_schema` 比对表数与脚本声明、断言无跨 schema 外键，实测 7/7 PASS（44 表 / 21 外键），随后删除临时 schema；`mvn -o test` 全量门禁同步。
+- [x] **P4-4 空库验证**：新增 `deploy/verify-migrations.ps1` 作为门禁——8 个服务各建临时 schema、执行自己的 `V1__init.sql`、用 `information_schema` 比对表数与脚本声明、断言无跨 schema 外键，实测 8/8 PASS（44 表 / 21 外键），随后删除临时 schema；`mvn -o test` 全量门禁同步。
 - [x] **P4-5 网关路由仓库化**：新增 `api-gateway/.../config/GatewayRouteConsistencyTest`——解析网关路由表，断言每个 `lb://<svc>` 的 `PrefixPath` 必为 `/<svc>`、路由 id 不重复，并在能读到兄弟模块源码时比对服务 `application.yml` 的 `context-path`，把「改一边忘另一边就 404」变成编译期可发现的测试失败。
 
 ### P5 契约与文档
 
-- [x] **P5-1 springdoc/OpenAPI**：7 个 Web 服务引入 `springdoc-openapi-starter-webmvc-ui`（父 POM 统一 `springdoc.version`），网关引入 `springdoc-openapi-starter-webflux-ui`；`/v3/api-docs` 默认开启、`swagger-ui` 默认关闭；内部接口统一 `@Tag(name = "internal")`。见 `typingGame/docs/backend-structure-spec.md §7.1`。
+- [x] **P5-1 springdoc/OpenAPI**：8 个 Web 服务引入 `springdoc-openapi-starter-webmvc-ui`（父 POM 统一 `springdoc.version`），网关引入 `springdoc-openapi-starter-webflux-ui`；`/v3/api-docs` 默认开启、`swagger-ui` 默认关闭；内部接口统一 `@Tag(name = "internal")`。见 `typingGame/docs/backend-structure-spec.md §7.1`。
 - [x] **P5-2 文档重写**：重写 `docs/README.md`（文档索引，标清现状类/历史快照类）、`README.md`（根，部署与数据库描述）、`docs/backend-architecture.md`（顶部加历史存档说明）、`AGENTS.md`（远端、7 包、内部接口、schema、门禁）、`.trae/rules/project-rules.md`（门禁与提交规范）、`项目公共约束.md §2.1`（kernel 共享实体边界、DB/deploy 职责、词库改内部接口）、`typingGame/docs/backend-structure-spec.md §2`（目录过渡态与共享实体清单）。
 - [x] **P5-3 新同学检查单**（临时模块已删除，不进仓库）：按 spec 新建一个"占位服务"模板分支验证一次（只动 pom + 目录 + 配置），确认 spec 可照抄：按 spec 建 `p53-check-svc`（父 POM + libs 依赖 + 7 包模板 + `@EntityScan` + Flyway 配置 + 复制 `ArchitectureTest`），`mvn -o test -pl p53-check-svc` 4 条 ArchUnit 全绿后删除模块并回滚父 POM —— 全程未改 spec 一处。
 
 ### 遗留与工程化
 
-- [x] **L1 真机联调冒烟**（2026-10-30 完成：8 服务全部健康 + 登录/资料/排行榜/词库/规则链路 200，内部接口经网关 404；明细见 `typingGame/docs/smoke-report.md`）——原计划项：：待 8080–8087 空闲时启动 8 个服务 + MySQL + Redis + Nacos，跑 `/api/v1/auth/login`、`/api/v1/game/round`、`/api/v1/internal/**` 等核心路径；记录一份 `docs/smoke-report.md`。
+- [x] **L1 真机联调冒烟**（2026-10-30 完成：8 服务全部健康 + 登录/资料/排行榜/词库/规则链路 200，内部接口经网关 404；明细见 `typingGame/docs/smoke-report.md`）——原计划项：：待 8080–8088 空闲时启动 8 个服务 + MySQL + Redis + Nacos，跑 `/api/v1/auth/login`、`/api/v1/game/round`、`/api/v1/internal/**` 等核心路径；记录一份 `docs/smoke-report.md`。
 - [x] **L2 前端小收口**：`tabs.tsx` 改为纸面直角分段控件（激活即墨底反白）、`Header` 未读徽章改直角、`ChatPage` 高度改 `calc(100dvh-3.75rem)` 并加 `min-h-[420px]`、趋势页「最近采样」改「时间聚合」（口径文案与之对齐；逐局序列需后端新增逐局接口，另立待办）。验证：前端 52 例测试、`npm run build` 8.56s、tsgo 仍为 17 处既有错误（未新增）。
 - [x] **L3 ai-svc 测试补齐**：新增 `AiServiceImplTest`（2 例：弱项字符+近况聚合、空数据降级）、`AiChatServiceImplTest`（2 例：空消息与空请求直接拒绝且不触库）、`InternalAdminServiceImplTest`（2 例：分页夹取与排序），ai-svc 测试从 4 个 ArchUnit 增至 10 个。
 - [x] **L4 github 补推**（已与 gitee 同步到同一 HEAD `d7c6f67`）：网络恢复后 `git push github master`，保持与 gitee 一致。

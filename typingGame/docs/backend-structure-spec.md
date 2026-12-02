@@ -6,7 +6,7 @@
 
 ## 1. 适用范围
 
-`typingGame/` 下所有 Maven 模块：1 个父 POM、2 个公共库（`libs/kernel`、`libs/security`）、8 个可启动服务（api-gateway、user-svc、game-core-svc、ai-svc、chat-svc、dict-svc、lab-svc、admin-svc）。
+`typingGame/` 下所有 Maven 模块：1 个父 POM、2 个公共库（`libs/kernel`、`libs/security`）、9 个可启动服务（api-gateway、user-svc、auth-svc、game-core-svc、ai-svc、chat-svc、dict-svc、lab-svc、admin-svc）。
 
 ## 2. 目录布局（目标态）
 
@@ -29,7 +29,7 @@ typingGame/
 
 **过渡态说明**：P2/P3 已完成实体与包结构收口，但服务目录仍在 `typingGame/` 根下（未迁入 `services/`）。目录迁移属可选项：动它要同步父 POM `<modules>`、各服务相对路径与 IDEA 模块，收益低、风险中，暂不强制。任何新模块都必须先决定自己属于 `libs/` 还是服务。
 
-**schema 现状（P4）**：7 个 schema，每个服务只连自己的库，`ddl-auto=validate`，表结构变更只能通过各自 `db/migration` 下的 Flyway 脚本。原 `DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅/应急建库用，不再由服务执行）；`DB/00-create-schemas.sql` 建 7 个空 schema；跨 schema 外键 21 条已降级为逻辑引用，清单见 `DB/cross-schema-foreign-keys.md`。
+**schema 现状（P4）**：8 个 schema，每个服务只连自己的库，`ddl-auto=validate`，表结构变更只能通过各自 `db/migration` 下的 Flyway 脚本。原 `DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅/应急建库用，不再由服务执行）；`DB/00-create-schemas.sql` 建 8 个空 schema；跨 schema 外键 21 条已降级为逻辑引用，清单见 `DB/cross-schema-foreign-keys.md`。
 
 | 服务 | schema | 表数 |
 | --- | --- | --- |
@@ -40,6 +40,7 @@ typingGame/
 | ai-svc | `typing_game_ai` | 2 |
 | lab-svc | `typing_game_lab` | 3 |
 | admin-svc | `typing_game_admin` | 1 |
+| auth-svc | `typing_game_auth` | 1 |
 
 ## 3. 服务内部分层（统一 7 包模板）
 
@@ -161,7 +162,7 @@ com.typinggame.game/
 2. `controller` 不得依赖 `entity`（出站用 dto/view / Map 快照，含 InternalAdmin）；
 3. `service` 不得依赖 `controller`；
 4. `repository` 不得依赖 `service` / `controller`；
-5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 7 个服务完全相同）；
+5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 8 个服务完全相同）；
 6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）；
 7. 仅 game-core-svc：domain 切面内非 controller 类不得依赖任何 domain 的 `controller` 层（领域分包门面隔离，见 3.3 节）；
 8. 仅 game-core-svc：跨域 `repository` 直连必须登记在 `CROSS_DOMAIN_REPOSITORY_WHITELIST` 白名单（见 3.3 节），白名单外新增直接失败。
@@ -205,7 +206,7 @@ com.typinggame.game/
 
 ### 7.1 接口文档（springdoc）
 
-- 7 个 Web 服务已引入 `org.springdoc:springdoc-openapi-starter-webmvc-ui`（父 POM 统一版本 `springdoc.version`），网关用 `springdoc-openapi-starter-webflux-ui`；
+- 8 个 Web 服务已引入 `org.springdoc:springdoc-openapi-starter-webmvc-ui`（父 POM 统一版本 `springdoc.version`），网关用 `springdoc-openapi-starter-webflux-ui`；
 - 直连服务可访问 `GET /<context-path>/v3/api-docs`（如 `http://127.0.0.1:8081/user-svc/v3/api-docs`）；`swagger-ui` 仅建议本地调试时打开（`springdoc.swagger-ui.enabled=false` 默认关闭，生产环境保持关闭）；
 - 服务间内部接口（`/api/v1/internal/**`）统一打 `@Tag(name = "internal", description = "服务间内部接口（网关对 /internal/ 返回 404）")`，不对外作为公开契约；
 - 网关不聚合文档：每个服务的 spec 独立生成，团队按需在本地拉取或后续单独搭文档站。
@@ -231,10 +232,10 @@ com.typinggame.game/
 
 后续：
 
-- ~~**P1**：`common` 拆为 `libs/kernel` + `libs/security`~~（**已完成**：包名保持 `com.typinggame.*` 不变，7 个服务改为同时依赖 `typing-game-kernel` 与 `typing-game-security`；删除 `common/observability` 死代码与未被使用的 `SecurityConfigBase`）；
+- ~~**P1**：`common` 拆为 `libs/kernel` + `libs/security`~~（**已完成**：包名保持 `com.typinggame.*` 不变，8 个服务改为同时依赖 `typing-game-kernel` 与 `typing-game-security`；删除 `common/observability` 死代码与未被使用的 `SecurityConfigBase`）；
 - ~~**P2**：实体/DTO/repository 按表归属迁回各服务~~（**已完成**，见 §9.1：11 刀切片，kernel 只剩 DTO/枚举/工具，跨服务一律走 `/api/v1/internal/**`）；
 - ~~**P3**：按第 3 节统一包结构~~（**已完成**，见 §9.2：8 个模块全部收敛到 7 包模板）；
-- **P4**：分 schema + Flyway + 每服务 Dockerfile + compose 全栈（**P4-1/P4-2/P4-3 已完成**：7 份 `V1__init.sql`、Flyway 接入 + `ddl-auto=validate`、compose 全栈 + `deploy/smoke.ps1`；待做 P4-4 空库迁移门禁与 P4-5 网关路由仓库化）；
+- **P4**：分 schema + Flyway + 每服务 Dockerfile + compose 全栈（**P4-1/P4-2/P4-3 已完成**：8 份 `V1__init.sql`、Flyway 接入 + `ddl-auto=validate`、compose 全栈 + `deploy/smoke.ps1`；待做 P4-4 空库迁移门禁与 P4-5 网关路由仓库化）；
 - **P5**：springdoc + 重写 `docs/backend-architecture.md`。
 
 ### 9.1 P2 进度（按域分刀，每刀一次提交）

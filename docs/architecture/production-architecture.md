@@ -2,7 +2,7 @@
 
 ## 目标
 
-本项目采用前后端分离与后端微服务架构。后端以领域边界拆分为 `user-svc`、`game-core-svc`、`chat-svc`、`ai-svc`、`admin-svc`、`lab-svc`、`dict-svc`，公共实体、DTO、枚举、工具放在 `common`。所有新增功能默认遵循 Controller、Service、Repository 分层，Controller 不承载业务规则。
+本项目采用前后端分离与后端微服务架构。后端以领域边界拆分为 `api-gateway`、`user-svc`、`auth-svc`、`game-core-svc`、`chat-svc`、`ai-svc`、`admin-svc`、`lab-svc`、`dict-svc`，横切能力放在 `libs/kernel` 与 `libs/security`。所有新增功能默认遵循 Controller、Service、Repository 分层，Controller 不承载业务规则。
 
 ## 标准分层
 
@@ -29,18 +29,18 @@ game-core-svc/src/main/java/com/typinggame/game/
 
 ## 统一异常处理
 
-后端统一使用 `common` 模块中的 `GlobalExceptionHandler` 处理异常。各微服务启动类只扫描本服务包和 `com.typinggame.common`，并显式声明本服务 Repository 与公共 Entity 扫描范围，避免全包扫描导致微服务边界漂移。
+后端统一使用 `libs/kernel` 中的 `GlobalExceptionHandler` 处理异常，各服务的异常映射放本服务 `support`。各微服务启动类只扫描本服务包，实体归本服务 `entity` 包，避免全包扫描导致微服务边界漂移。
 
 启动类约束：
 
 | 服务 | 组件扫描 | JPA Repository 扫描 | Entity 扫描 |
 |------|----------|---------------------|-------------|
-| `user-svc` | `com.typinggame.user`, `com.typinggame.common` | `com.typinggame.user.repository` | `com.typinggame.entity` |
-| `game-core-svc` | `com.typinggame.game`, `com.typinggame.common` | `com.typinggame.game.repository` | `com.typinggame.entity` |
-| `chat-svc` | `com.typinggame.chat`, `com.typinggame.common` | `com.typinggame.chat.repository` | `com.typinggame.entity` |
-| `dict-svc` | `com.typinggame.dict`, `com.typinggame.common` | `com.typinggame.dict.repository` | `com.typinggame.entity` |
-| `ai-svc` | `com.typinggame.ai`, `com.typinggame.common` | `com.typinggame.ai.repository` | `com.typinggame.entity` |
-| `admin-svc` | `com.typinggame.admin`, `com.typinggame.common` | 当前无 Repository | 当前无 JPA 边界配置 |
+| `user-svc` | `com.typinggame.user` | `com.typinggame.user.repository` | `com.typinggame.user.entity` |
+| `game-core-svc` | `com.typinggame.game` | `com.typinggame.game.repository` | `com.typinggame.game.entity` |
+| `chat-svc` | `com.typinggame.chat` | `com.typinggame.chat.repository` | `com.typinggame.chat.entity` |
+| `dict-svc` | `com.typinggame.dict` | `com.typinggame.dict.repository` | `com.typinggame.dict.entity` |
+| `ai-svc` | `com.typinggame.ai` | `com.typinggame.ai.repository` | `com.typinggame.ai.entity` |
+| `admin-svc` | `com.typinggame.admin` | 当前无 Repository | 当前无 JPA 边界配置 |
 
 当前统一处理范围：
 
@@ -58,17 +58,17 @@ game-core-svc/src/main/java/com/typinggame/game/
 | `MaxUploadSizeExceededException` | 400 | 上传文件超过限制 |
 | `Exception` | 500 | 未预期服务端异常，服务端记录堆栈，前端只展示通用消息 |
 
-服务内禁止再新增重复的局部 `GlobalExceptionHandler`。如确需服务级特殊异常处理，应先抽象到 common 或明确说明无法通用的原因。
+服务内禁止再新增重复的局部 `GlobalExceptionHandler`。如确需服务级特殊异常处理，应先抽象到 libs/kernel 或明确说明无法通用的原因。
 
 ## Spring Security 多模块规范
 
-`common` 模块的 `SecurityConfigBase` 只提供跨服务可复用的安全基础组件，例如默认 `PasswordEncoder`、默认 `CorsConfigurationSource`、JWT 解析与过滤器组件。公共模块禁止定义 `SecurityFilterChain`，避免所有微服务扫描 common 后重复注册同名核心 Bean。
+`libs/security` 库的 `SecurityConfigBase` 只提供跨服务可复用的安全基础组件，例如默认 `PasswordEncoder`、默认 `CorsConfigurationSource`、JWT 解析与过滤器组件。公共库禁止定义 `SecurityFilterChain`，避免所有微服务扫描后重复注册同名核心 Bean。
 
 各业务微服务必须在本服务 `config.SecurityConfig` 中独立定义唯一的 `securityFilterChain`，并在该类内声明本服务的路由放行、权限拦截、JWT 过滤器接入规则。
 
 强制约束：
 
-- 禁止在 `common` 基础配置类中定义 `SecurityFilterChain`、服务级拦截规则等业务安全链路。
+- 禁止在 `libs/security` 基础配置类中定义 `SecurityFilterChain`、服务级拦截规则等业务安全链路。
 - 禁止开启 `spring.main.allow-bean-definition-overriding` 规避 Bean 冲突。
 - 公共 Bean 如 `PasswordEncoder`、`CorsConfigurationSource` 必须使用 `@ConditionalOnMissingBean`，避免和服务级定制 Bean 冲突。
 - 多过滤链场景必须使用不同 Bean 名称和明确匹配范围，不能依赖 Bean 覆盖顺序。

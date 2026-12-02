@@ -200,7 +200,7 @@ Compose 会创建网络和数据卷，并映射这些端口：
 |------|------|----------------|
 | MySQL 8.0 | `127.0.0.1:3306` | root / `123456`。库按服务分为 `typing_game_user`、`typing_game_auth` 等 8 个 |
 | Redis 7.2 | `127.0.0.1:6379` | 密码 `123456` |
-| Nacos 2.3.0 | `http://127.0.0.1:8848/nacos` | 控制台 `nacos` / `nacos`。Compose 打开了鉴权 |
+| Nacos 2.3.0 | `http://127.0.0.1:8848/nacos` | 控制台 `nacos` / `nacos`。Compose 未开启鉴权（NACOS_AUTH_ENABLE=false） |
 
 首次创建 MySQL 数据卷时，入口脚本 `DB/00-create-schemas.sql` 只建 8 个空 schema；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立（`ddl-auto=validate`）。`DB/typing_word_game.sql` 是全库单文件基线，仅供人工查阅或应急建库，服务不会执行它。
 
@@ -277,7 +277,7 @@ pnpm dev
 
 `dev` profile 不提供这些默认值，部署时必须自行注入。敏感项不要写入仓库。
 
-Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用户名和密码。如果注册失败并返回 403，可以在本地把 `NACOS_AUTH_ENABLE` 设为 `false` 后重建 Nacos 容器，或在 discovery 配置中补上控制台账号 `nacos` / `nacos`。
+Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置只写了地址、没有用户名和密码。如果注册失败并返回 403，可以在本地把 `NACOS_AUTH_ENABLE` 设为 `false` 后重建 Nacos 容器，或在 discovery 配置中补上控制台账号 `nacos` / `nacos`。
 
 ### 前端
 
@@ -373,7 +373,7 @@ Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用�
 - 私聊只走 `ws://<网关>/ws/im?token=`。打开时发送、正在输入和回执都在这条连接上，关闭时发送回退 `POST /api/v1/messages`，历史每 3 秒轮询一次
 - 消息类型：文本、内置表情、图片和普通文件。图片和文件先上传到 `POST /api/v1/messages/attachments`，正文只存附件 id，下载要带登录令牌。发送方可以在 2 分钟内撤回，双方会话行一起标记
 - 好友申请可以带 200 字附言。拉黑后不能再发消息，只有拉黑方能解除。在线状态看 Redis `im:online:{userId}`
-- 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 7 个；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
+- 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 8 个（含 `typing_game_auth`）；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
 - AI 对话读取真实对局和字符统计，会话与历史消息存在 ai-svc（`/api/v1/ai/conversations`）。未配置 `AI_LLM_API_KEY` 时只返回配置提示
 - `/admin` 覆盖用户、记录、词库、排行榜、统计、模型参数和日志趋势。领域查询在各服务的内部管理接口中完成
 
@@ -404,7 +404,7 @@ pnpm build
 # 后端
 cd typingGame
 mvn compile
-mvn test          # 含各服务 ArchitectureTest 分层护栏
+mvn -o test          # 含各服务 ArchitectureTest 分层护栏
 ```
 
 接口、网关路由或表结构有变更时，同步改本 README 或对应模块文档，并给出迁移 SQL。管理能力先加在所属服务的 `/api/v1/internal/admin/**`，再由 `admin-svc` 转发。

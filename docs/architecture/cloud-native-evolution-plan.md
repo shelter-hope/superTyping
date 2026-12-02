@@ -25,7 +25,7 @@
                    │ REST API + WebSocket
                    ▼
 ┌──────────────────────────────────────────────────────┐
-│  后端：Spring Boot 3.3 单体应用                       │
+│  后端：Spring Boot 3.3 微服务（9 个）                       │
 │  问题：耦合严重、扩缩困难、资源竞争                     │
 │  ├─ 用户认证、游戏核心、AI推理、统计计算混在一起        │
 │  └─ WebSocket与业务逻辑耦合                           │
@@ -184,7 +184,7 @@ management:
         enabled: true
 ```
 
-**Dockerfile**：
+**Dockerfile**（已失效：父 POM 为 pom packaging，单体 jar `typingGame-0.0.1-SNAPSHOT.jar` 不存在，当前为多服务构建）：
 ```dockerfile
 FROM eclipse-temurin:22-jre-alpine
 WORKDIR /app
@@ -216,9 +216,10 @@ CMD ["java", "-jar", "app.jar"]
 backend-cloud/
 ├── api-gateway/          # API网关服务
 ├── user-svc/             # 用户身份服务
-│   ├── AuthController    # 注册、登录、JWT
 │   ├── UserController    # 用户资料、权限
 │   └── FriendController  # 好友关系
+├── auth-svc/             # 认证服务
+│   └── AuthController    # 注册、登录、JWT
 ├── game-core-svc/        # 游戏核心服务
 │   ├── GameController    # 游戏开始/结束
 │   ├── GameRecordController # 对局记录
@@ -264,10 +265,14 @@ spring:
   cloud:
     gateway:
       routes:
+        - id: auth-service
+          uri: lb://auth-svc
+          predicates:
+            - Path=/api/v1/auth/**
         - id: user-service
           uri: lb://user-svc
           predicates:
-            - Path=/api/v1/auth/**,/api/v1/user/**,/api/v1/friends/**
+            - Path=/api/v1/user/**,/api/v1/friends/**
         - id: game-service
           uri: lb://game-core-svc
           predicates:

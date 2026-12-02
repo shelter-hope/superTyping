@@ -41,7 +41,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 | 文件 | 职责 | 目标微服务 |
 |------|------|-----------|
-| `src/services/auth.ts` | 认证相关 | user-svc |
+| `src/services/auth.ts` | 认证相关 | auth-svc |
 | `src/services/user.ts` | 用户资料、配置 | user-svc |
 | `src/services/game.ts` | 游戏记录、排行榜、游戏配置 | game-core-svc |
 | `src/services/stats.ts` | 字符统计、行为分析、趋势 | game-core-svc |
@@ -61,6 +61,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | POST | `/auth/login` | （`AuthContext`） | `{ username, password }` → `data`: `{ accessToken, user }` |
 | POST | `/auth/signup` | （`AuthContext`） | `{ username, password, nickname? }` |
 | GET | `/auth/me` | `getCurrentUser` | 需 Bearer；用于会话恢复 |
+| POST | `/auth/refresh` | （`db/client`） | Query：`refreshToken`；换发全新双 token |
+| POST | `/auth/logout` | `signOutRequest` | Query：`refreshToken?`；吊销 access/refresh 双 token |
+| POST | `/auth/change-password` | `changePassword` | Body：`{ oldPassword, newPassword, confirmPassword }`；需 Bearer |
 
 封装位置：登录/注册逻辑在 `AuthContext.tsx`，`getCurrentUser` 导出在 `auth.ts`。
 
@@ -86,7 +89,6 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | POST | `/user/config` | `saveUserConfig` | 任意配置对象；返回保存后的 `UserAppConfig` |
 | GET | `/user/config` | `getUserConfig` | 返回当前登录用户 `UserAppConfig`，不存在时后端自动创建默认配置 |
 | PATCH | `/user/sound-settings` | `updateSoundSettings` | `{ enabled: boolean }`，同步更新 `isMusic` 与 `isSoundEffect` |
-| GET | `/help` | `getHelpContent` | — |
 
 ---
 
@@ -103,7 +105,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | 方法 | 路径 | 前端函数 | Query / Body |
 |------|------|----------|--------------|
 | GET | `/game/config/recommend` | `getGameRecommend` | `gameMode?` |
-| GET | `/game/config/next-round` | `getNextRound` | `roundNum`、`gameMode`、`customDictIds?`、`systemDictIds?`（数组由 axios 序列化） |
+| GET | `/game/config/next-round` | `getNextRound` | `sessionId?`、`roundNum`、`gameMode`、`customDictIds?`、`systemDictIds?`（数组由 axios 序列化） |
+| POST | `/game/config/sessions` | `createGameSession` | Body：`{ gameMode }`；返回 `GameSessionResponse`（含 `sessionId`） |
+| POST | `/game/rounds/{roundNum}/complete` | `completeGameRound` | Body：`{ roundNum, sessionId, planVersion, monsters }`；返回轮次结算结果 |
 | GET | `/game/config/char-types` | `getGameCharTypes` | `gameMode` |
 | PUT | `/game/config/char-types` | `updateGameCharTypes` | Body：`{ gameMode, charTypes: string[] }` |
 | POST | `/game/config` | `saveGameConfig` | Body：任意配置对象 |
@@ -141,8 +145,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | 方法 | 路径 | 前端函数 | 说明 |
 |------|------|----------|------|
 | POST | `/stats/character/batch` | `updateCharacterStat` / `updateCharacterStatsBatch` | Body：`{ updates: { charValue, isCorrect }[] }` |
-| GET | `/stats/character` | `getUserCharacterStats` | Query：`userId` |
-| GET | `/stats/character/weak` | `getWeakCharacters` / `getMostErrorCharacters` | Query：`userId`、`limit`（注释：后端 weak 与错误次数排序可能共用） |
+| GET | `/stats/character` | `getUserCharacterStats` | 取当前登录人（不传 `userId`） |
+| GET | `/stats/character/weak` | `getWeakCharacters` / `getMostErrorCharacters` | Query：`limit`（取当前登录人；注释：后端 weak 与错误次数排序可能共用） |
 
 ### 7.1 其他统计与分析
 
@@ -155,6 +159,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | GET | `/stats/speed-trend` | `getSpeedTrend` | 同上 |
 | GET | `/stats/accuracy-trend` | `getAccuracyTrend` | 同上 |
 | GET | `/stats/error-comparison` | `getErrorComparison` | `userId` |
+| GET | `/stats/key-confusion` | `getTopKeyConfusions` | `userId`、`limit`（默认 5） |
 
 ---
 
@@ -162,7 +167,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 | 方法 | 路径 | 前端函数 | 说明 |
 |------|------|----------|------|
-| POST | `/dictionaries/custom` | `createCustomDictionary` | `multipart`：`name`、`isPublic`、`file`；用户身份由 Bearer token 解析，不传 `userId` |
+| POST | `/dictionaries/custom` | `createCustomDictionary` | `multipart`：`name`、`description?`、`isPublic`、`file`；用户身份由 Bearer token 解析，不传 `userId` |
 | GET | `/dictionaries/custom` | `getUserDictionaries` | 当前登录用户词库列表；用户身份由 Bearer token 解析，不传 `userId` |
 | DELETE | `/dictionaries/custom/{dictionaryId}` | `deleteDictionary` | — |
 | GET | `/dictionaries/system` | `getSystemDictionaries` | 系统词库（用户侧） |
@@ -192,7 +197,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | GET | `/messages/conversations` | `getConversations` | — |
 | GET | `/messages/conversation/{conversationId}` | `getConversationMessages` | `page`、`size` |
 | GET | `/messages` | `getMessagesByFriend` | `friendId`、`offset` 或 `beforeId` |
-| POST | `/messages` | `sendMessage` | JSON：`receiverId`、`content`、`type`（`text` / `emoji` / `image` / `file`）、`clientMsgId` |
+| POST | `/messages` | `sendMessage` / `sendGroupMessage` | JSON：`receiverId` 或 `groupId`（二选一）、`content`、`type`（`text` / `emoji` / `image` / `file`）、`clientMsgId`、`quoteMessageId?`、`mentionUserIds?`、`mentionAll?` |
 | POST | `/messages/attachments` | `uploadAttachment` | `multipart` 字段 `file`。图片 5MB，pdf/txt/zip 10MB |
 | GET | `/messages/attachments/{id}` | `downloadAttachment` | 仅发送方、接收方或上传者，返回文件流 |
 | POST | `/messages/{messageId}/recall` | `recallMessage` | 发送方 2 分钟内撤回，同一 `clientMsgId` 的两行一起标记 |
@@ -200,6 +205,14 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | POST | `/messages/read-by-friend` | `markAsReadByFriend` | Query：`friendId`。接收方已读后，发送方那一行也变为已读 |
 | GET | `/messages/unread-count` | `getUnreadCount` | — |
 | GET | `/messages/system` | `getSystemMessages` | — |
+| POST | `/messages/forward` | `forwardMessage` | JSON：`messageId`、`targetUserId` / `targetGroupId`（二选一） |
+| GET | `/messages/search` | `searchMessages` | Query：`keyword`、`limit?` |
+| GET | `/messages/conversation/{conversationId}/before` | `getConversationMessagesBefore` | Query：`beforeId?`、`limit` |
+| POST | `/messages/conversation/{conversationId}/read` | `markConversationRead` | 整会话已读，清除未读与 @我 红点 |
+| PATCH | `/messages/conversation/{conversationId}/mute` | `setConversationMute` | Body：`{ mute: boolean }` |
+| GET | `/messages/conversation/{conversationId}/around` | `getAroundMessages` | Query：`messageId`、`before?`、`after?` |
+| DELETE | `/messages/{messageId}` | — | 删除消息 |
+| PATCH | `/messages/notifications/{notificationId}/read` | `markNotificationAsRead` | 通知标记已读 |
 
 ---
 
@@ -209,6 +222,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 |------|------|----------|------|
 | GET | `/ai/training-summary` | `getAiTrainingSummary` | 返回 `AiTrainingSummary`（供提示词注入） |
 | POST | `/ai/chat` | `postAiChat` | `{ message, conversationId? }` → `AiChatResponse` |
+| GET | `/ai/conversations` | `listAiConversations` | Query：`page`、`pageSize`；返回 `AiConversationPage` |
+| GET | `/ai/conversations/{conversationId}/messages` | `listAiConversationMessages` | Query：`page`、`pageSize`；返回 `AiChatMessagePage` |
 
 说明：路由 **`/ai-assistant`**（`AIAssistantPage`）中的 **`AIChatInterface`** 通过 **`postAiChat`** 调用后端 **`POST /ai/chat`**，与本文档一致。
 
@@ -347,7 +362,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 | 路径前缀 | 目标微服务 | 端口 |
 |----------|-----------|------|
-| `/api/v1/auth/*` | user-svc | 8081 |
+| `/api/v1/auth/*` | auth-svc | 8088 |
+| `/api/v1/workbench/*` | auth-svc | 8088 |
 | `/api/v1/user/*` | user-svc | 8081 |
 | `/api/v1/profiles/*` | user-svc | 8081 |
 | `/api/v1/friends/*` | user-svc | 8081 |
@@ -355,6 +371,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | `/api/v1/leaderboard/*` | game-core-svc | 8082 |
 | `/api/v1/game/*` | game-core-svc | 8082 |
 | `/api/v1/stats/*` | game-core-svc | 8082 |
+| `/api/v1/model/*` | game-core-svc | 8082 |
 | `/api/v1/dictionary/*` | dict-svc | 8087（兼容历史路径） |
 | `/api/v1/dictionaries/*` | dict-svc | 8087 |
 | `/api/v1/ai/*` | ai-svc | 8083 |

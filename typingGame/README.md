@@ -342,7 +342,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 - **Maven 3.6+**：项目构建工具
 - **Docker & Docker Compose**：容器化部署（可选）
 
-服务配置不再内置数据库密码和 JWT 密钥。启动前设置 `JWT_SECRET`、`MYSQL_PASSWORD`、`REDIS_PASSWORD`。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD` 和 `NACOS_AUTH_TOKEN`。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`。
+`application-local.yml` 内置了本地默认值（`MYSQL_PASSWORD` / `JWT_SECRET` / `REDIS_PASSWORD`）。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD`。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`。
 
 这条基线没有带上 Testcontainers。本环境没有 Docker，规则、词库和即时通讯的集成测试留在各自阶段的单元测试里。
 
@@ -357,9 +357,9 @@ docker-compose up -d
 
 等待 Nacos、Redis、MySQL 等服务启动完成。
 
-MySQL 首次初始化只建 7 个空 schema（`DB/00-create-schemas.sql`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
+MySQL 首次初始化只建 8 个空 schema（`DB/00-create-schemas.sql`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
 
-本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
+本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_auth`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
 
 服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 已包含 8 个服务与健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）。
 

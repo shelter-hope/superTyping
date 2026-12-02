@@ -145,8 +145,8 @@
 | :--- | :--- | :--- |
 | 开始游戏 | `GET /api/v1/game/config/next-round` | 获取首轮配置（roundNum=1） |
 | 每轮结束 | `GET /api/v1/game/config/next-round` | 获取下一轮配置（携带当前难度） |
-| 游戏结束 | `POST /api/game/records` | 保存游戏记录 |
-| 更新统计 | `POST /api/stats/character` | 更新字符统计 |
+| 游戏结束 | `POST /api/v1/game/records` | 保存游戏记录 |
+| 更新统计 | `POST /api/v1/stats/character` | 更新字符统计 |
 
 ### 3.2 词源界定模式 (Dictionary Mode)
 
@@ -176,7 +176,7 @@
 | 获取自定义词库 | `GET /api/v1/dictionaries/custom` | 获取当前用户自定义词库 |
 | 创建自定义词库 | `POST /api/v1/dictionaries/custom` | 创建新的自定义词库（multipart/form-data） |
 | 开始游戏 | `GET /api/v1/game/config/next-round` | 获取首轮配置（携带词库ID） |
-| 游戏结束 | `POST /api/game/records` | 保存游戏记录 |
+| 游戏结束 | `POST /api/v1/game/records` | 保存游戏记录 |
 
 ### 3.3 限时冲刺模式 (Limit Mode)
 
@@ -205,8 +205,8 @@
 | :--- | :--- | :--- |
 | 开始游戏 | `GET /api/v1/game/config/next-round` | 获取首轮配置 |
 | 每轮结束 | `GET /api/v1/game/config/next-round` | 获取下一轮配置 |
-| 游戏结束 | `POST /api/game/records` | 保存游戏记录 |
-| 获取排行榜 | `GET /api/leaderboard/limit` | 获取限时模式排行榜 |
+| 游戏结束 | `POST /api/v1/game/records` | 保存游戏记录 |
+| 获取排行榜 | `GET /api/v1/leaderboard/limit` | 获取限时模式排行榜 |
 
 ---
 
@@ -326,7 +326,7 @@
 
 ### 6.2 字符统计更新
 
-游戏结束后，前端将每轮输入按字符展开，调用 `POST /api/stats/character` 更新字符统计：
+游戏结束后，前端将每轮输入按字符展开，调用 `POST /api/v1/stats/character` 更新字符统计：
 
 | 字段 | 说明 |
 | :--- | :--- |
@@ -347,19 +347,19 @@
 
 | 步骤 | 发起方操作 | 接收方操作 | 关键接口 |
 | :--- | :--- | :--- | :--- |
-| 1 | 搜索用户 | - | `GET /api/users/search` |
-| 2 | 发送请求 | - | `POST /api/friends/request` |
-| 3 | - | 查看请求列表 | `GET /api/friends/requests` |
-| 4 | - | 接受/拒绝请求 | `PUT /api/friends/request/{id}/accept` |
+| 1 | 搜索用户 | - | `GET /api/v1/users/search` |
+| 2 | 发送请求 | - | `POST /api/v1/friends/request` |
+| 3 | - | 查看请求列表 | `GET /api/v1/friends/requests` |
+| 4 | - | 接受/拒绝请求 | `PUT /api/v1/friends/request/{id}/accept` |
 
 ### 7.2 好友互动流程
 
 | 功能 | 说明 | 关键接口 |
 | :--- | :--- | :--- |
-| 查看好友列表 | 获取所有好友 | `GET /api/friends` |
-| 删除好友 | 删除好友关系 | `DELETE /api/friends/{friendId}` |
-| 发送消息 | 实时聊天 | WebSocket `/ws/messages` |
-| 查看好友动态 | 查看好友游戏记录 | `GET /api/game/records/user/{userId}` |
+| 查看好友列表 | 获取所有好友 | `GET /api/v1/friends` |
+| 删除好友 | 删除好友关系 | `DELETE /api/v1/friends/{friendId}` |
+| 发送消息 | 实时聊天 | WebSocket `/ws/im` |
+| 查看好友动态 | 查看好友游戏记录 | `GET /api/v1/game/records/user/{userId}` |
 
 ---
 
