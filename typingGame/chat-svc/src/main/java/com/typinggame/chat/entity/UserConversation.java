@@ -50,8 +50,11 @@ public class UserConversation {
     @Comment("是否静音 0-否 1-是")
     private Boolean isMute = false;
 
-    /** 会话类型 1-单聊 2-群聊；群聊行 target_user_id 存 -groupId（负数编码，不与正数用户ID冲突）。 */
-    @Column(name = "conv_type", nullable = false, columnDefinition = "TINYINT DEFAULT 1")
+    /**
+     * 会话类型 1-单聊 2-群聊；群聊行 target_user_id 存 -groupId（负数编码，不与正数用户ID冲突）。
+     * 列类型由 V4 迁移统一为 INT，与 Integer 映射一致（原 tinyint 会触发 ddl-auto=validate 失败）。
+     */
+    @Column(name = "conv_type", nullable = false)
     @Comment("会话类型 1-单聊 2-群聊")
     private Integer convType = 1;
 
