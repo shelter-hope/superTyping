@@ -14,12 +14,12 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bell, BellOff, Loader2, Search, UsersRound } from 'lucide-react';
+import { Bell, BellOff, Loader2, Search, UserPlus, UsersRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
@@ -27,20 +27,9 @@ import type { MessageDTO, FriendRequestDTO } from '@/types/database';
 import { getSystemMessages, getConversations, getFriendRequests, handleFriendRequest, markMessageAsRead, markNotificationAsRead, setConversationMute } from '@/services/social';
 import { SearchDialog } from '@/features/im/SearchDialog';
 import { CreateGroupDialog } from '@/features/im/GroupDialogs';
+import { AddFriendDialog } from '@/features/social/AddFriendDialog';
+import SquareAvatar from '@/components/profile/SquareAvatar';
 import { SOCIAL_PATHS } from '@/workbench/appPaths';
-
-/** 方框头像：姓名单字，发丝线边框 */
-function SquareAvatar({ name, size = 'md' }: { name?: string; size?: 'md' | 'sm' }) {
-  const box = size === 'md' ? 'h-10 w-10 text-[14px]' : 'h-8 w-8 text-[12px]';
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center border border-border bg-muted font-serif text-foreground ${box}`}
-    >
-      {name?.[0]?.toUpperCase() || '?'}
-    </span>
-  );
-}
 
 /** 会话时间：月/日 时:分 */
 function formatMoment(value?: string) {
@@ -87,6 +76,7 @@ export default function MessageCenterPage() {
   const [loading, setLoading] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
 
   // 进入消息中心时拉取数据，保证未读数是最新的。
   // 不再按 pathname 判断：实际路由为 /apps/social/messages（旧 /messages 只是重定向别名），
@@ -249,6 +239,11 @@ export default function MessageCenterPage() {
               <UsersRound className="h-4 w-4" />
               创建群聊
             </Button>
+            {/* 添加好友入口放在消息中心，避免只能经「好友」二级页才能发起申请 */}
+            <Button onClick={() => setAddFriendOpen(true)}>
+              <UserPlus className="h-4 w-4" />
+              添加好友
+            </Button>
           </>
         }
       />
@@ -291,10 +286,10 @@ export default function MessageCenterPage() {
             title="最近会话"
             count={`${conversations.length} 个 · ${unreadConversationCount} 条未读`}
           />
-          <ScrollArea className="mt-4 h-[520px] border-y border-border">
+          <ScrollArea className="mt-4 h-[60vh] min-h-[320px] border-y border-border sm:h-[520px]">
             {conversations.length === 0 ? (
               <p className="px-1 py-10 text-[13px] text-muted-foreground">
-                还没有任何会话。去好友名册找一位朋友开始聊天。
+                还没有任何会话。去<Link to={SOCIAL_PATHS.friends} className="underline underline-offset-4">好友名册</Link>找一位朋友开始聊天。
               </p>
             ) : (
               <ul className="divide-y divide-border">
@@ -349,8 +344,8 @@ export default function MessageCenterPage() {
                         type="button"
                         aria-label={conv.isMute ? '关闭免打扰' : '开启免打扰'}
                         title={conv.isMute ? '关闭免打扰' : '开启免打扰'}
-                        className={`shrink-0 p-2 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 ${
-                          conv.isMute ? 'opacity-100' : 'opacity-0'
+                        className={`shrink-0 p-2 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100 sm:group-hover:opacity-100 ${
+                          conv.isMute ? 'opacity-100' : 'opacity-100 sm:opacity-0'
                         }`}
                         onClick={() => onToggleMute(conv)}
                       >
@@ -375,7 +370,7 @@ export default function MessageCenterPage() {
             title="好友请求"
             count={`${pendingRequestCount} 条待处理`}
           />
-          <ScrollArea className="mt-4 h-[520px] border-y border-border">
+          <ScrollArea className="mt-4 h-[60vh] min-h-[320px] border-y border-border sm:h-[520px]">
             {friendRequests.length === 0 ? (
               <p className="px-1 py-10 text-[13px] text-muted-foreground">没有待处理的好友请求。</p>
             ) : (
@@ -416,7 +411,7 @@ export default function MessageCenterPage() {
             title="系统通知"
             count={`${systemMessages.length} 条 · ${unreadSystemCount} 条未读`}
           />
-          <ScrollArea className="mt-4 h-[520px] border-y border-border">
+          <ScrollArea className="mt-4 h-[60vh] min-h-[320px] border-y border-border sm:h-[520px]">
             {systemMessages.length === 0 ? (
               <p className="px-1 py-10 text-[13px] text-muted-foreground">暂时没有系统消息。</p>
             ) : (
@@ -460,6 +455,7 @@ export default function MessageCenterPage() {
       </Tabs>
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+      <AddFriendDialog open={addFriendOpen} onOpenChange={setAddFriendOpen} />
       <CreateGroupDialog
         open={createGroupOpen}
         onOpenChange={setCreateGroupOpen}

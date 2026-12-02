@@ -18,42 +18,14 @@ import { useNavigate } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { SOCIAL_PATHS } from '@/workbench/appPaths';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { MessageCircle, Trash2, Search, Loader2, Ban, UserPlus } from 'lucide-react';
+import { MessageCircle, Trash2, Loader2, Ban, UserPlus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
+import SquareAvatar from '@/components/profile/SquareAvatar';
+import { AddFriendDialog } from '@/features/social/AddFriendDialog';
 import type { FriendRequestDTO, FriendResponseDTO } from '@/types/database';
-import { getFriendList, searchUsers, sendFriendRequest, deleteFriend, getFriendRequests, handleFriendRequest, blockFriend, unblockFriend, getBlockedFriends } from '@/services/social';
-
-/** 列表里的方框头像：姓名单字，发丝线边框，不用圆形徽章 */
-function SquareAvatar({
-  name,
-  size = 'md',
-}: {
-  name?: string;
-  size?: 'md' | 'sm';
-}) {
-  const box = size === 'md' ? 'h-10 w-10 text-[14px]' : 'h-8 w-8 text-[12px]';
-  return (
-    <span
-      aria-hidden
-      className={`flex shrink-0 items-center justify-center border border-border bg-muted font-serif text-foreground ${box}`}
-    >
-      {name?.[0]?.toUpperCase() || '?'}
-    </span>
-  );
-}
+import { getFriendList, deleteFriend, getFriendRequests, handleFriendRequest, blockFriend, unblockFriend, getBlockedFriends } from '@/services/social';
 
 /** 日期：月/日 时:分，等宽数字 */
 function formatMoment(value?: string) {
@@ -70,18 +42,9 @@ export default function FriendsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  // friendList returns FriendResponseDTO which is close to Friend but flatter?
-  // Backend returns FriendResponseDTO: { id (friendshipId), userId, friendId, friendName, friendAvatar, ... }
-  // Frontend Friend type: { id, userId, friendId, status, friend: Profile ... }
-  // We need to adapt or just use FriendResponseDTO if api.ts returns it.
-  // api.ts says: getFriendList(): Promise<FriendResponseDTO[]>
   const [friends, setFriends] = useState<FriendResponseDTO[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<FriendResponseDTO[]>([]); // searchUsers returns FriendResponseDTO list (users found)
-  const [searching, setSearching] = useState(false);
   const [loading, setLoading] = useState(true);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [requestMessage, setRequestMessage] = useState('');
   const [requests, setRequests] = useState<FriendRequestDTO[]>([]);
   const [blocked, setBlocked] = useState<FriendResponseDTO[]>([]);
 
@@ -129,63 +92,6 @@ export default function FriendsPage() {
       setBlocked(await getBlockedFriends());
     } catch (error) {
       console.error('加载拉黑列表失败:', error);
-    }
-  }
-
-  async function handleSearch() {
-    if (!searchQuery.trim()) return;
-
-    setSearching(true);
-    try {
-      // Backend search should exclude self and existing friends if possible, or we filter client side
-      const data = await searchUsers(searchQuery);
-      // Filter out self and existing friends if backend doesn't
-      // Assuming backend returns simple user info wrapped in DTO
-      // FriendResponseDTO has friendId, friendName etc.
-
-      setSearchResults(data);
-    } catch (error) {
-      console.error('搜索用户失败:', error);
-      toast({
-        title: '搜索失败',
-        description: '无法搜索用户',
-        variant: 'destructive',
-      });
-    } finally {
-      setSearching(false);
-    }
-  }
-
-  async function onSendRequest(toUserId: number) {
-    try {
-      // Backend should handle duplicate checks
-      await sendFriendRequest(toUserId, requestMessage);
-
-      toast({
-        title: '好友请求已发送',
-        description: '等待对方确认',
-      });
-
-      setAddDialogOpen(false);
-      setSearchQuery('');
-      setSearchResults([]);
-      setRequestMessage('');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '无法发送好友请求';
-      console.error('发送好友请求失败:', error);
-      // Check if error message indicates duplicate
-      if (message.includes('exist')) {
-        toast({
-            title: '已发送过请求',
-            description: '请等待对方回应',
-          });
-      } else {
-        toast({
-            title: '发送失败',
-            description: message,
-            variant: 'destructive',
-          });
-      }
     }
   }
 
@@ -285,94 +191,13 @@ export default function FriendsPage() {
           blocked.length > 0 ? ` · ${blocked.length} 位已拉黑` : ''
         }`}
         actions={
-          <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <UserPlus className="h-4 w-4" />
-                添加好友
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>添加好友</DialogTitle>
-                <DialogDescription>搜索用户名或昵称来添加好友</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-5">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="输入用户名或昵称"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                  />
-                  <Button variant="outline" onClick={handleSearch} disabled={searching}>
-                    {searching ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Search className="h-4 w-4" />
-                    )}
-                    搜索
-                  </Button>
-                </div>
-
-                <div>
-                  <p className="label-mono text-[12px]">结果 · RESULTS</p>
-                  {searchResults.length === 0 ? (
-                    <p className="mt-2 border-y border-border py-8 text-[13px] text-muted-foreground">
-                      {searchQuery ? '没有找到匹配的用户。' : '输入关键词后回车搜索。'}
-                    </p>
-                  ) : (
-                    <ScrollArea className="mt-2 h-[240px] border-y border-border">
-                      <ul className="divide-y divide-border">
-                        {searchResults.map((result) => (
-                          <li
-                            key={result.userId ?? result.id}
-                            className="flex items-center gap-3 py-3"
-                          >
-                            <SquareAvatar name={result.username} size="sm" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-serif text-[14px]">{result.username}</p>
-                              <p className="mono-num mt-0.5 text-[12px] text-muted-foreground">
-                                UID {result.userId ?? result.id}
-                              </p>
-                            </div>
-                            <Button
-                              size="sm"
-                              onClick={() => onSendRequest(result.userId ?? result.id)}
-                            >
-                              <UserPlus className="h-3.5 w-3.5" />
-                              添加
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    </ScrollArea>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="friend-request-message"
-                    className="label-mono mb-2 block text-[12px]"
-                  >
-                    附加消息 · OPTIONAL
-                  </label>
-                  <Textarea
-                    id="friend-request-message"
-                    className="min-h-[72px] resize-none rounded-none border-border bg-transparent text-[13px]"
-                    placeholder="向对方介绍一下自己…"
-                    value={requestMessage}
-                    maxLength={200}
-                    onChange={(e) => setRequestMessage(e.target.value)}
-                    rows={3}
-                  />
-                  <p className="mono-num mt-1 text-right text-[12px] text-muted-foreground">
-                    {requestMessage.length} / 200
-                  </p>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <>
+            <Button onClick={() => setAddDialogOpen(true)}>
+              <UserPlus className="h-4 w-4" />
+              添加好友
+            </Button>
+            <AddFriendDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
+          </>
         }
       />
 
@@ -420,7 +245,7 @@ export default function FriendsPage() {
                       onClick={() => handleOpenChat(friend.userId ?? friend.id)}
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
-                      聊天
+                      <span className="hidden sm:inline">聊天</span>
                     </Button>
                     <Button
                       size="icon"
