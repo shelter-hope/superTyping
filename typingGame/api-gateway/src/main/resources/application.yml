@@ -89,7 +89,8 @@ spring:
         - id: chat-service
           uri: lb://chat-svc
           predicates:
-            - Path=/api/v1/messages/**
+            # 群聊/贴纸与消息同属 chat-svc，漏配会让前端功能整体 404（见全栈排查 F-01）
+            - Path=/api/v1/messages/**,/api/v1/groups/**,/api/v1/stickers/**
           filters:
             - StripPrefix=0
             - PrefixPath=/chat-svc

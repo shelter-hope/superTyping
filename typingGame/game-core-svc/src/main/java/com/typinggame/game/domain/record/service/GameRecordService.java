@@ -25,5 +25,8 @@ public interface GameRecordService {
 
     GameRecord getRecordDetail(Long id);
 
+    /** 按归属查询详情：记录不存在返回 null；不属于 requesterId 时抛 AccessDeniedException。 */
+    GameRecord getRecordDetail(Long id, Integer requesterId);
+
     GameRecord getBestRecord(Integer userId, String mode);
 }

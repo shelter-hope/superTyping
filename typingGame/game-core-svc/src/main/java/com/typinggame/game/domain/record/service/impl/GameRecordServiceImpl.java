@@ -27,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -358,6 +359,16 @@ public class GameRecordServiceImpl implements GameRecordService {
     @Override
     public GameRecord getRecordDetail(Long id) {
         return gameRecordRepository.findById(id.intValue()).orElse(null);
+    }
+
+    @Override
+    public GameRecord getRecordDetail(Long id, Integer requesterId) {
+        GameRecord record = getRecordDetail(id);
+        // 归属校验下沉到 service，controller 保持只依赖 DTO/View（ArchitectureTest 约束）
+        if (record != null && !requesterId.equals(record.getUserId())) {
+            throw new AccessDeniedException("只能查看本人的对局记录");
+        }
+        return record;
     }
 
     @Override

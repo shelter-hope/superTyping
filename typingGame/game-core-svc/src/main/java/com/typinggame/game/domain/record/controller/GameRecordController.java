@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,8 +51,11 @@ public class GameRecordController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date startDate,
             @RequestParam(name = "endDate", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Date endDate) {
+        // 记录归属校验：只允许查询本人数据，避免任意登录用户按 userId 读取他人对局（F-04）
         if (userId == null) {
             userId = getCurrentUserId();
+        } else {
+            ensureSelf(userId);
         }
         List<GameRecordView> records = gameRecordService.getRecords(userId, mode, limit, startDate, endDate)
                 .stream()
@@ -63,7 +67,7 @@ public class GameRecordController {
     @GetMapping("/records/{id}")
     public ResponseEntity<ResultMessage<GameRecordView>> getRecordDetail(@PathVariable Long id) {
         return ResponseEntity.ok(ResultMessage.success(
-                GameViewMapper.toRecordView(gameRecordService.getRecordDetail(id))));
+                GameViewMapper.toRecordView(gameRecordService.getRecordDetail(id, getCurrentUserId()))));
     }
 
     @GetMapping("/best")
@@ -72,6 +76,8 @@ public class GameRecordController {
             @RequestParam(defaultValue = "endless") String mode) {
         if (userId == null) {
             userId = getCurrentUserId();
+        } else {
+            ensureSelf(userId);
         }
         return ResponseEntity.ok(ResultMessage.success(
                 GameViewMapper.toRecordView(gameRecordService.getBestRecord(userId, mode))));
@@ -80,5 +86,11 @@ public class GameRecordController {
     private Integer getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return Integer.parseInt(authentication.getName());
+    }
+
+    private void ensureSelf(Integer userId) {
+        if (!getCurrentUserId().equals(userId)) {
+            throw new AccessDeniedException("只能查询本人的对局记录");
+        }
     }
 }
