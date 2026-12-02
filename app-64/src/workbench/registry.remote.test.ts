@@ -85,6 +85,22 @@ describe('registry.remote 远程清单注册', () => {
     expect(findAppByPath('/demo')?.id).toBe('demo');
   });
 
+  it('basePath 与既有应用前缀嵌套时被拒绝（F-24）', async () => {
+    vi.mocked(fetchRemoteApps).mockResolvedValue([
+      { ...validEntry, id: 'nested-clash', basePath: '/apps/social/nested', homePath: '/apps/social/nested', order: 75 },
+    ]);
+    await loadRemoteApps({ user: { userId: 1 } });
+    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).some((item) => item.id === 'nested-clash')).toBe(false);
+  });
+
+  it('basePath 大小写变体同样视为冲突（F-24）', async () => {
+    vi.mocked(fetchRemoteApps).mockResolvedValue([
+      { ...validEntry, id: 'case-clash', basePath: '/APPS/SOCIAL', homePath: '/APPS/SOCIAL', order: 75 },
+    ]);
+    await loadRemoteApps({ user: { userId: 1 } });
+    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).some((item) => item.id === 'case-clash')).toBe(false);
+  });
+
   it('注册后注入桥接路由（basePath 精确 + 通配），刷新清单不重复注入', async () => {
     vi.mocked(fetchRemoteApps).mockResolvedValue([validEntry]);
     await loadRemoteApps({ user: { userId: 1 } });

@@ -30,6 +30,16 @@ function rebuildMergedView(): void {
 }
 
 /**
+ * 路径冲突：相等或互为前缀（/apps 与 /apps/social）都会互相遮蔽，
+ * 仅精确比较会漏掉嵌套路由冲突；React Router 默认大小写不敏感，比较时统一小写（全栈排查 F-24）。
+ */
+function hasPathConflict(a: string, b: string): boolean {
+  const left = a.toLowerCase();
+  const right = b.toLowerCase();
+  return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
+}
+
+/**
  * 注册运行时下发的远程应用清单（Phase 4-A，registry.remote 专用统一入口）。
  * 护栏与 registry.test.ts 同源：id/basePath/order 不得与已注册应用冲突、
  * Origin 白名单非空、category/permissions 限于白名单枚举（非法值整条拒绝）。
@@ -51,15 +61,16 @@ export function registerExternalApps(apps: WorkbenchAppManifest[]): void {
       continue;
     }
     // 冲突基线只含静态表与本批已接受条目：外部表是整表替换语义，旧清单自身不算冲突
-    const conflict = [...workbenchApps, ...accepted].find(
+    const peers = [...workbenchApps, ...accepted];
+    const conflict = peers.find(
       (existing) =>
         existing.id === app.id ||
-        existing.basePath === app.basePath ||
+        hasPathConflict(existing.basePath, app.basePath) ||
         existing.order === app.order
     );
     if (conflict) {
       console.warn(
-        `[registry] 远程应用 ${app.id} 被拒绝：与已注册应用 ${conflict.id} 冲突（id/basePath/order）`
+        `[registry] 远程应用 ${app.id} 被拒绝：与已注册应用 ${conflict.id} 冲突（id/basePath 含前缀嵌套/order）`
       );
       continue;
     }

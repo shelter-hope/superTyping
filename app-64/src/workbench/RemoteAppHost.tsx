@@ -31,6 +31,8 @@ export default function RemoteAppHost({ manifest }: { manifest: WorkbenchAppMani
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(DEFAULT_FRAME_HEIGHT);
   const [handshakeError, setHandshakeError] = useState<string | null>(null);
+  // 远程清单必须声明 remote；缺失属于注册表异常，空渲染兜底（正常流程不会走到）
+  if (!remote) return null;
   const targetOrigin = resolveEntryOrigin(remote.entryUrl);
 
   /**

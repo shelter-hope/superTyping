@@ -10,7 +10,7 @@ import routes from '@/routes';
 import { fetchRemoteApps, type RemoteAppCatalogEntry } from '@/services/workbench';
 import { registerExternalApps } from './registry';
 import { localRemoteApps } from './apps.remote.local';
-import { APP_CATEGORIES, APP_PERMISSIONS, type WorkbenchAppManifest } from './types';
+import { APP_CATEGORIES, APP_PERMISSIONS, type AppPermission, type WorkbenchAppManifest } from './types';
 
 /** 订阅版本号：清单变更（含清空）自增，驱动 React 订阅者重渲染（路由表与应用宫格刷新）。 */
 let version = 0;
@@ -65,7 +65,7 @@ function toManifest(entry: RemoteAppCatalogEntry): WorkbenchAppManifest | null {
     homePath,
     routes: [], // 协议约束：远程应用路由由桥接路由生成，不得手写
     category: APP_CATEGORIES.find((item) => item === entry.category),
-    permissions: (entry.permissions ?? []).filter((permission) =>
+    permissions: (entry.permissions ?? []).filter((permission): permission is AppPermission =>
       (APP_PERMISSIONS as readonly string[]).includes(permission)
     ),
     remote: {
