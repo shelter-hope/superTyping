@@ -3,6 +3,7 @@ import { createRng } from './boids';
 import type { LabPlugin } from './plugin';
 
 export interface PsoParams {
+  [key: string]: number;
   count: number;
   inertia: number;
   cognitive: number;

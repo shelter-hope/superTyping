@@ -35,6 +35,7 @@ export function filterMentionCandidates(
     .filter((m) => m.userId !== selfId)
     .filter((m) => {
       const name = m.nickname || m.username;
+      if (!name) return false;
       return name.toLowerCase().includes(q);
     })
     .slice(0, 6);

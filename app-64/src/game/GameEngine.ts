@@ -39,8 +39,6 @@ export interface RoundMonsterItem {
 export class GameEngine {
   // 配置
   private config: GameConfig;
-  private adaptiveConfig: AdaptiveConfig;
-  private spawnConfig: MonsterSpawnConfig;
 
   // 游戏状态
   private state: GameState;
@@ -87,8 +85,6 @@ export class GameEngine {
     initialRoundMonsters?: RoundMonsterItem[]
   ) {
     this.config = config;
-    this.adaptiveConfig = adaptiveConfig;
-    this.spawnConfig = spawnConfig;
     this.characterPool = characterPool;
 
     this.state = 'READY';

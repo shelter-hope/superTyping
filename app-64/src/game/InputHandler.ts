@@ -1,5 +1,5 @@
 // 输入处理器
-import type { Monster, InputMode, GameEventHandler } from './types';
+import type { InputMode, GameEventHandler } from './types';
 import { MonsterEntity } from './Monster';
 
 export type InputOutcome = 'correct' | 'wrong' | 'ignore';

@@ -99,7 +99,7 @@ export function DataAnalysisDashboard({
                     fill="#8884d8"
                     dataKey="value"
                   >
-                    {charTypeData.map((entry, index) => (
+                    {charTypeData.map((_entry, index) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={COLORS[index % COLORS.length]}

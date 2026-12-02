@@ -1,6 +1,7 @@
 /** 客户端指标缓冲：按固定间隔采样，入库前 stride 压到 maxPoints。 */
 
 export interface MetricsEnvelope {
+  [key: string]: unknown;
   sampleIntervalMs: number;
   maxPoints: number;
   policy: 'stride';

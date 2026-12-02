@@ -1,4 +1,5 @@
-export const DNA_RUNGS = 24;
+// 显式标为 number：保留 DNA_RUNGS === 1 的通用分支（当前常量虽为 24，布局逻辑需兼容 1 条梯级）
+export const DNA_RUNGS: number = 24;
 export const DNA_TEAL = 0x3dffe0;
 export const DNA_AMBER = 0xffc857;
 export const DNA_MAGENTA = 0xff4fa3;

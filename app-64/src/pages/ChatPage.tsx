@@ -204,7 +204,7 @@ export default function ChatPage() {
     <PageBody className="flex h-[calc(100dvh-3.75rem)] min-h-[420px] flex-col">
       <PageHeader
         eyebrow="对话 · THREAD"
-        title={isGroup ? (group?.name ?? '群聊') : friend.username}
+        title={isGroup ? (group?.name ?? '群聊') : (friend?.username ?? '单聊')}
         description={
           isGroup ? `${members.length} 名成员 · ${STATUS_TEXT[imStatus]}` : STATUS_TEXT[imStatus]
         }
@@ -243,7 +243,7 @@ export default function ChatPage() {
           </div>
           <div className="flex items-center gap-4">
             {friendTyping && (
-              <span className="label-mono text-[11px] text-accent">正在输入…</span>
+              <span className="label-mono text-[12px] text-accent">正在输入…</span>
             )}
             <span className="mono-num text-[12px] text-muted-foreground">
               共 {messages.length} 条
@@ -270,7 +270,7 @@ export default function ChatPage() {
                     : (message.senderName ||
                       (isGroup
                         ? members.find((m) => m.userId === message.senderId)?.username
-                        : friend.username) ||
+                        : (friend?.username ?? '对方')) ||
                       '对方');
                   const rowHighlighted = highlightId === message.id;
                   return (
@@ -296,13 +296,13 @@ export default function ChatPage() {
                         }`}
                       >
                         {isGroup && !isMe && (
-                          <span className="label-mono text-[11px] text-muted-foreground">
+                          <span className="label-mono text-[12px] text-muted-foreground">
                             {senderName}
                           </span>
                         )}
                         {!message.recalled && message.quoteMessageId && message.quotePreview && (
                           <div
-                            className={`max-w-full border-l-2 px-2 py-1 text-[11.5px] ${
+                            className={`max-w-full border-l-2 px-2 py-1 text-[12px] ${
                               isMe
                                 ? 'border-background/40 text-background/70'
                                 : 'border-border text-muted-foreground'
@@ -350,7 +350,7 @@ export default function ChatPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="label-mono text-[11px]">
+                          <span className="label-mono text-[12px]">
                             {new Date(message.sendTime).toLocaleTimeString('zh-CN', {
                               hour: '2-digit',
                               minute: '2-digit',
@@ -358,7 +358,7 @@ export default function ChatPage() {
                           </span>
                           {isMe && !message.recalled && (
                             <span
-                              className={`label-mono text-[11px] ${
+                              className={`label-mono text-[12px] ${
                                 message.isRead ? 'text-muted-foreground' : 'text-accent'
                               }`}
                             >
@@ -506,7 +506,7 @@ export default function ChatPage() {
             </div>
           )}
           {recorder.error && !recorder.recording && (
-            <p className="mb-2 text-[11.5px] text-destructive">{recorder.error}</p>
+            <p className="mb-2 text-[12px] text-destructive">{recorder.error}</p>
           )}
 
           {mentionActive && (
@@ -517,11 +517,11 @@ export default function ChatPage() {
                     <button
                       type="button"
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-muted/40"
-                      onClick={() => pickMention(m.nickname || m.username)}
+                      onClick={() => pickMention(m.nickname || m.username || '')}
                     >
                       <span className="truncate">{m.nickname || m.username}</span>
                       {m.muted && (
-                        <span className="text-[11px] text-muted-foreground">已禁言</span>
+                        <span className="text-[12px] text-muted-foreground">已禁言</span>
                       )}
                     </button>
                   </li>
@@ -533,7 +533,7 @@ export default function ChatPage() {
                     onClick={() => pickMention(ALL_LABEL)}
                   >
                     <span className="truncate font-medium">{ALL_LABEL}</span>
-                    <span className="text-[11px] text-muted-foreground">通知所有人</span>
+                    <span className="text-[12px] text-muted-foreground">通知所有人</span>
                   </button>
                 </li>
               </ul>
@@ -543,7 +543,7 @@ export default function ChatPage() {
           {quoteTarget && (
             <div className="mb-2 flex items-center justify-between gap-2 border-l-2 border-foreground bg-muted/40 px-3 py-2">
               <div className="min-w-0">
-                <p className="label-mono text-[11px] text-muted-foreground">引用回复</p>
+                <p className="label-mono text-[12px] text-muted-foreground">引用回复</p>
                 <p className="truncate text-[12.5px]">
                   {quoteTarget.senderName || '消息'}：{previewText(quoteTarget)}
                 </p>
@@ -589,7 +589,7 @@ export default function ChatPage() {
               )}
             </Button>
           </div>
-          <p className="label-mono mt-2 text-[11px]">ENTER 发送 · SHIFT+ENTER 换行</p>
+          <p className="label-mono mt-2 text-[12px]">ENTER 发送 · SHIFT+ENTER 换行</p>
         </div>
       </div>
 

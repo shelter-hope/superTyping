@@ -4,8 +4,7 @@ import type {
   Monster, 
   MonsterType, 
   MonsterSpawnConfig, 
-  CharacterStat,
-  EvolutionData 
+  CharacterStat
 } from './types';
 
 export class MonsterGenerator {

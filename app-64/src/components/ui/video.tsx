@@ -10,6 +10,7 @@
  * />
  */
 
+import type { ComponentType } from 'react';
 import {
     BigPlayButton,
     ControlBar,
@@ -19,9 +20,14 @@ import {
     DurationDisplay,
     FullscreenToggle,
     VolumeMenuButton,
-    ProgressControl
+    ProgressControl,
+    Player
 } from 'video-react';
 import 'video-react/dist/video-react.css';
+
+// @types/video-react 把 actions 标为必填，实际由 ControlBar 通过 cloneElement 注入；
+// 这里只放宽该控件的 JSX 类型，运行时仍渲染同一个 FullscreenToggle。
+const FullscreenToggleControl = FullscreenToggle as unknown as ComponentType<{ key?: string }>;
 
 interface VideoProps {
     /** Video resource URL */
@@ -102,7 +108,7 @@ display: block;
         <TimeDivider key="time-divider" />
         <DurationDisplay key="duration-display" />
         <ProgressControl key="progress-control" />
-        <FullscreenToggle key="fullscreen-toggle" />
+        <FullscreenToggleControl key="fullscreen-toggle" />
         </ControlBar>
         <BigPlayButton position="center" />
     </Player>

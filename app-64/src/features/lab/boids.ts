@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 
 export interface BoidParams {
+  [key: string]: number;
   count: number;
   visionRadius: number;
   visionAngle: number;

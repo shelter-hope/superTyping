@@ -5,6 +5,7 @@ import type { LabPlugin } from './plugin';
 const GENE_LENGTH = 16;
 
 export interface GeneticParams {
+  [key: string]: number;
   population: number;
   mutationRate: number;
   crossoverRate: number;

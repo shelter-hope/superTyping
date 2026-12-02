@@ -5,6 +5,7 @@ import type { LabPlugin } from './plugin';
 export const CITY_COUNT = 20;
 
 export interface AcoParams {
+  [key: string]: number;
   ants: number;
   alpha: number;
   beta: number;

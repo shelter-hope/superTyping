@@ -27,11 +27,14 @@ export default function LabPage() {
   const [enabledIds, setEnabledIds] = useState<string[] | null>(null);
   const visiblePlugins = visibleLabPlugins(labRegistry, enabledIds);
   const algorithm = visiblePlugins.find((item) => item.id === algorithmId) ?? visiblePlugins[0] ?? labRegistry[0];
+  // 插件数组是多个具体泛型的联合，直接调用 create/step/schema 会退化为交叉参数；
+  // 这里统一擦除为通用插件形状，只影响类型签名，运行时仍是当前 algorithm 实例。
+  const plugin = algorithm as unknown as LabPlugin<Record<string, number>, unknown>;
   const [boundId, setBoundId] = useState(algorithm.id);
-  const [params, setParams] = useState<Record<string, number>>(algorithm.defaults);
+  const [params, setParams] = useState<Record<string, number>>(plugin.defaults);
   if (boundId !== algorithm.id) {
     setBoundId(algorithm.id);
-    setParams({ ...algorithm.defaults });
+    setParams({ ...plugin.defaults });
   }
   const [seed, setSeed] = useState(7);
   const [paused, setPaused] = useState(false);
@@ -49,23 +52,23 @@ export default function LabPage() {
   const seedQuery = searchParams.get('seed');
   const paramsQuery = searchParams.get('params');
   const stateRef = useRef({
-    plugin: algorithm as LabPlugin<Record<string, number>, unknown>,
+    plugin,
     params,
     paused,
     seed,
     valid: true,
     bound: algorithm.id,
-    sim: algorithm.create(algorithm.defaults, 7, WIDTH, HEIGHT) as unknown,
+    sim: plugin.create(plugin.defaults, 7, WIDTH, HEIGHT) as unknown,
   });
-  const parsed = useMemo(() => algorithm.schema.safeParse(params), [algorithm, params]);
-  stateRef.current.plugin = algorithm as LabPlugin<Record<string, number>, unknown>;
-  stateRef.current.params = boundId === algorithm.id ? params : { ...algorithm.defaults };
+  const parsed = useMemo(() => plugin.schema.safeParse(params), [plugin, params]);
+  stateRef.current.plugin = plugin;
+  stateRef.current.params = boundId === algorithm.id ? params : { ...plugin.defaults };
   stateRef.current.paused = paused;
   stateRef.current.seed = seed;
   stateRef.current.valid = boundId === algorithm.id ? parsed.success : true;
   if (stateRef.current.bound !== algorithm.id) {
     stateRef.current.bound = algorithm.id;
-    stateRef.current.sim = algorithm.create(stateRef.current.params, stateRef.current.seed, WIDTH, HEIGHT);
+    stateRef.current.sim = plugin.create(stateRef.current.params, stateRef.current.seed, WIDTH, HEIGHT);
   }
 
   useEffect(() => {
@@ -170,7 +173,7 @@ export default function LabPage() {
   }, []);
 
   function applyPreset(next: Record<string, number>) {
-    const checked = algorithm.schema.safeParse(next);
+    const checked = plugin.schema.safeParse(next);
     if (!checked.success) {
       setNotice('预设参数超出范围');
       return;
@@ -285,7 +288,7 @@ export default function LabPage() {
         description="在浏览器里观察鸟群、粒子群、蚁群与遗传算法的演化。拖动参数、保存预设与实验快照。"
       >
         <nav aria-label="实验切换" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="label-mono mr-1 text-[11px]">实验 · experiments</span>
+          <span className="label-mono mr-1 text-[12px]">实验 · experiments</span>
           {visiblePlugins.map((item, index) => {
             const active = item.id === algorithm.id;
             return (
@@ -299,7 +302,7 @@ export default function LabPage() {
                     : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
                 }`}
               >
-                <span className="mono-num text-[11px] text-accent">{String(index + 1).padStart(2, '0')}</span>
+                <span className="mono-num text-[12px] text-accent">{String(index + 1).padStart(2, '0')}</span>
                 {item.name}
               </Link>
             );
@@ -318,9 +321,9 @@ export default function LabPage() {
                 <span className="status-light" />
                 <h2 className="font-serif text-[17px] leading-none">{algorithm.name}</h2>
               </div>
-              <p className="mt-2 max-w-xl text-[11.5px] leading-5 text-muted-foreground">{algorithm.description}</p>
+              <p className="mt-2 max-w-xl text-[12px] leading-5 text-muted-foreground">{algorithm.description}</p>
             </div>
-            <span className="label-mono text-[11px]">实验台 · stage</span>
+            <span className="label-mono text-[12px]">实验台 · stage</span>
           </div>
 
           <canvas
@@ -344,7 +347,7 @@ export default function LabPage() {
               stateRef.current.paused = true;
               setPaused(true);
               const nextMetrics = stateRef.current.plugin.step(stateRef.current.sim, params, WIDTH, HEIGHT);
-              if (metricsNode.current) metricsNode.current.textContent = formatMetrics(algorithm as LabPlugin<Record<string, number>, unknown>, seed, nextMetrics);
+              if (metricsNode.current) metricsNode.current.textContent = formatMetrics(plugin, seed, nextMetrics);
             }}>单步</Button>
             <Button size="sm" variant="outline" onClick={() => reset()}>重置</Button>
             <Button size="sm" variant="outline" onClick={() => reset(Math.floor(Math.random() * 10000))}>随机种子</Button>
@@ -353,28 +356,28 @@ export default function LabPage() {
 
           <div className="px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="label-mono text-[11px]">实时指标 · metrics</span>
-              <span className="mono-num text-[11px] text-muted-foreground">live · {WIDTH}×{HEIGHT}</span>
+              <span className="label-mono text-[12px]">实时指标 · metrics</span>
+              <span className="mono-num text-[12px] text-muted-foreground">live · {WIDTH}×{HEIGHT}</span>
             </div>
             <p ref={metricsNode} className="mono-num mt-2 text-[12px] leading-6">
-              {formatMetrics(algorithm as LabPlugin<Record<string, number>, unknown>, seed, {})}
+              {formatMetrics(plugin, seed, {})}
             </p>
-            {algorithm.pointerHint && <p className="mt-2 text-[11.5px] leading-5 text-muted-foreground">{algorithm.pointerHint}</p>}
-            {!parsed.success && <p className="mt-2 border-t border-border pt-2 text-[11.5px] text-accent">参数超出范围</p>}
-            {notice && <p className="mt-2 border-t border-border pt-2 text-[11.5px] text-accent">{notice}</p>}
+            {algorithm.pointerHint && <p className="mt-2 text-[12px] leading-5 text-muted-foreground">{algorithm.pointerHint}</p>}
+            {!parsed.success && <p className="mt-2 border-t border-border pt-2 text-[12px] text-accent">参数超出范围</p>}
+            {notice && <p className="mt-2 border-t border-border pt-2 text-[12px] text-accent">{notice}</p>}
           </div>
         </section>
 
         <aside className="border border-border bg-card">
           <div className="flex items-baseline justify-between border-b border-border px-4 py-3">
             <h2 className="font-serif text-[15px] leading-none">参数</h2>
-            <span className="label-mono text-[11px]">{algorithm.fields.length} params</span>
+            <span className="label-mono text-[12px]">{algorithm.fields.length} params</span>
           </div>
           <div className="divide-y divide-border">
             {algorithm.fields.map((field) => (
               <label key={field.key} className="block px-4 py-3">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="label-mono text-[11px]">{field.label}</span>
+                  <span className="label-mono text-[12px]">{field.label}</span>
                   <span className="mono-num text-[12px] text-foreground">{params[field.key] ?? field.min}</span>
                 </span>
                 <input
@@ -390,8 +393,8 @@ export default function LabPage() {
                   }}
                 />
                 <span className="mt-1 flex items-baseline justify-between">
-                  <span className="mono-num text-[11px] text-muted-foreground">{field.min}</span>
-                  <span className="mono-num text-[11px] text-muted-foreground">{field.max}</span>
+                  <span className="mono-num text-[12px] text-muted-foreground">{field.min}</span>
+                  <span className="mono-num text-[12px] text-muted-foreground">{field.max}</span>
                 </span>
               </label>
             ))}
@@ -399,7 +402,7 @@ export default function LabPage() {
 
           <div className="border-t border-border px-4 py-4">
             <div className="flex items-baseline justify-between">
-              <span className="label-mono text-[11px]">预设 · presets</span>
+              <span className="label-mono text-[12px]">预设 · presets</span>
               <span className="mono-num text-[12px] text-muted-foreground">{presets.length}</span>
             </div>
             <Input value={presetName} onChange={(event) => setPresetName(event.target.value)} placeholder="预设名称" className="mt-3 h-9" />
@@ -414,7 +417,7 @@ export default function LabPage() {
             </label>
             <Button size="sm" className="mt-3 w-full" onClick={() => void savePreset()}>保存预设</Button>
             <div className="mt-6 border-t border-border pt-4">
-              <span className="label-mono text-[11px]">实验快照 · run</span>
+              <span className="label-mono text-[12px]">实验快照 · run</span>
               <Input
                 value={runTitle}
                 onChange={(event) => setRunTitle(event.target.value)}
@@ -430,7 +433,7 @@ export default function LabPage() {
             </div>
             <div className="mt-4 divide-y divide-border border-t border-border">
               {presets.length === 0 ? (
-                <p className="py-3 text-[11.5px] text-muted-foreground">还没有保存过预设。</p>
+                <p className="py-3 text-[12px] text-muted-foreground">还没有保存过预设。</p>
               ) : (
                 presets.map((preset) => (
                   <div key={preset.id} className="flex items-center gap-2 py-2">
@@ -443,7 +446,7 @@ export default function LabPage() {
                       }}
                     >
                       <span className="block truncate font-serif text-[13px] leading-5">{preset.name}</span>
-                      <span className="mono-num mt-0.5 block text-[11px] text-muted-foreground">
+                      <span className="mono-num mt-0.5 block text-[12px] text-muted-foreground">
                         {preset.isPublic ? '公开' : '私有'}
                         {preset.system ? ' · 系统' : ' · 自建'}
                       </span>
@@ -460,7 +463,7 @@ export default function LabPage() {
       <section className="mt-12 border-t border-border pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-serif text-xl leading-none">它怎么工作</h2>
-          <span className="label-mono text-[11px]">{algorithm.name} · mechanism</span>
+          <span className="label-mono text-[12px]">{algorithm.name} · mechanism</span>
         </div>
         <ol className="mt-6 divide-y divide-border border-t border-border">
           {algorithm.explain.map((line, index) => (

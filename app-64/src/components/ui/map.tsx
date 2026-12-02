@@ -84,6 +84,13 @@ if (!address) return null;
 return <span className={`text-lg font-bold ${className}`}>{address}</span>;
 };
 
+/** 百度地图实例的最小类型面：SDK 无官方声明，仅声明本组件实际调用的方法。 */
+interface BMapGLMap {
+clearOverlays: () => void;
+centerAndZoom: (center: unknown, zoom?: number) => void;
+addOverlay: (overlay: unknown) => void;
+}
+
 // Record Baidu Map SDK loading status
 let BMapGLLoadingPromise: Promise<void> | null = null;
 
@@ -114,7 +121,7 @@ option?: {
 };
 }) => {
 const mapRef = useRef<HTMLDivElement>(null);
-const currentRef = useRef(null);
+const currentRef = useRef<BMapGLMap | null>(null);
 
 const _options = useMemo(() => {
     return { ...defaultOption, ...option };
@@ -134,7 +141,7 @@ const initMap = useCallback(() => {
 
     if (!map) {
     // Create map instance
-    map = new (window as any).BMapGL.Map(mapRef.current);
+    map = new (window as any).BMapGL.Map(mapRef.current) as BMapGLMap;
     currentRef.current = map;
     }
 
