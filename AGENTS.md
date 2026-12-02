@@ -10,7 +10,7 @@
 
 ## Backend structure (typingGame)
 
-- Spec: `typingGame/docs/backend-structure-spec.md`; audit & roadmap: `docs/backend-structure-audit-and-plan.md`. Full agent rules: `.trae/rules/project-rules.md`.
+- Spec: `typingGame/docs/backend-structure-spec.md`; audit & roadmap: `docs/architecture/backend-structure-audit-and-plan.md`. Full agent rules: `.trae/rules/project-rules.md`.
 - Layout: `libs/kernel` + `libs/security` (libraries only) and one Maven module per Spring Boot service. No `common` module may come back. Kernel has **no JPA entities**.
 - Each service keeps the same 7 top-level packages: `controller / service(+service.impl) / repository / entity / dto / config / support`; domain sub-packages live under `service` or `support`.
 - Controllers return DTOs only (never entities). Cross-service reads go through `support.client` → `/api/v1/internal/**`; the gateway returns 404 for any path containing `/internal/`.
