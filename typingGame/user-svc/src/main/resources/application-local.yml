@@ -16,5 +16,11 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:123456}
 
+# 本地 IDE 直跑没有 Docker DNS，服务名 game-core-svc 无法解析；注册后的初始化改走 localhost + context-path。
+# 容器/集群环境不加载本 profile，仍使用 application.yml 中的 http://game-core-svc/game-core-svc。
+user:
+  bootstrap:
+    game-core-base-url: ${GAME_CORE_BASE_URL:http://localhost:8082/game-core-svc}
+
 jwt:
   secret: ${JWT_SECRET:H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}

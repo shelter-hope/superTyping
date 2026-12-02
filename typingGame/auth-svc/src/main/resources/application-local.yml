@@ -26,6 +26,10 @@ jwt:
 # 票据交换（Phase 2.4）远程应用白名单：appId -> 可申请 scope；未登记的 appId 一律拒绝。
 # 新增接入方只加配置不改代码；scope 为空列表表示仅换取身份标识
 auth:
+  # 本地 IDE 直跑没有 Docker DNS，服务名 user-svc 无法解析；跨服务调用改走 localhost + context-path。
+  # 容器/集群环境不加载本 profile，仍回落到 UserProfileClient 默认的 http://user-svc/user-svc。
+  client:
+    user-svc-base-url: ${USER_SVC_BASE_URL:http://localhost:8081/user-svc}
   ticket:
     clients:
       workbench:

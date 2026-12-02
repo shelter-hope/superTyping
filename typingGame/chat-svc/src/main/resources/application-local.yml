@@ -18,5 +18,11 @@ spring:
   websocket:
     enabled: true
 
+# 本地 IDE 直跑没有 Docker DNS，服务名 user-svc 无法解析；好友校验改走 localhost + context-path。
+# 容器/集群环境不加载本 profile，仍使用 application.yml 中的 http://user-svc/user-svc。
+chat:
+  friends:
+    user-svc-base-url: ${USER_SVC_BASE_URL:http://localhost:8081/user-svc}
+
 jwt:
   secret: ${JWT_SECRET:H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}
