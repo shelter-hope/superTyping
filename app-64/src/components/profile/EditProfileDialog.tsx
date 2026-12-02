@@ -150,12 +150,12 @@ export default function EditProfileDialog() {
               onChange={(e) => setNickname(e.target.value)}
               maxLength={20}
             />
-            <p className="mono-num text-[11px] text-muted-foreground">@{profile?.username}</p>
+            <p className="mono-num text-[12px] text-muted-foreground">@{profile?.username}</p>
           </div>
 
           {/* 当前头像预览 */}
           <div>
-            <div className="label-mono text-[10px]">当前头像</div>
+            <div className="label-mono text-[12px]">当前头像</div>
             <div className="mt-2 flex items-center gap-4 border-t border-border pt-3">
               <div className="shrink-0 border border-foreground/20 p-1">
                 <img
@@ -170,7 +170,7 @@ export default function EditProfileDialog() {
 
           {/* 预设头像选择 */}
           <div>
-            <div className="label-mono text-[10px]">选择预设头像</div>
+            <div className="label-mono text-[12px]">选择预设头像</div>
             <div className="mt-2 grid grid-cols-5 gap-3 border-t border-border pt-3">
               {PRESET_AVATARS.map((avatar, index) => (
                 <button
@@ -192,7 +192,7 @@ export default function EditProfileDialog() {
 
           {/* 选择本地图片作为头像 */}
           <div>
-            <div className="label-mono text-[10px]">选择图片文件</div>
+            <div className="label-mono text-[12px]">选择图片文件</div>
             <input
               ref={fileInputRef}
               type="file"
@@ -221,7 +221,7 @@ export default function EditProfileDialog() {
                         className="h-14 w-14 rounded-full border border-border object-cover"
                       />
                     )}
-                    <span className="mono-num max-w-[180px] truncate text-[11px] text-muted-foreground">
+                    <span className="mono-num max-w-[180px] truncate text-[12px] text-muted-foreground">
                       {selectedFile.name}
                     </span>
                   </div>

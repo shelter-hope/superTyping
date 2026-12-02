@@ -88,7 +88,7 @@ export default function CommandPalette({
             <CommandItem key={app.id} onSelect={() => run(app.homePath)}>
               <AppWindow />
               <span>{app.title}</span>
-              <span className="label-mono ml-auto text-[9px] text-muted-foreground">{app.id}</span>
+              <span className="label-mono ml-auto text-[11px] text-muted-foreground">{app.id}</span>
             </CommandItem>
           ))}
         </CommandGroup>
@@ -100,9 +100,9 @@ export default function CommandPalette({
                 <CommandItem key={item.id} onSelect={() => run(item.href)}>
                   <span>{item.title}</span>
                   {item.subtitle && (
-                    <span className="truncate text-[11px] text-muted-foreground">{item.subtitle}</span>
+                    <span className="truncate text-[12px] text-muted-foreground">{item.subtitle}</span>
                   )}
-                  <span className="label-mono ml-auto text-[9px] text-muted-foreground">{item.appId}</span>
+                  <span className="label-mono ml-auto text-[11px] text-muted-foreground">{item.appId}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -117,9 +117,9 @@ export default function CommandPalette({
                   <History />
                   <span>{item.title}</span>
                   {item.subtitle && (
-                    <span className="mono-num truncate text-[11px] text-muted-foreground">{item.subtitle}</span>
+                    <span className="mono-num truncate text-[12px] text-muted-foreground">{item.subtitle}</span>
                   )}
-                  <span className="label-mono ml-auto text-[9px] text-muted-foreground">{item.appId}</span>
+                  <span className="label-mono ml-auto text-[11px] text-muted-foreground">{item.appId}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -124,7 +124,7 @@ export function ChatPanel({ title, messages, loading, loadError, sending, sendEr
               </div>
             ) : (
               <div key={message.messageId} className="flex gap-3">
-                <span className="mt-[7px] shrink-0 text-[9px] leading-none text-accent" aria-hidden>●</span>
+                <span className="mt-[7px] shrink-0 text-[11px] leading-none text-accent" aria-hidden>●</span>
                 <div className="max-w-[85%]">
                   {message.settled === false ? (
                     <p className="label-mono text-muted-foreground">思考中 · THINKING</p>

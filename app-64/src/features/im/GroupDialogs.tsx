@@ -234,7 +234,7 @@ export function GroupManageDialog({
           <div className="space-y-5">
             {/* 公告 */}
             <section>
-              <p className="label-mono mb-2 text-[10px]">群公告</p>
+              <p className="label-mono mb-2 text-[12px]">群公告</p>
               {isOwner ? (
                 <div className="space-y-2">
                   <textarea
@@ -246,7 +246,7 @@ export function GroupManageDialog({
                     className="w-full resize-none border border-border bg-background px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-foreground/40"
                   />
                   <div className="flex justify-end">
-                    <Button variant="outline" className="h-7 rounded-none px-3 text-[11px]" disabled={savingAnnouncement} onClick={saveAnnouncement}>
+                    <Button variant="outline" className="h-7 rounded-none px-3 text-[12px]" disabled={savingAnnouncement} onClick={saveAnnouncement}>
                       {savingAnnouncement && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                       保存公告
                     </Button>
@@ -261,22 +261,22 @@ export function GroupManageDialog({
 
             {/* 成员名单 */}
             <section>
-              <p className="label-mono mb-2 text-[10px]">成员</p>
+              <p className="label-mono mb-2 text-[12px]">成员</p>
               <ul className="max-h-[200px] divide-y divide-border overflow-y-auto">
                 {members.map((m) => (
                   <li key={m.userId} className="flex items-center justify-between gap-3 px-1 py-2 text-[13px]">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate">{m.nickname || m.username}</span>
                       {m.role === GROUP_ROLE.OWNER && (
-                        <span className="border border-border px-1 text-[9px] leading-4 text-muted-foreground">群主</span>
+                        <span className="border border-border px-1 text-[11px] leading-4 text-muted-foreground">群主</span>
                       )}
-                      {m.muted && <span className="text-[9px] leading-4 text-destructive">已禁言</span>}
+                      {m.muted && <span className="text-[11px] leading-4 text-destructive">已禁言</span>}
                     </span>
                     {isOwner && m.userId !== selfId && (
                       <span className="flex shrink-0 gap-2">
                         <button
                           type="button"
-                          className="label-mono text-[9px] text-muted-foreground hover:text-foreground"
+                          className="label-mono text-[11px] text-muted-foreground hover:text-foreground"
                           onClick={() => act(() => setGroupMemberMute(groupId, m.userId, !m.muted))}
                         >
                           <ShieldBan className="mr-0.5 inline h-3 w-3" />
@@ -284,7 +284,7 @@ export function GroupManageDialog({
                         </button>
                         <button
                           type="button"
-                          className="label-mono text-[9px] text-muted-foreground hover:text-destructive"
+                          className="label-mono text-[11px] text-muted-foreground hover:text-destructive"
                           onClick={() => act(() => removeGroupMember(groupId, m.userId))}
                         >
                           移出
@@ -298,7 +298,7 @@ export function GroupManageDialog({
 
             {/* 邀请好友 */}
             <section>
-              <p className="label-mono mb-2 text-[10px]">
+              <p className="label-mono mb-2 text-[12px]">
                 <UserPlus className="mr-1 inline h-3 w-3" />
                 邀请好友
               </p>
@@ -328,7 +328,7 @@ export function GroupManageDialog({
                   <div className="mt-2 flex justify-end">
                     <Button
                       variant="outline"
-                      className="h-7 rounded-none px-3 text-[11px]"
+                      className="h-7 rounded-none px-3 text-[12px]"
                       disabled={inviting.length === 0}
                       onClick={async () => {
                         await act(() => inviteGroupMembers(groupId, inviting));
@@ -345,11 +345,11 @@ export function GroupManageDialog({
             {/* 危险区 */}
             <section className="flex items-center justify-between border-t border-border pt-4">
               {isOwner ? (
-                <Button variant="ghost" className="h-7 rounded-none px-2 text-[11px] text-destructive hover:text-destructive" onClick={() => leave('dismiss')}>
+                <Button variant="ghost" className="h-7 rounded-none px-2 text-[12px] text-destructive hover:text-destructive" onClick={() => leave('dismiss')}>
                   解散群聊
                 </Button>
               ) : (
-                <Button variant="ghost" className="h-7 rounded-none px-2 text-[11px] text-destructive hover:text-destructive" onClick={() => leave('quit')}>
+                <Button variant="ghost" className="h-7 rounded-none px-2 text-[12px] text-destructive hover:text-destructive" onClick={() => leave('quit')}>
                   退出群聊
                 </Button>
               )}

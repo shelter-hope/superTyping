@@ -57,7 +57,7 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-[12px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p className="mono-num tracking-[0.04em]">© {currentYear} 实验台</p>
           <p className="tracking-[0.04em]">模块可插拔 · 数据按应用隔离</p>
         </div>

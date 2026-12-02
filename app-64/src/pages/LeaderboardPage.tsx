@@ -34,7 +34,7 @@ function LoadingNote({ label }: { label: string }) {
   return (
     <div className="mt-10">
       <div className="flex items-center gap-3">
-        <span className="label-mono text-[10px]">{label}</span>
+        <span className="label-mono text-[12px]">{label}</span>
         <span className="block h-[1px] w-24 overflow-hidden bg-border">
           <span className="block h-full w-1/3 animate-loading-sweep bg-foreground" />
         </span>
@@ -163,12 +163,12 @@ export default function LeaderboardPage() {
     return (
       <div>
         <div className="hidden grid-cols-[3rem_minmax(0,1fr)_4.5rem_6rem_7rem_6rem] items-center gap-4 py-2 md:grid">
-          <span className="label-mono text-[9px]">名次</span>
-          <span className="label-mono text-[9px]">玩家</span>
-          <span className="label-mono text-[9px] text-right">轮数</span>
-          <span className="label-mono text-[9px] text-right">准确率</span>
-          <span className="label-mono text-[9px] text-right">速度 · CPM</span>
-          <span className="label-mono text-[9px] text-right">得分</span>
+          <span className="label-mono text-[11px]">名次</span>
+          <span className="label-mono text-[11px]">玩家</span>
+          <span className="label-mono text-[11px] text-right">轮数</span>
+          <span className="label-mono text-[11px] text-right">准确率</span>
+          <span className="label-mono text-[11px] text-right">速度 · CPM</span>
+          <span className="label-mono text-[11px] text-right">得分</span>
         </div>
 
         <ol className="divide-y divide-border border-y border-border">
@@ -195,12 +195,12 @@ export default function LeaderboardPage() {
                   <div className="flex items-center gap-2">
                     <span className="truncate text-[13.5px] leading-5">{displayName(entry)}</span>
                     {isTop ? (
-                      <span className="text-[8px] leading-none text-accent" aria-hidden>
+                      <span className="text-[10px] leading-none text-accent" aria-hidden>
                         ●
                       </span>
                     ) : null}
                   </div>
-                  <div className="mono-num mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground md:hidden">
+                  <div className="mono-num mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[12px] text-muted-foreground md:hidden">
                     <span>轮 {entry.roundNum}</span>
                     <span>准 {formatNum(entry.avgAccuracy)}%</span>
                     <span>速 {formatNum(entry.avgSpeed, 0)}</span>
@@ -277,7 +277,7 @@ export default function LeaderboardPage() {
 
             {user ? (
               <dl className="flex items-baseline gap-3 pb-2">
-                <dt className="label-mono text-[9px]">我的排名 · MY RANK</dt>
+                <dt className="label-mono text-[11px]">我的排名 · MY RANK</dt>
                 <dd className="mono-num text-[13px]">
                   {myRank ? `第 ${myRank} 名` : '未进入当前榜'}
                 </dd>
@@ -289,9 +289,9 @@ export default function LeaderboardPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="font-serif text-xl leading-none">榜单</h2>
-                <span className="label-mono text-[9px]">TOP 50</span>
+                <span className="label-mono text-[11px]">TOP 50</span>
               </div>
-              <span className="label-mono text-[9px]">
+              <span className="label-mono text-[11px]">
                 {MODE_META[activeTab].label} · {MODE_META[activeTab].en}
               </span>
             </div>

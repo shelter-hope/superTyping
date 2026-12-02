@@ -79,7 +79,7 @@ export default function LabHistoryPage() {
         title="实验历史"
         description="客户端快照入库：参数、种子与指标曲线。可再用同一组参数开跑，或派生预设。"
       >
-        <Link to="/apps/lab" className="label-mono text-[10px] text-muted-foreground hover:text-accent">
+        <Link to="/apps/lab" className="label-mono text-[12px] text-muted-foreground hover:text-accent">
           返回实验台
         </Link>
       </PageHeader>
@@ -105,13 +105,13 @@ export default function LabHistoryPage() {
               >
                 <div className="min-w-0">
                   <p className="truncate font-serif text-[15px]">{run.title || `#${run.id}`}</p>
-                  <p className="mono-num mt-1 text-[10px] text-muted-foreground">
+                  <p className="mono-num mt-1 text-[12px] text-muted-foreground">
                     {run.algorithmId} · seed {run.seed}
                     {run.schemaStale ? ' · schema stale' : ''}
                     {run.createdAt ? ` · ${run.createdAt.replace('T', ' ')}` : ''}
                   </p>
                 </div>
-                <span className="label-mono shrink-0 text-[9px]">{run.status}</span>
+                <span className="label-mono shrink-0 text-[11px]">{run.status}</span>
               </button>
             ))}
           </section>
@@ -123,20 +123,20 @@ export default function LabHistoryPage() {
               <div className="space-y-4">
                 <div>
                   <h2 className="font-serif text-[17px]">{selected.title || `实验 #${selected.id}`}</h2>
-                  <p className="mono-num mt-1 text-[10px] text-muted-foreground">
+                  <p className="mono-num mt-1 text-[12px] text-muted-foreground">
                     {selected.algorithmId} · seed {selected.seed} · {selected.durationMs ?? 0} ms
                   </p>
                 </div>
                 <div>
-                  <p className="label-mono text-[9px]">summary</p>
-                  <pre className="mt-2 overflow-auto bg-muted/40 p-2 text-[11px] leading-5">
+                  <p className="label-mono text-[11px]">summary</p>
+                  <pre className="mt-2 overflow-auto bg-muted/40 p-2 text-[12px] leading-5">
                     {JSON.stringify(selected.summary || {}, null, 2)}
                   </pre>
                 </div>
                 {selected.metrics && (
                   <div>
-                    <p className="label-mono text-[9px]">metrics series keys</p>
-                    <p className="mono-num mt-2 text-[11px] text-muted-foreground">
+                    <p className="label-mono text-[11px]">metrics series keys</p>
+                    <p className="mono-num mt-2 text-[12px] text-muted-foreground">
                       {Object.keys((selected.metrics.series as Record<string, unknown>) || {}).join(' · ') || '—'}
                     </p>
                     <MetricSpark metrics={selected.metrics} />

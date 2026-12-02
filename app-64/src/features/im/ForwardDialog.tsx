@@ -80,13 +80,13 @@ export function ForwardDialog({
                 value="friends"
                 className="h-auto rounded-none border-0 border-b-2 border-transparent px-0 pb-2 shadow-none data-[state=active]:border-foreground data-[state=active]:shadow-none"
               >
-                好友 {friends.length > 0 && <span className="mono-num ml-1 text-[11px]">{friends.length}</span>}
+                好友 {friends.length > 0 && <span className="mono-num ml-1 text-[12px]">{friends.length}</span>}
               </TabsTrigger>
               <TabsTrigger
                 value="groups"
                 className="h-auto rounded-none border-0 border-b-2 border-transparent px-0 pb-2 shadow-none data-[state=active]:border-foreground data-[state=active]:shadow-none"
               >
-                群聊 {groups.length > 0 && <span className="mono-num ml-1 text-[11px]">{groups.length}</span>}
+                群聊 {groups.length > 0 && <span className="mono-num ml-1 text-[12px]">{groups.length}</span>}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="friends" className="mt-0">
@@ -142,7 +142,7 @@ function TargetList({
             className="flex w-full items-center justify-between rounded-none px-1 py-2.5 text-left text-[13px] font-normal hover:bg-muted/40"
           >
             <span className="truncate">{item.title}</span>
-            <span className="label-mono shrink-0 text-[9px] text-muted-foreground">转发</span>
+            <span className="label-mono shrink-0 text-[11px] text-muted-foreground">转发</span>
           </Button>
         </li>
       ))}

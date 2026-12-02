@@ -103,7 +103,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     <span className="truncate text-[13px]">
                       {m.groupId ? (m.groupName ?? '群聊') : (m.senderId === user?.userId ? (m.receiverName ?? '对方') : (m.senderName ?? '对方'))}
                     </span>
-                    <span className="label-mono shrink-0 text-[9px] text-muted-foreground">{formatTime(m.sendTime)}</span>
+                    <span className="label-mono shrink-0 text-[11px] text-muted-foreground">{formatTime(m.sendTime)}</span>
                   </span>
                   <span className="line-clamp-2 text-[12.5px] text-muted-foreground">{previewText(m)}</span>
                 </Button>

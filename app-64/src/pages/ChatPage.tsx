@@ -172,7 +172,7 @@ export default function ChatPage() {
         />
         <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="label-mono text-[10px]">载入中 · LOADING</span>
+          <span className="label-mono text-[12px]">载入中 · LOADING</span>
         </div>
       </PageBody>
     );
@@ -239,13 +239,13 @@ export default function ChatPage() {
                 imStatus === 'open' ? 'bg-accent' : 'bg-muted-foreground/40'
               }`}
             />
-            <span className="label-mono text-[10px]">对话记录 · TRANSCRIPT</span>
+            <span className="label-mono text-[12px]">对话记录 · TRANSCRIPT</span>
           </div>
           <div className="flex items-center gap-4">
             {friendTyping && (
-              <span className="label-mono text-[9px] text-accent">正在输入…</span>
+              <span className="label-mono text-[11px] text-accent">正在输入…</span>
             )}
-            <span className="mono-num text-[10px] text-muted-foreground">
+            <span className="mono-num text-[12px] text-muted-foreground">
               共 {messages.length} 条
             </span>
           </div>
@@ -256,7 +256,7 @@ export default function ChatPage() {
           <div className="mx-auto w-full max-w-3xl px-5 py-6">
             {messages.length === 0 ? (
               <div className="border-y border-border py-10 text-center">
-                <p className="label-mono text-[10px]">还没有消息 · NO MESSAGE</p>
+                <p className="label-mono text-[12px]">还没有消息 · NO MESSAGE</p>
                 <p className="mt-2 text-[13px] text-muted-foreground">
                   发送第一条消息开始聊天吧。
                 </p>
@@ -284,7 +284,7 @@ export default function ChatPage() {
                       <Avatar className="h-8 w-8 shrink-0">
                         <AvatarFallback
                           className={
-                            isMe ? 'bg-foreground text-[11px] text-background' : 'bg-muted text-[11px]'
+                            isMe ? 'bg-foreground text-[12px] text-background' : 'bg-muted text-[12px]'
                           }
                         >
                           {senderName[0]?.toUpperCase() || '?'}
@@ -296,7 +296,7 @@ export default function ChatPage() {
                         }`}
                       >
                         {isGroup && !isMe && (
-                          <span className="label-mono text-[9px] text-muted-foreground">
+                          <span className="label-mono text-[11px] text-muted-foreground">
                             {senderName}
                           </span>
                         )}
@@ -350,7 +350,7 @@ export default function ChatPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="label-mono text-[9px]">
+                          <span className="label-mono text-[11px]">
                             {new Date(message.sendTime).toLocaleTimeString('zh-CN', {
                               hour: '2-digit',
                               minute: '2-digit',
@@ -358,7 +358,7 @@ export default function ChatPage() {
                           </span>
                           {isMe && !message.recalled && (
                             <span
-                              className={`label-mono text-[9px] ${
+                              className={`label-mono text-[11px] ${
                                 message.isRead ? 'text-muted-foreground' : 'text-accent'
                               }`}
                             >
@@ -369,7 +369,7 @@ export default function ChatPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-6 px-1.5 text-[10px] text-muted-foreground"
+                              className="h-6 px-1.5 text-[12px] text-muted-foreground"
                               onClick={() => handleRecall(message)}
                             >
                               <Undo2 className="mr-0.5 h-3 w-3" />
@@ -381,7 +381,7 @@ export default function ChatPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 text-[10px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
                                 onClick={() => setQuoteTarget(message)}
                               >
                                 <Reply className="mr-0.5 h-3 w-3" />
@@ -390,7 +390,7 @@ export default function ChatPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 text-[10px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
                                 onClick={() => setForwardTarget(message)}
                               >
                                 <Forward className="mr-0.5 h-3 w-3" />
@@ -411,7 +411,7 @@ export default function ChatPage() {
         {/* 写信栏 */}
         <div className="relative border-t border-border bg-card p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <span className="label-mono text-[10px]">输入 · MESSAGE</span>
+            <span className="label-mono text-[12px]">输入 · MESSAGE</span>
             <div className="flex items-center gap-1">
               <Button
                 type="button"
@@ -480,14 +480,14 @@ export default function ChatPage() {
               <span className="flex items-center gap-2 text-[13px]">
                 <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-destructive" />
                 录音中 · <span className="mono-num">{recorder.seconds}s</span>
-                <span className="text-[11px] text-muted-foreground">最长 60 秒</span>
+                <span className="text-[12px] text-muted-foreground">最长 60 秒</span>
               </span>
               <span className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 rounded-none px-2 text-[11px]"
+                  className="h-7 rounded-none px-2 text-[12px]"
                   onClick={recorder.cancel}
                 >
                   <X className="mr-1 h-3 w-3" />
@@ -496,7 +496,7 @@ export default function ChatPage() {
                 <Button
                   type="button"
                   size="sm"
-                  className="h-7 rounded-none px-3 text-[11px]"
+                  className="h-7 rounded-none px-3 text-[12px]"
                   onClick={recorder.stop}
                 >
                   <Square className="mr-1 h-3 w-3" />
@@ -521,7 +521,7 @@ export default function ChatPage() {
                     >
                       <span className="truncate">{m.nickname || m.username}</span>
                       {m.muted && (
-                        <span className="text-[9px] text-muted-foreground">已禁言</span>
+                        <span className="text-[11px] text-muted-foreground">已禁言</span>
                       )}
                     </button>
                   </li>
@@ -533,7 +533,7 @@ export default function ChatPage() {
                     onClick={() => pickMention(ALL_LABEL)}
                   >
                     <span className="truncate font-medium">{ALL_LABEL}</span>
-                    <span className="text-[9px] text-muted-foreground">通知所有人</span>
+                    <span className="text-[11px] text-muted-foreground">通知所有人</span>
                   </button>
                 </li>
               </ul>
@@ -543,7 +543,7 @@ export default function ChatPage() {
           {quoteTarget && (
             <div className="mb-2 flex items-center justify-between gap-2 border-l-2 border-foreground bg-muted/40 px-3 py-2">
               <div className="min-w-0">
-                <p className="label-mono text-[9px] text-muted-foreground">引用回复</p>
+                <p className="label-mono text-[11px] text-muted-foreground">引用回复</p>
                 <p className="truncate text-[12.5px]">
                   {quoteTarget.senderName || '消息'}：{previewText(quoteTarget)}
                 </p>
@@ -589,7 +589,7 @@ export default function ChatPage() {
               )}
             </Button>
           </div>
-          <p className="label-mono mt-2 text-[9px]">ENTER 发送 · SHIFT+ENTER 换行</p>
+          <p className="label-mono mt-2 text-[11px]">ENTER 发送 · SHIFT+ENTER 换行</p>
         </div>
       </div>
 

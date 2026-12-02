@@ -66,7 +66,7 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
               className="h-8 w-40 border border-border bg-background pl-7 pr-2 text-[12.5px] outline-none placeholder:text-muted-foreground focus:border-accent"
             />
           </label>
-          <span className="label-mono text-[9px]">{apps.length} apps</span>
+          <span className="label-mono text-[11px]">{apps.length} apps</span>
         </div>
       </div>
 
@@ -80,7 +80,7 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
             <div className="flex items-baseline gap-3">
               <h3 className="section-eyebrow">{group.label}</h3>
               <span className="rule h-px flex-1" aria-hidden />
-              <span className="label-mono text-[9px] text-muted-foreground">{group.apps.length}</span>
+              <span className="label-mono text-[11px] text-muted-foreground">{group.apps.length}</span>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.apps.map((app) => (
@@ -91,7 +91,7 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="font-serif text-[17px] leading-none group-hover:text-accent">{app.title}</h4>
-                    <span className="label-mono text-[9px] text-muted-foreground">{app.id}</span>
+                    <span className="label-mono text-[11px] text-muted-foreground">{app.id}</span>
                   </div>
                   <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">{app.blurb}</p>
                 </Link>

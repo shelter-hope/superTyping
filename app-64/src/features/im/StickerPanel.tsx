@@ -104,20 +104,20 @@ export function StickerPanel({
         <div className="flex gap-4">
           <button
             type="button"
-            className={`label-mono text-[10px] ${tab === 'built-in' ? 'text-foreground' : 'text-muted-foreground'}`}
+            className={`label-mono text-[12px] ${tab === 'built-in' ? 'text-foreground' : 'text-muted-foreground'}`}
             onClick={() => setTab('built-in')}
           >
             内置
           </button>
           <button
             type="button"
-            className={`label-mono text-[10px] ${tab === 'mine' ? 'text-foreground' : 'text-muted-foreground'}`}
+            className={`label-mono text-[12px] ${tab === 'mine' ? 'text-foreground' : 'text-muted-foreground'}`}
             onClick={() => setTab('mine')}
           >
             我的表情包
           </button>
         </div>
-        <button type="button" className="label-mono text-[10px] text-muted-foreground hover:text-foreground" onClick={onClose}>
+        <button type="button" className="label-mono text-[12px] text-muted-foreground hover:text-foreground" onClick={onClose}>
           关闭
         </button>
       </div>
@@ -141,11 +141,11 @@ export function StickerPanel({
       ) : (
         <div className="pt-2">
           <div className="flex items-center justify-between gap-2 pb-2">
-            <span className="text-[11px] text-muted-foreground">{FILE_HINT}</span>
+            <span className="text-[12px] text-muted-foreground">{FILE_HINT}</span>
             <Button
               variant="outline"
               size="sm"
-              className="h-7 rounded-none px-2 text-[11px]"
+              className="h-7 rounded-none px-2 text-[12px]"
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
             >

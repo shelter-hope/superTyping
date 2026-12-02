@@ -269,7 +269,7 @@ export default function FriendsPage() {
         />
         <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="label-mono text-[10px]">载入中 · LOADING</span>
+          <span className="label-mono text-[12px]">载入中 · LOADING</span>
         </div>
       </PageBody>
     );
@@ -315,7 +315,7 @@ export default function FriendsPage() {
                 </div>
 
                 <div>
-                  <p className="label-mono text-[10px]">结果 · RESULTS</p>
+                  <p className="label-mono text-[12px]">结果 · RESULTS</p>
                   {searchResults.length === 0 ? (
                     <p className="mt-2 border-y border-border py-8 text-[13px] text-muted-foreground">
                       {searchQuery ? '没有找到匹配的用户。' : '输入关键词后回车搜索。'}
@@ -331,7 +331,7 @@ export default function FriendsPage() {
                             <SquareAvatar name={result.username} size="sm" />
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-serif text-[14px]">{result.username}</p>
-                              <p className="mono-num mt-0.5 text-[10px] text-muted-foreground">
+                              <p className="mono-num mt-0.5 text-[12px] text-muted-foreground">
                                 UID {result.userId ?? result.id}
                               </p>
                             </div>
@@ -352,7 +352,7 @@ export default function FriendsPage() {
                 <div>
                   <label
                     htmlFor="friend-request-message"
-                    className="label-mono mb-2 block text-[10px]"
+                    className="label-mono mb-2 block text-[12px]"
                   >
                     附加消息 · OPTIONAL
                   </label>
@@ -365,7 +365,7 @@ export default function FriendsPage() {
                     onChange={(e) => setRequestMessage(e.target.value)}
                     rows={3}
                   />
-                  <p className="mono-num mt-1 text-right text-[10px] text-muted-foreground">
+                  <p className="mono-num mt-1 text-right text-[12px] text-muted-foreground">
                     {requestMessage.length} / 200
                   </p>
                 </div>
@@ -380,10 +380,10 @@ export default function FriendsPage() {
         <section className="lg:col-span-8 lg:pr-10">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-4">
             <div>
-              <p className="label-mono text-[10px]">名单 · ROSTER</p>
+              <p className="label-mono text-[12px]">名单 · ROSTER</p>
               <h2 className="mt-1 font-serif text-[17px] leading-none">全部好友</h2>
             </div>
-            <span className="mono-num text-[11px] text-muted-foreground">
+            <span className="mono-num text-[12px] text-muted-foreground">
               {friends.length} 位
             </span>
           </div>
@@ -401,7 +401,7 @@ export default function FriendsPage() {
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-serif text-[15px] leading-none">
                       <span className="truncate">{friend.username}</span>
                       <span
-                        className={`label-mono text-[9px] ${
+                        className={`label-mono text-[11px] ${
                           friend.isOnline ? 'text-success' : 'text-muted-foreground/70'
                         }`}
                       >
@@ -453,10 +453,10 @@ export default function FriendsPage() {
           <section>
             <div className="flex items-baseline justify-between gap-2 border-t border-border pt-4">
               <div>
-                <p className="label-mono text-[10px]">请求 · REQUESTS</p>
+                <p className="label-mono text-[12px]">请求 · REQUESTS</p>
                 <h2 className="mt-1 font-serif text-[17px] leading-none">好友请求</h2>
               </div>
-              <span className="mono-num text-[11px] text-muted-foreground">
+              <span className="mono-num text-[12px] text-muted-foreground">
                 {requests.length} 条
               </span>
             </div>
@@ -478,7 +478,7 @@ export default function FriendsPage() {
                         <p className="mt-1.5 truncate text-[12px] text-muted-foreground">
                           {request.applyMessage || '请求添加你为好友'}
                         </p>
-                        <p className="label-mono mt-1.5 text-[9px]">
+                        <p className="label-mono mt-1.5 text-[11px]">
                           {formatMoment(request.sendTime)}
                         </p>
                       </div>
@@ -505,10 +505,10 @@ export default function FriendsPage() {
             <section className="mt-8">
               <div className="flex items-baseline justify-between gap-2 border-t border-border pt-4">
                 <div>
-                  <p className="label-mono text-[10px]">黑名单 · BLOCKED</p>
+                  <p className="label-mono text-[12px]">黑名单 · BLOCKED</p>
                   <h2 className="mt-1 font-serif text-[17px] leading-none">已拉黑</h2>
                 </div>
-                <span className="mono-num text-[11px] text-muted-foreground">
+                <span className="mono-num text-[12px] text-muted-foreground">
                   {blocked.length} 位
                 </span>
               </div>

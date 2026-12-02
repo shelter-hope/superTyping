@@ -78,7 +78,7 @@ export default function GameTutorial() {
                 <div key={m.name} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
                   <span className="font-serif text-base">{m.name}</span>
                   <span className="flex-1 text-[13px] text-muted-foreground">{m.desc}</span>
-                  <span className={`mono-num text-[11px] ${m.tint}`}>{m.score}</span>
+                  <span className={`mono-num text-[12px] ${m.tint}`}>{m.score}</span>
                 </div>
               ))}
             </div>
@@ -94,7 +94,7 @@ export default function GameTutorial() {
               <span className="mono-num text-foreground">0.05</span>，永远待在{' '}
               <span className="mono-num text-foreground">[0.15, 0.95]</span> 之间——不会突然把你甩下车，也不会让你停在舒适区。
             </p>
-            <p className="mt-2 mono-num text-[11px] text-muted-foreground">
+            <p className="mt-2 mono-num text-[12px] text-muted-foreground">
               D_t = clip(D_(t-1) + k·(A − A*)，±δ)
             </p>
           </section>

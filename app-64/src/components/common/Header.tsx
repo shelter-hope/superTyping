@@ -51,13 +51,13 @@ export default function Header() {
           <Link to="/" className="group flex items-baseline gap-2">
             <span className="mb-[3px] h-[6px] w-[6px] shrink-0 rounded-full bg-accent" aria-hidden />
             <span className="display-serif whitespace-nowrap text-[17px] tracking-[0.02em]">实验台</span>
-            <span className="label-mono hidden text-[10px] text-muted-foreground/70 lg:inline">
+            <span className="label-mono hidden text-[12px] text-muted-foreground/70 lg:inline">
               workbench
             </span>
           </Link>
 
           <details className="relative md:hidden">
-            <summary className="label-mono cursor-pointer list-none border border-border px-2 py-1 text-[10px] text-foreground">
+            <summary className="label-mono cursor-pointer list-none border border-border px-2 py-1 text-[12px] text-foreground">
               应用
             </summary>
             <div className="absolute left-0 z-50 mt-2 flex w-52 flex-col border border-border bg-popover p-1 shadow-sm">
@@ -84,7 +84,7 @@ export default function Header() {
             className="flex h-9 items-center gap-2 border border-border px-2 text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
           >
             <Search className="size-4" />
-            <span className="label-mono hidden text-[9px] lg:inline">Ctrl+K</span>
+            <span className="label-mono hidden text-[11px] lg:inline">Ctrl+K</span>
           </button>
           {user ? <NotificationBell /> : null}
           {user ? (

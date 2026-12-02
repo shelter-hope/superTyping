@@ -16,7 +16,7 @@ function GroupHeading({ title, note, first = false }: { title: string; note: str
   return (
     <div className={`${first ? '' : 'border-t border-border pt-5'} flex items-baseline justify-between gap-4`}>
       <h2 className="font-serif text-[17px] leading-none">{title}</h2>
-      <span className="label-mono text-[9px]">{note}</span>
+      <span className="label-mono text-[11px]">{note}</span>
     </div>
   );
 }
@@ -227,14 +227,14 @@ export default function SettingsPage() {
 
             {helpGroups.map((group) => (
               <div key={group.title} className="mt-5">
-                <h3 className="label-mono text-[9px]">{group.title}</h3>
+                <h3 className="label-mono text-[11px]">{group.title}</h3>
                 <ul className="mt-2 divide-y divide-border border-y border-border">
                   {group.items.map((item, index) => (
                     <li
                       key={`${group.title}-${index}`}
                       className="flex gap-4 py-2.5 text-[13px] leading-[1.85] text-muted-foreground"
                     >
-                      <span className="label-mono shrink-0 pt-1 text-[9px] opacity-60">
+                      <span className="label-mono shrink-0 pt-1 text-[11px] opacity-60">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="min-w-0">{item}</span>

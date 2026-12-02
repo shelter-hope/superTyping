@@ -126,7 +126,7 @@ export default function AdminPage() {
                     <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
                     {tab.name}
                   </span>
-                  {active ? <span className="text-[9px] text-accent">●</span> : null}
+                  {active ? <span className="text-[11px] text-accent">●</span> : null}
                 </button>
               );
             })}
@@ -165,7 +165,7 @@ function StatCell({ title, value, sub }: { title: string; value: number | undefi
     <div className="border-b border-r border-border px-5 py-5">
       <div className="label-mono text-muted-foreground">{title}</div>
       <div className="mono-num mt-3 text-[32px] leading-none">{value ?? '—'}</div>
-      {sub ? <p className="mono-num mt-2 text-[11px] text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="mono-num mt-2 text-[12px] text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }

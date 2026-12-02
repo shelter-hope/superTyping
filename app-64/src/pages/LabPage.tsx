@@ -285,7 +285,7 @@ export default function LabPage() {
         description="在浏览器里观察鸟群、粒子群、蚁群与遗传算法的演化。拖动参数、保存预设与实验快照。"
       >
         <nav aria-label="实验切换" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="label-mono mr-1 text-[9px]">实验 · experiments</span>
+          <span className="label-mono mr-1 text-[11px]">实验 · experiments</span>
           {visiblePlugins.map((item, index) => {
             const active = item.id === algorithm.id;
             return (
@@ -299,12 +299,12 @@ export default function LabPage() {
                     : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
                 }`}
               >
-                <span className="mono-num text-[9px] text-accent">{String(index + 1).padStart(2, '0')}</span>
+                <span className="mono-num text-[11px] text-accent">{String(index + 1).padStart(2, '0')}</span>
                 {item.name}
               </Link>
             );
           })}
-          <Link to="/apps/lab/history" className="label-mono text-[10px] text-muted-foreground hover:text-accent">
+          <Link to="/apps/lab/history" className="label-mono text-[12px] text-muted-foreground hover:text-accent">
             实验历史
           </Link>
         </nav>
@@ -320,7 +320,7 @@ export default function LabPage() {
               </div>
               <p className="mt-2 max-w-xl text-[11.5px] leading-5 text-muted-foreground">{algorithm.description}</p>
             </div>
-            <span className="label-mono text-[9px]">实验台 · stage</span>
+            <span className="label-mono text-[11px]">实验台 · stage</span>
           </div>
 
           <canvas
@@ -353,8 +353,8 @@ export default function LabPage() {
 
           <div className="px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="label-mono text-[9px]">实时指标 · metrics</span>
-              <span className="mono-num text-[9px] text-muted-foreground">live · {WIDTH}×{HEIGHT}</span>
+              <span className="label-mono text-[11px]">实时指标 · metrics</span>
+              <span className="mono-num text-[11px] text-muted-foreground">live · {WIDTH}×{HEIGHT}</span>
             </div>
             <p ref={metricsNode} className="mono-num mt-2 text-[12px] leading-6">
               {formatMetrics(algorithm as LabPlugin<Record<string, number>, unknown>, seed, {})}
@@ -368,13 +368,13 @@ export default function LabPage() {
         <aside className="border border-border bg-card">
           <div className="flex items-baseline justify-between border-b border-border px-4 py-3">
             <h2 className="font-serif text-[15px] leading-none">参数</h2>
-            <span className="label-mono text-[9px]">{algorithm.fields.length} params</span>
+            <span className="label-mono text-[11px]">{algorithm.fields.length} params</span>
           </div>
           <div className="divide-y divide-border">
             {algorithm.fields.map((field) => (
               <label key={field.key} className="block px-4 py-3">
                 <span className="flex items-baseline justify-between gap-3">
-                  <span className="label-mono text-[9px]">{field.label}</span>
+                  <span className="label-mono text-[11px]">{field.label}</span>
                   <span className="mono-num text-[12px] text-foreground">{params[field.key] ?? field.min}</span>
                 </span>
                 <input
@@ -390,8 +390,8 @@ export default function LabPage() {
                   }}
                 />
                 <span className="mt-1 flex items-baseline justify-between">
-                  <span className="mono-num text-[9px] text-muted-foreground">{field.min}</span>
-                  <span className="mono-num text-[9px] text-muted-foreground">{field.max}</span>
+                  <span className="mono-num text-[11px] text-muted-foreground">{field.min}</span>
+                  <span className="mono-num text-[11px] text-muted-foreground">{field.max}</span>
                 </span>
               </label>
             ))}
@@ -399,8 +399,8 @@ export default function LabPage() {
 
           <div className="border-t border-border px-4 py-4">
             <div className="flex items-baseline justify-between">
-              <span className="label-mono text-[9px]">预设 · presets</span>
-              <span className="mono-num text-[10px] text-muted-foreground">{presets.length}</span>
+              <span className="label-mono text-[11px]">预设 · presets</span>
+              <span className="mono-num text-[12px] text-muted-foreground">{presets.length}</span>
             </div>
             <Input value={presetName} onChange={(event) => setPresetName(event.target.value)} placeholder="预设名称" className="mt-3 h-9" />
             <label className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
@@ -414,7 +414,7 @@ export default function LabPage() {
             </label>
             <Button size="sm" className="mt-3 w-full" onClick={() => void savePreset()}>保存预设</Button>
             <div className="mt-6 border-t border-border pt-4">
-              <span className="label-mono text-[9px]">实验快照 · run</span>
+              <span className="label-mono text-[11px]">实验快照 · run</span>
               <Input
                 value={runTitle}
                 onChange={(event) => setRunTitle(event.target.value)}
@@ -424,7 +424,7 @@ export default function LabPage() {
               <Button size="sm" className="mt-3 w-full" disabled={savingRun} onClick={() => void saveRun()}>
                 {savingRun ? '保存中…' : '保存本次实验'}
               </Button>
-              <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
                 写入参数、种子与降采样指标曲线；服务端只存不重跑。
               </p>
             </div>
@@ -443,7 +443,7 @@ export default function LabPage() {
                       }}
                     >
                       <span className="block truncate font-serif text-[13px] leading-5">{preset.name}</span>
-                      <span className="mono-num mt-0.5 block text-[9px] text-muted-foreground">
+                      <span className="mono-num mt-0.5 block text-[11px] text-muted-foreground">
                         {preset.isPublic ? '公开' : '私有'}
                         {preset.system ? ' · 系统' : ' · 自建'}
                       </span>
@@ -460,12 +460,12 @@ export default function LabPage() {
       <section className="mt-12 border-t border-border pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-serif text-xl leading-none">它怎么工作</h2>
-          <span className="label-mono text-[9px]">{algorithm.name} · mechanism</span>
+          <span className="label-mono text-[11px]">{algorithm.name} · mechanism</span>
         </div>
         <ol className="mt-6 divide-y divide-border border-t border-border">
           {algorithm.explain.map((line, index) => (
             <li key={line} className="flex items-baseline gap-5 py-3">
-              <span className="mono-num w-6 shrink-0 text-[10px] text-accent">{String(index + 1).padStart(2, '0')}</span>
+              <span className="mono-num w-6 shrink-0 text-[12px] text-accent">{String(index + 1).padStart(2, '0')}</span>
               <span className="text-[13px] leading-6 text-muted-foreground">{line}</span>
             </li>
           ))}

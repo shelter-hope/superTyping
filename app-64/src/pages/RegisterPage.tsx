@@ -103,7 +103,7 @@ export default function RegisterPage() {
         <dl className="mt-10 max-w-md divide-y divide-border border-t border-border">
           {RULES.map(([k, v]) => (
             <div key={k} className="flex items-baseline gap-6 py-3">
-              <dt className="label-mono w-16 shrink-0 text-[10px]">{k}</dt>
+              <dt className="label-mono w-16 shrink-0 text-[12px]">{k}</dt>
               <dd className="text-[12.5px] text-muted-foreground">{v}</dd>
             </div>
           ))}
@@ -118,12 +118,12 @@ export default function RegisterPage() {
         >
           <div className="flex items-baseline justify-between border-b border-border pb-4">
             <p className="display-serif text-[15px]">注册</p>
-            <span className="label-mono text-[9px]">new profile</span>
+            <span className="label-mono text-[11px]">new profile</span>
           </div>
 
           <div className="mt-7 space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="username" className="label-mono text-[10px]">
+              <Label htmlFor="username" className="label-mono text-[12px]">
                 用户名
               </Label>
               <Input
@@ -137,7 +137,7 @@ export default function RegisterPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="label-mono text-[10px]">
+              <Label htmlFor="password" className="label-mono text-[12px]">
                 密码
               </Label>
               <Input
@@ -151,7 +151,7 @@ export default function RegisterPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="label-mono text-[10px]">
+              <Label htmlFor="confirmPassword" className="label-mono text-[12px]">
                 确认密码
               </Label>
               <Input

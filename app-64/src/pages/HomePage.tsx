@@ -110,8 +110,8 @@ export default function HomePage() {
               ['N', '4 类字符怪物'],
             ].map(([sym, text]) => (
               <div key={sym} className="flex items-baseline gap-2">
-                <dt className="label-mono text-[10px] text-accent">{sym}</dt>
-                <dd className="mono-num text-[11px] text-muted-foreground">{text}</dd>
+                <dt className="label-mono text-[12px] text-accent">{sym}</dt>
+                <dd className="mono-num text-[12px] text-muted-foreground">{text}</dd>
               </div>
             ))}
           </dl>
@@ -121,36 +121,36 @@ export default function HomePage() {
         <div className="lg:col-span-5 lg:pt-6">
           <div className="relative border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
-              <span className="label-mono flex items-center gap-2 text-[10px] text-foreground">
+              <span className="label-mono flex items-center gap-2 text-[12px] text-foreground">
                 <span className="h-[5px] w-[5px] rounded-full bg-accent" aria-hidden />
                 字帖 · 样例
               </span>
-              <span className="label-mono text-[10px]">平均 0.425s / 字</span>
+              <span className="label-mono text-[12px]">平均 0.425s / 字</span>
             </div>
             <div className="divide-y divide-border">
               <div className="flex items-center justify-between px-6 py-5">
                 <div className="flex items-baseline gap-4">
-                  <span className="label-mono text-[10px]">01</span>
+                  <span className="label-mono text-[12px]">01</span>
                   <span className="font-mono text-[19px] tracking-[0.02em]">rhythm</span>
                 </div>
-                <span className="mono-num text-[11px] text-success">✓ 0.425</span>
+                <span className="mono-num text-[12px] text-success">✓ 0.425</span>
               </div>
               <div className="flex items-center justify-between px-6 py-5">
                 <div className="flex items-baseline gap-4">
-                  <span className="label-mono text-[10px]">02</span>
+                  <span className="label-mono text-[12px]">02</span>
                   <span className="font-mono text-[19px] tracking-[0.02em]">
                     wa<span className="border-b-2 border-accent text-accent">i</span>†scoat
                     <span className="ml-1 inline-block h-[17px] w-[1px] translate-y-[3px] animate-caret bg-accent align-middle" />
                   </span>
                 </div>
-                <span className="mono-num text-[11px] text-accent">错 i→t</span>
+                <span className="mono-num text-[12px] text-accent">错 i→t</span>
               </div>
               <div className="flex items-center justify-between px-6 py-5">
                 <div className="flex items-baseline gap-4">
-                  <span className="label-mono text-[10px]">03</span>
+                  <span className="label-mono text-[12px]">03</span>
                   <span className="font-mono text-[19px] tracking-[0.02em]">throughput</span>
                 </div>
-                <span className="mono-num text-[11px] text-success">✓ 0.38</span>
+                <span className="mono-num text-[12px] text-success">✓ 0.38</span>
               </div>
             </div>
             <div className="border-t border-border px-6 py-5">
@@ -178,7 +178,7 @@ export default function HomePage() {
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-[12px] tracking-[0.04em]">{cn}</span>
-                <span className="label-mono text-[9px] opacity-60">{en}</span>
+                <span className="label-mono text-[11px] opacity-60">{en}</span>
               </div>
             </div>
           ))}
@@ -190,11 +190,11 @@ export default function HomePage() {
         <div className="dark bg-background text-foreground">
           <div className="container py-12 lg:py-16">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <span className="label-mono flex items-center gap-2 text-[10px]">
+              <span className="label-mono flex items-center gap-2 text-[12px]">
                 <span className="h-[5px] w-[5px] rounded-full bg-accent" aria-hidden />
                 live · 对局界面示意
               </span>
-              <span className="mono-num text-[11px] text-muted-foreground">
+              <span className="mono-num text-[12px] text-muted-foreground">
                 第 7 轮 · 00:42 · 锁定后直接输入
               </span>
             </div>
@@ -221,7 +221,7 @@ export default function HomePage() {
                   className={`pointer-events-none absolute z-10 h-2.5 w-2.5 border-foreground/40 ${c}`}
                 />
               ))}
-              <span className="label-mono absolute top-3 left-3 z-10 text-[9px] text-muted-foreground/70">
+              <span className="label-mono absolute top-3 left-3 z-10 text-[11px] text-muted-foreground/70">
                 wave 07
               </span>
 
@@ -254,7 +254,7 @@ export default function HomePage() {
                   <div key={k} className="min-w-[92px]">
                     <div className="mono-num text-[22px] leading-none">{v}</div>
                     <div className="mt-2 h-[1px] w-full bg-border" />
-                    <div className="label-mono mt-2 text-[9px]">{k}</div>
+                    <div className="label-mono mt-2 text-[11px]">{k}</div>
                   </div>
                 ))}
                 <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -285,14 +285,14 @@ export default function HomePage() {
       <section className="container mt-20">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="display-serif text-[clamp(1.6rem,3vw,2.1rem)] tracking-[0.01em]">它到底在做什么</h2>
-          <span className="label-mono text-[10px]">机制 · mechanics</span>
+          <span className="label-mono text-[12px]">机制 · mechanics</span>
         </div>
 
         <div className="mt-10 grid gap-x-10 gap-y-10 md:grid-cols-3">
           {MECHANICS.map(m => (
             <article key={m.index} className="border-t border-foreground/80 pt-5">
               <div className="flex items-baseline justify-between">
-                <span className="label-mono text-[10px]">{m.index}</span>
+                <span className="label-mono text-[12px]">{m.index}</span>
                 <ArrowRight className="h-3.5 w-3.5 opacity-40" aria-hidden />
               </div>
               <h3 className="mt-5 display-serif text-[19px]">{m.title}</h3>
@@ -309,21 +309,21 @@ export default function HomePage() {
       <section className="container mt-20">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="display-serif text-[clamp(1.6rem,3vw,2.1rem)] tracking-[0.01em]">两种训练方式</h2>
-          <span className="label-mono text-[10px]">模式 · modes</span>
+          <span className="label-mono text-[12px]">模式 · modes</span>
         </div>
 
         <div className="mt-8 divide-y divide-border border-y border-border">
           {MODES.map(mode => (
             <div key={mode.index} className="grid gap-6 py-8 md:grid-cols-12 md:items-baseline">
               <div className="md:col-span-5">
-                <span className="label-mono text-[10px] text-accent">{mode.index}</span>
+                <span className="label-mono text-[12px] text-accent">{mode.index}</span>
                 <h3 className="mt-3 display-serif text-[22px]">{mode.title}</h3>
                 <p className="mt-2 text-[13px] leading-[1.9] text-muted-foreground">{mode.lead}</p>
               </div>
               <ul className="md:col-span-7 md:col-start-7">
                 {mode.items.map((item, i) => (
                   <li key={item} className="flex items-baseline gap-4 border-b border-border/70 py-2.5 last:border-0">
-                    <span className="label-mono w-6 shrink-0 text-[9px]">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="label-mono w-6 shrink-0 text-[11px]">{String(i + 1).padStart(2, '0')}</span>
                     <span className="text-[13px]">{item}</span>
                   </li>
                 ))}
@@ -337,7 +337,7 @@ export default function HomePage() {
       <section className="container mt-20">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="display-serif text-[clamp(1.6rem,3vw,2.1rem)] tracking-[0.01em]">字符怪物</h2>
-          <span className="label-mono text-[10px]">图鉴 · bestiary</span>
+          <span className="label-mono text-[12px]">图鉴 · bestiary</span>
         </div>
 
         <ul className="mt-8 grid gap-x-10 gap-y-0 sm:grid-cols-2">
@@ -351,7 +351,7 @@ export default function HomePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="display-serif text-[17px]">{m.name}</p>
-                  <span className="mono-num shrink-0 text-[11px] text-muted-foreground">{m.points}</span>
+                  <span className="mono-num shrink-0 text-[12px] text-muted-foreground">{m.points}</span>
                 </div>
                 <p className="mt-1.5 text-[12.5px] leading-[1.8] text-muted-foreground">{m.note}</p>
               </div>
@@ -408,7 +408,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <p className="mono-num mt-8 text-[11px] text-muted-foreground">
+          <p className="mono-num mt-8 text-[12px] text-muted-foreground">
             50 行代码的进化，胜过 50 小时的盲打。
           </p>
         </div>

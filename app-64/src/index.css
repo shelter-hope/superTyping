@@ -36,7 +36,8 @@
     --secondary-foreground: 43 19% 12%;
 
     --muted: 42 24% 89%;
-    --muted-foreground: 40 11% 37%;
+    /* 次要文字加深一档：原 37% 在纸色底上偏淡，11-13px 字号下可读性不足 */
+    --muted-foreground: 40 12% 30%;
 
     /* 朱红：唯一强调色 */
     --accent: 6 66% 49%;
@@ -131,7 +132,8 @@
     --secondary-foreground: 40 18% 84%;
 
     --muted: 40 6% 13%;
-    --muted-foreground: 40 9% 58%;
+    /* 墨色底上次要文字提亮一档，避免小字号发灰 */
+    --muted-foreground: 40 8% 68%;
 
     --accent: 6 72% 58%;
     --accent-foreground: 40 8% 8%;
@@ -179,8 +181,10 @@
   }
 
   html {
+    /* 全站基准字号上调：rem 系字号（text-xs/sm/base）随之上浮，缓解整体偏小 */
+    font-size: 17px;
     background: hsl(var(--background));
-    -webkit-font-smoothing: antialiased;
+    /* 不再强制 antialiased：Windows 下灰度抗锯齿会让小字发虚、整体偏淡，交还系统次像素渲染 */
     text-rendering: optimizeLegibility;
   }
 
@@ -258,9 +262,9 @@
   /* 编辑式小标签：等宽、大写、宽字距 */
   .label-mono {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.2;
-    letter-spacing: 0.2em;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: hsl(var(--muted-foreground));
   }
@@ -271,8 +275,8 @@
     align-items: center;
     gap: 0.875rem;
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.2em;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: hsl(var(--muted-foreground));
   }
@@ -307,7 +311,7 @@
     border-radius: 2px;
     background: hsl(var(--card));
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     letter-spacing: 0.06em;
     color: hsl(var(--foreground));
   }

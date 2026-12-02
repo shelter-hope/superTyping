@@ -201,7 +201,7 @@ export default function DictionaryPage() {
       <dl className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-foreground/80 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {FILE_RULES.map(([label, value]) => (
           <div key={label} className="px-2 py-4 sm:px-4">
-            <dt className="label-mono text-[9px]">{label}</dt>
+            <dt className="label-mono text-[11px]">{label}</dt>
             <dd className="mt-2 text-[12.5px] leading-5 text-muted-foreground">{value}</dd>
           </div>
         ))}
@@ -210,10 +210,10 @@ export default function DictionaryPage() {
       <section className="mt-10 border-t border-border pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <p className="label-mono text-[9px]">词表 · my dictionaries</p>
+            <p className="label-mono text-[11px]">词表 · my dictionaries</p>
             <h2 className="mt-2 font-serif text-xl leading-none">我的词表</h2>
           </div>
-          <span className="mono-num text-[11px] text-muted-foreground">
+          <span className="mono-num text-[12px] text-muted-foreground">
             {loading ? '读取中' : `${dictionaries.length} 份`}
           </span>
         </div>
@@ -222,8 +222,8 @@ export default function DictionaryPage() {
           {loading ? (
             <div className="border-y border-border py-10">
               <div className="flex items-baseline justify-between">
-                <span className="label-mono text-[9px]">载入中</span>
-                <span className="label-mono text-[9px]">reading · lexicon</span>
+                <span className="label-mono text-[11px]">载入中</span>
+                <span className="label-mono text-[11px]">reading · lexicon</span>
               </div>
               <span className="mt-4 block h-px w-full overflow-hidden bg-border">
                 <span className="block h-full w-1/3 animate-loading-sweep bg-foreground" />
@@ -243,10 +243,10 @@ export default function DictionaryPage() {
           ) : (
             <>
               <div className="hidden items-baseline justify-between border-t border-border py-2 sm:flex">
-                <span className="label-mono text-[9px]">词表 / 来源</span>
+                <span className="label-mono text-[11px]">词表 / 来源</span>
                 <div className="flex items-baseline gap-8">
-                  <span className="label-mono w-10 text-right text-[9px]">条目</span>
-                  <span className="label-mono w-8 text-right text-[9px]">操作</span>
+                  <span className="label-mono w-10 text-right text-[11px]">条目</span>
+                  <span className="label-mono w-8 text-right text-[11px]">操作</span>
                 </div>
               </div>
               <ul className="divide-y divide-border border-y border-border">
@@ -257,7 +257,7 @@ export default function DictionaryPage() {
                   >
                     <div className="min-w-0">
                       <h3 className="truncate font-serif text-[17px] leading-snug">{dict.name}</h3>
-                      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+                      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] leading-5 text-muted-foreground">
                         {dict.fileName ? (
                           <span className="truncate font-serif text-[12px]">{dict.fileName}</span>
                         ) : (
@@ -271,7 +271,7 @@ export default function DictionaryPage() {
                     <div className="flex items-center justify-between gap-8 sm:justify-end">
                       <div className="text-right">
                         <p className="mono-num text-[14px] leading-none">{dict.wordCount}</p>
-                        <p className="label-mono mt-1 text-[9px] sm:hidden">条目</p>
+                        <p className="label-mono mt-1 text-[11px] sm:hidden">条目</p>
                       </div>
                       <Button
                         variant="ghost"
@@ -294,7 +294,7 @@ export default function DictionaryPage() {
       <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
         <DialogContent>
           <DialogHeader>
-            <span className="label-mono text-[9px]">词表 · import</span>
+            <span className="label-mono text-[11px]">词表 · import</span>
             <DialogTitle>上传词库</DialogTitle>
             <DialogDescription>
               选择一个 .txt 文本文件，每行一个词语或短语。
@@ -302,7 +302,7 @@ export default function DictionaryPage() {
           </DialogHeader>
           <div className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="dict-name" className="label-mono text-[10px]">
+              <Label htmlFor="dict-name" className="label-mono text-[12px]">
                 词库名称
               </Label>
               <Input
@@ -313,7 +313,7 @@ export default function DictionaryPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="dict-file" className="label-mono text-[10px]">
+              <Label htmlFor="dict-file" className="label-mono text-[12px]">
                 选择文件
               </Label>
               <input
@@ -322,7 +322,7 @@ export default function DictionaryPage() {
                 type="file"
                 accept=".txt"
                 onChange={handleFileSelect}
-                className="w-full cursor-pointer border border-border bg-transparent px-3 py-2 text-[12px] text-foreground file:mr-3 file:border-0 file:bg-foreground file:px-2.5 file:py-1 file:font-mono file:text-[11px] file:text-background"
+                className="w-full cursor-pointer border border-border bg-transparent px-3 py-2 text-[12px] text-foreground file:mr-3 file:border-0 file:bg-foreground file:px-2.5 file:py-1 file:font-mono file:text-[12px] file:text-background"
               />
               {uploadForm.file && (
                 <p className="text-[11.5px] leading-5 text-muted-foreground">

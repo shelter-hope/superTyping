@@ -104,7 +104,7 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
               className="border border-border px-3 py-2 text-left transition-colors hover:border-foreground"
             >
               <span className="block text-sm">{preset.label}</span>
-              <span className="block text-[11px] text-muted-foreground">{preset.detail}</span>
+              <span className="block text-[12px] text-muted-foreground">{preset.detail}</span>
             </button>
           ))}
         </div>
@@ -139,7 +139,7 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
             />
             <span>
               用草稿参数（不落库）
-              <span className="block text-[11px] text-muted-foreground">读取上方难度表单的当前值；校验不过会直接报错</span>
+              <span className="block text-[12px] text-muted-foreground">读取上方难度表单的当前值；校验不过会直接报错</span>
             </span>
           </label>
           <Button type="button" onClick={() => void simulate()} disabled={simulating} className="w-full">
@@ -163,7 +163,7 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
                   { label: '平均怪物数', value: String(summary.averageMonsters), hint: 'AVG · N' },
                 ].map((item) => (
                   <div key={item.label} className="bg-background px-3 py-3">
-                    <dt className="text-[11px] text-muted-foreground">{item.label}</dt>
+                    <dt className="text-[12px] text-muted-foreground">{item.label}</dt>
                     <dd className="mono-num mt-1 font-serif text-xl">{item.value}</dd>
                     <dd className="label-mono mt-1">{item.hint}</dd>
                   </div>
@@ -248,7 +248,7 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
               <div className="overflow-x-auto border border-border">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <tr className="border-b border-border text-left text-[12px] uppercase tracking-wider text-muted-foreground">
                       <th className="px-3 py-2 font-normal">轮次</th>
                       <th className="px-3 py-2 font-normal">难度 D</th>
                       <th className="px-3 py-2 font-normal">准确率</th>

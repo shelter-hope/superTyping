@@ -63,7 +63,7 @@ export default function LoginPage() {
         </p>
 
         <div className="mt-10 max-w-md border-t border-border pt-6">
-          <p className="label-mono mb-3 text-[10px]">本地演示账号</p>
+          <p className="label-mono mb-3 text-[12px]">本地演示账号</p>
           <dl className="space-y-2 text-[12.5px]">
             <div className="flex items-baseline gap-4">
               <dt className="mono-num w-16 text-muted-foreground">普通</dt>
@@ -85,12 +85,12 @@ export default function LoginPage() {
         >
           <div className="flex items-baseline justify-between border-b border-border pb-4">
             <p className="display-serif text-[15px]">登录</p>
-            <span className="label-mono text-[9px]">session</span>
+            <span className="label-mono text-[11px]">session</span>
           </div>
 
           <div className="mt-7 space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="username" className="label-mono text-[10px]">
+              <Label htmlFor="username" className="label-mono text-[12px]">
                 用户名
               </Label>
               <Input
@@ -104,7 +104,7 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="label-mono text-[10px]">
+              <Label htmlFor="password" className="label-mono text-[12px]">
                 密码
               </Label>
               <Input

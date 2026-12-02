@@ -65,10 +65,10 @@ function SectionHead({
   return (
     <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
       <div>
-        <p className="label-mono text-[10px]">{eyebrow}</p>
+        <p className="label-mono text-[12px]">{eyebrow}</p>
         <h2 className="mt-1 font-serif text-[17px] leading-none">{title}</h2>
       </div>
-      <span className="mono-num text-[11px] text-muted-foreground">{count}</span>
+      <span className="mono-num text-[12px] text-muted-foreground">{count}</span>
     </div>
   );
 }
@@ -226,7 +226,7 @@ export default function MessageCenterPage() {
         />
         <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="label-mono text-[10px]">载入中 · LOADING</span>
+          <span className="label-mono text-[12px]">载入中 · LOADING</span>
         </div>
       </PageBody>
     );
@@ -260,7 +260,7 @@ export default function MessageCenterPage() {
           >
             好友消息
             {unreadConversationCount > 0 && (
-              <span className="mono-num ml-2 text-[11px] text-accent">{unreadConversationCount}</span>
+              <span className="mono-num ml-2 text-[12px] text-accent">{unreadConversationCount}</span>
             )}
           </TabsTrigger>
           <TabsTrigger
@@ -269,7 +269,7 @@ export default function MessageCenterPage() {
           >
             好友请求
             {pendingRequestCount > 0 && (
-              <span className="mono-num ml-2 text-[11px] text-accent">{pendingRequestCount}</span>
+              <span className="mono-num ml-2 text-[12px] text-accent">{pendingRequestCount}</span>
             )}
           </TabsTrigger>
           <TabsTrigger
@@ -278,7 +278,7 @@ export default function MessageCenterPage() {
           >
             系统消息
             {unreadSystemCount > 0 && (
-              <span className="mono-num ml-2 text-[11px] text-accent">{unreadSystemCount}</span>
+              <span className="mono-num ml-2 text-[12px] text-accent">{unreadSystemCount}</span>
             )}
           </TabsTrigger>
         </TabsList>
@@ -316,7 +316,7 @@ export default function MessageCenterPage() {
                               {title}
                             </span>
                             {conv.sendTime && (
-                              <span className="label-mono shrink-0 text-[9px]">
+                              <span className="label-mono shrink-0 text-[11px]">
                                 {formatMoment(conv.sendTime)}
                               </span>
                             )}
@@ -327,13 +327,13 @@ export default function MessageCenterPage() {
                             </p>
                             <span className="flex shrink-0 items-center gap-2">
                               {isGroup && conv.hasMention && (conv.unreadCount ?? 0) > 0 && !conv.isMute && (
-                                <span className="bg-foreground px-1 py-0.5 text-[9px] leading-none text-background">
+                                <span className="bg-foreground px-1 py-0.5 text-[11px] leading-none text-background">
                                   @我
                                 </span>
                               )}
                               {/* 免打扰会话不显示未读数字，只显示静音图标 */}
                               {(conv.unreadCount ?? 0) > 0 && !conv.isMute && (
-                                <span className="mono-num text-[11px] text-accent">
+                                <span className="mono-num text-[12px] text-accent">
                                   {conv.unreadCount}
                                 </span>
                               )}
@@ -389,7 +389,7 @@ export default function MessageCenterPage() {
                       <p className="mt-1.5 truncate text-[12.5px] leading-5 text-muted-foreground">
                         {request.applyMessage || '请求添加你为好友'}
                       </p>
-                      <p className="label-mono mt-1.5 text-[9px]">
+                      <p className="label-mono mt-1.5 text-[11px]">
                         {new Date(request.sendTime).toLocaleString('zh-CN')}
                       </p>
                     </div>
@@ -433,17 +433,17 @@ export default function MessageCenterPage() {
                       >
                         {message.content}
                       </p>
-                      <p className="label-mono mt-1.5 text-[9px]">
+                      <p className="label-mono mt-1.5 text-[11px]">
                         {new Date(message.sendTime).toLocaleString('zh-CN')}
                       </p>
                     </div>
                     {!message.isRead && (
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="label-mono text-[9px] text-accent">未读</span>
+                        <span className="label-mono text-[11px] text-accent">未读</span>
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 px-2 text-[11px]"
+                          className="h-7 px-2 text-[12px]"
                           onClick={() => onMarkAsRead(message)}
                         >
                           标记已读

@@ -27,7 +27,7 @@ function SectionHeading({ title, note }: { title: string; note: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h2 className="font-serif text-xl leading-none">{title}</h2>
-      <span className="label-mono text-[10px]">{note}</span>
+      <span className="label-mono text-[12px]">{note}</span>
     </div>
   );
 }
@@ -46,9 +46,9 @@ function StatCell({
 }) {
   return (
     <div className="border-r border-b border-border px-4 py-4">
-      <div className="label-mono text-[10px]">{label}</div>
+      <div className="label-mono text-[12px]">{label}</div>
       <div className={`mono-num mt-2 text-[26px] leading-none ${tone}`}>{value}</div>
-      {note ? <div className="label-mono mt-2 text-[9px] opacity-60">{note}</div> : null}
+      {note ? <div className="label-mono mt-2 text-[11px] opacity-60">{note}</div> : null}
     </div>
   );
 }
@@ -142,7 +142,7 @@ export default function ProfilePage() {
           description="逐键档案：对局成绩、易错字符与训练摘要都记在这里。"
         />
         <div className="mt-8 border-t border-border pt-6">
-          <span className="label-mono text-[10px]">读取档案中 · loading</span>
+          <span className="label-mono text-[12px]">读取档案中 · loading</span>
           <div className="mt-5 space-y-3">
             {['w-2/3', 'w-1/2', 'w-5/6', 'w-3/5'].map((width) => (
               <div key={width} className={`h-5 animate-pulse bg-muted ${width}`} />
@@ -199,13 +199,13 @@ export default function ProfilePage() {
             </div>
             <div className="min-w-0 pt-0.5">
               <h2 className="font-serif text-[24px] leading-tight break-words">{getDisplayName(displayProfile)}</h2>
-              <p className="mono-num mt-2 text-[11px] text-muted-foreground">@{displayProfile.username}</p>
+              <p className="mono-num mt-2 text-[12px] text-muted-foreground">@{displayProfile.username}</p>
               {displayProfile.role === 'admin' ? (
-                <span className="label-mono mt-3 inline-block border border-accent/40 px-1.5 py-1 text-[9px] text-accent">
+                <span className="label-mono mt-3 inline-block border border-accent/40 px-1.5 py-1 text-[11px] text-accent">
                   管理员 · admin
                 </span>
               ) : (
-                <span className="label-mono mt-3 inline-block border border-border px-1.5 py-1 text-[9px]">
+                <span className="label-mono mt-3 inline-block border border-border px-1.5 py-1 text-[11px]">
                   训练者 · trainee
                 </span>
               )}
@@ -225,7 +225,7 @@ export default function ProfilePage() {
               ['最近登录', dateLabel(displayProfile.lastLoginTime)],
             ].map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-4 py-3">
-                <dt className="label-mono text-[10px]">{label}</dt>
+                <dt className="label-mono text-[12px]">{label}</dt>
                 <dd className="mono-num text-[12px]">{value}</dd>
               </div>
             ))}
@@ -278,14 +278,14 @@ export default function ProfilePage() {
                     className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border py-3"
                   >
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                      <span className="label-mono text-[9px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="mono-num text-[13px]">{record.totalScore} 分</span>
-                      <span className="mono-num text-[11px] text-muted-foreground">轮 {record.roundNum}</span>
-                      <span className="mono-num text-[11px] text-muted-foreground">
+                      <span className="mono-num text-[12px] text-muted-foreground">轮 {record.roundNum}</span>
+                      <span className="mono-num text-[12px] text-muted-foreground">
                         准确率 {formatNum(record.avgAccuracy)}%
                       </span>
                     </div>
-                    <span className="mono-num text-[11px] text-muted-foreground">
+                    <span className="mono-num text-[12px] text-muted-foreground">
                       {record.createTime ? new Date(record.createTime).toLocaleDateString() : '-'}
                     </span>
                   </li>
@@ -308,11 +308,11 @@ export default function ProfilePage() {
                     className="flex items-baseline justify-between gap-3 border-r border-b border-border px-4 py-3"
                   >
                     <div className="flex min-w-0 items-baseline gap-3">
-                      <span className="label-mono text-[9px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="font-serif text-[19px] leading-none">
                         {stat.charValue === ' ' ? '空格' : stat.charValue}
                       </span>
-                      <span className="mono-num text-[10px] text-muted-foreground">
+                      <span className="mono-num text-[12px] text-muted-foreground">
                         准确率 {formatNum(stat.averageAccuracy, 0)}%
                       </span>
                     </div>
@@ -337,7 +337,7 @@ export default function ProfilePage() {
                     className="flex items-baseline justify-between gap-3 border-r border-b border-border px-4 py-3"
                   >
                     <div className="flex min-w-0 items-baseline gap-2">
-                      <span className="label-mono text-[9px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="font-serif text-[19px] leading-none">
                         {pair.expectedChar === ' ' ? '空格' : pair.expectedChar}
                       </span>
@@ -385,8 +385,8 @@ export default function ProfilePage() {
             {aiSummary != null && (
               <div className="mt-4 border border-border">
                 <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-                  <span className="label-mono text-[9px]">system prompt · 可复制</span>
-                  <span className="mono-num text-[10px] text-muted-foreground">{aiSummary.suggestedMode}</span>
+                  <span className="label-mono text-[11px]">system prompt · 可复制</span>
+                  <span className="mono-num text-[12px] text-muted-foreground">{aiSummary.suggestedMode}</span>
                 </div>
                 <pre className="max-h-48 overflow-y-auto px-4 py-3 font-sans text-[12px] leading-[1.9] whitespace-pre-wrap break-words">
                   {aiSummary.contextForPrompt}

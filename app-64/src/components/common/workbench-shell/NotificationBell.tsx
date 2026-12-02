@@ -88,7 +88,7 @@ export default function NotificationBell() {
         >
           <Bell className="size-4" />
           {badge > 0 && (
-            <span className="mono-num absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center bg-accent px-0.5 text-[9px] leading-none text-accent-foreground">
+            <span className="mono-num absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center bg-accent px-0.5 text-[11px] leading-none text-accent-foreground">
               {badge > 99 ? '99+' : badge}
             </span>
           )}
@@ -112,7 +112,7 @@ export default function NotificationBell() {
                   {!message.isRead && <span className="mr-1 inline-block size-1.5 rounded-full bg-accent align-middle" />}
                   {message.content}
                 </p>
-                <p className="mono-num mt-0.5 text-[10px] text-muted-foreground">{message.sendTime}</p>
+                <p className="mono-num mt-0.5 text-[12px] text-muted-foreground">{message.sendTime}</p>
               </div>
             </DropdownMenuItem>
           ))

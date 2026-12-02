@@ -297,7 +297,7 @@ export default function PreparePage() {
                           {mode.desc}
                         </p>
                       </Label>
-                      <span className={`mt-1 text-[11px] ${active ? 'text-accent' : 'text-transparent'}`}>
+                      <span className={`mt-1 text-[12px] ${active ? 'text-accent' : 'text-transparent'}`}>
                         ●
                       </span>
                     </div>
@@ -419,7 +419,7 @@ export default function PreparePage() {
                     <Label htmlFor={glyph.key} className="cursor-pointer text-[13px]">
                       {glyph.label}
                     </Label>
-                    <span className="mono-num truncate text-[11px] text-muted-foreground">{glyph.sample}</span>
+                    <span className="mono-num truncate text-[12px] text-muted-foreground">{glyph.sample}</span>
                   </div>
                   <Switch
                     id={glyph.key}
@@ -456,7 +456,7 @@ export default function PreparePage() {
                 <dt className="label-mono text-muted-foreground">字符</dt>
                 <dd className="mt-2 flex flex-wrap gap-1.5">
                   {GLYPH_OPTIONS.filter((g) => config[g.key]).map((g) => (
-                    <span key={g.key} className="border border-border px-1.5 py-0.5 text-[11px]">
+                    <span key={g.key} className="border border-border px-1.5 py-0.5 text-[12px]">
                       {g.label}
                     </span>
                   ))}
@@ -488,7 +488,7 @@ export default function PreparePage() {
                 <span>开始游戏</span>
                 <span aria-hidden>→</span>
               </Button>
-              <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
                 输入首字母即自动锁定目标，Tab 换目标，Shift 切中英文。
               </p>
             </div>
