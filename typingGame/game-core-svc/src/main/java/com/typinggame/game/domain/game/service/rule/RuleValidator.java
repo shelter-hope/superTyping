@@ -22,6 +22,7 @@ public final class RuleValidator {
         }
         requireRange("准确率死区", rule.getDeadband(), 0, 0.1);
         requirePositive("低字数样本基准", rule.getKeystrokeReference());
+        requireRange("冷启动步长倍率", rule.getColdStartStepMultiplier(), 1, 5);
         requireExclusiveRange("上调阻尼", rule.getLambdaUp(), 0, 1);
         requireExclusiveRange("下调阻尼", rule.getLambdaDown(), 0, 1);
         requireRange("速度偏差折算", rule.getSpeedErrorScale(), 0, 10);

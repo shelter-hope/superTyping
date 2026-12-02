@@ -19,6 +19,7 @@ v1（线性有界积分器）的问题是均衡难度不唯一：只要 `A = A*`
 | `λ_down` | 0.5 | 降难度步长系数 `lambdaDown` |
 | `δ` | 0.05 | 单步上限 `step` |
 | `n_ref` | 20 | 低字数样本基准 `keystrokeReference` |
+| `M_cold` | 2.0 | 冷启动步长倍率 `coldStartStepMultiplier` |
 | `D` | [0.15, 0.95]，初始 0.30 | 难度系数 |
 | `v_max` | 150 字符/分钟 | 速度归一化上界 |
 | `v_ref` | 120 字符/分钟 | 速度设定点的参考速度 |
@@ -70,6 +71,7 @@ D_t = clamp( D_prev + clamp( λ_eff * e / k, -δ, +δ ),  D_min, D_max )
 - `A = 0.88` 与 `A = 0.82` 都落在 `±0.03` 死区里，`ΔD = 0`。
 - 永远有 `|D_t - D_prev| ≤ δ`，且 `D` 留在 `[D_min, D_max]`。
 - 低字数轮 `n < n_ref` 时 `λ` 等比缩小到 `n/n_ref`：几个字符的小样本准确率噪声大，走得越少越稳；`n` 未知（跨局入口或离线仿真）时按 1 处理，不缩放。
+- 冷启动（`D_prev` 仍等于初始难度）时单步上限放大为 `δ * M_cold`，首次对局快速脱离默认难度；一旦难度离开初始值就恢复正常步长。
 
 上调慢下调快（`λ_up < λ_down`）是有意的：对玩家来说，被逼太紧比练太松更难受，所以回退要快、推进要稳。
 
@@ -149,13 +151,13 @@ v1 用 `weightComposure` 兼任「易错字符增益」，语义被复用；v2 �
 3. 下一轮出牌直接投影这个 `difficulty_after`，不再积分。
 4. 整局结束时，若最后一轮已有 `difficulty_after`，把它记为玩家上次难度。没有轮次结算的旧上传才按整局准确率积分一次，速度缺失按「无观测」处理。
 
-因此玩家看到的难度每轮最多变化 `0.05`。
+因此玩家看到的难度每轮最多变化 `δ`（冷启动期间为 `δ * M_cold`）。
 
 ## 6. 代码
 
 - `com.typinggame.game.rule.DifficultyEngine`：`nextDifficulty`（唯一的难度更新）、`targetDifficulty`、`thetaAccuracy`、`predictedAccuracy`
 - `com.typinggame.game.rule.DifficultyRule`：缺省参数与配置字段
-- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
+- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`coldStartStepMultiplier∈[1,5]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
 - `com.typinggame.game.service.rule.RuleConfigService`：把新字段写进 `rule_config.config_json`
 - `GameRoundServiceImpl.completeRound`：唯一的轮内积分，管理端「重新调整」会走同一条 `nextDifficulty`
 - `GameConfigServiceImpl.getNextRound`：只投影已结算难度

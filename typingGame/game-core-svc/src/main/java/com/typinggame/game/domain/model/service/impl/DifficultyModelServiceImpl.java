@@ -113,6 +113,7 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
         copy.setLogitSlope(source.getLogitSlope());
         copy.setDeadband(source.getDeadband());
         copy.setKeystrokeReference(source.getKeystrokeReference());
+        copy.setColdStartStepMultiplier(source.getColdStartStepMultiplier());
         copy.setLambdaUp(source.getLambdaUp());
         copy.setLambdaDown(source.getLambdaDown());
         copy.setSpeedErrorScale(source.getSpeedErrorScale());

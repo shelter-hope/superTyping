@@ -13,6 +13,7 @@ class RuleEngineTest {
     @Test
     void logitRegulatorMovesTowardTargetAndStaysInsideBounds() {
         DifficultyRule rule = new DifficultyRule();
+        rule.setColdStartStepMultiplier(1.0); // 关闭冷启动探测，单独验证基础步长封顶
         double high = DifficultyEngine.nextDifficulty(rule, 0.30, 1.0, 150.0, 31, 0, 0);
         double low = DifficultyEngine.nextDifficulty(rule, 0.30, 0.2, 10.0, 1, 10, 0);
         // 远离目标时单步被 step 封顶：上调 0.05、下调 0.05
@@ -49,6 +50,17 @@ class RuleEngineTest {
         // n=10 只有一半样本：移动减半，抑制小样本准确率噪声
         double half = DifficultyEngine.nextDifficulty(rule, 0.30, 0.90, 50.0, 1, 0, 10);
         assertEquals(0.30 + 0.5 * (full - 0.30), half, 0.0001);
+    }
+
+    @Test
+    void coldStartProbesWithALargerStepUntilDifficultyLeavesTheInitialValue() {
+        DifficultyRule rule = new DifficultyRule();
+        // 冷启动：难度还停在初始 0.30，单步上限放大到 0.10，一次能走超过 0.05
+        double cold = DifficultyEngine.nextDifficulty(rule, 0.30, 0.97, 50.0, 1, 0, 20);
+        assertTrue(cold - 0.30 > 0.05);
+        // 已经离开初始值后恢复正常步长，最多走 0.05
+        double warm = DifficultyEngine.nextDifficulty(rule, 0.35, 0.97, 50.0, 1, 0, 20);
+        assertTrue(warm - 0.35 <= 0.05 + 0.0001);
     }
 
     @Test

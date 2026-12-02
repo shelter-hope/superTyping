@@ -24,6 +24,8 @@ public class DifficultyRule {
     private double deadband = 0.03;
     /** 低字数轮样本基准：本轮敲击数低于该值时按 n/n_ref 缩小步长，抑制小样本准确率噪声。 */
     private double keystrokeReference = 20.0;
+    /** 冷启动探测倍率：难度仍停在初始值时放大单步上限，让首次对局快速收敛到真实水平。 */
+    private double coldStartStepMultiplier = 2.0;
     /** 上调阻尼：准确率高于目标时，每轮走完误差的多少（慢）。 */
     private double lambdaUp = 0.25;
     /** 下调阻尼：准确率低于目标时，每轮走完误差的多少（快）。 */

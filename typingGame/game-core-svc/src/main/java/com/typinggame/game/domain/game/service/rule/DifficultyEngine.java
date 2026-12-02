@@ -35,6 +35,9 @@ public final class DifficultyEngine {
      * <p>低字数轮按样本量缩放：keystrokeCount 低于 keystrokeReference 时 λ 等比缩小到
      * n/n_ref，几个字符的小样本不会把准确率噪声放大成难度跳变；keystrokeCount 未知（≤0）时不缩放。</p>
      *
+     * <p>冷启动时（难度仍停在初始值）单步上限按 coldStartStepMultiplier 放大，
+     * 首次对局能更快脱离默认难度，收敛到玩家真实水平。</p>
+     *
      * <p>与 v1 的区别：v1 是线性的有界积分器，均衡点由权重和目标隐式决定，
      * 且任何非零误差都会推动难度，长期在目标附近抖动；v2 在目标附近有死区，
      * 并让调整幅度随误差呈对数增长，离目标越远一步走得越多、越近越稳。</p>
@@ -64,6 +67,9 @@ public final class DifficultyEngine {
         lambda *= sampleScale(rule, keystrokeCount);
         double move = lambda * error / Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope());
         double step = Math.max(0.0, rule.getStep());
+        if (isColdStart(rule, safePrevious)) {
+            step *= Math.max(1.0, rule.getColdStartStepMultiplier());
+        }
         return clamp(safePrevious + clamp(move, -step, step), rule.getMinDifficulty(), rule.getMaxDifficulty());
     }
 
@@ -228,6 +234,11 @@ public final class DifficultyEngine {
             return 1.0;
         }
         return clamp(keystrokeCount / Math.max(1.0, rule.getKeystrokeReference()), 0, 1);
+    }
+
+    /** 冷启动判定：难度仍停在初始值，说明还没有有效观测推动过它，放大探测步长快速收敛。 */
+    private static boolean isColdStart(DifficultyRule rule, double previous) {
+        return Math.abs(previous - rule.getInitialDifficulty()) < 1e-9;
     }
 
     /** 把速度偏差折算成对数几率误差：权重要么为 0（不参与），要么按 speedErrorScale 放大。 */
