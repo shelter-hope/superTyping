@@ -16,7 +16,12 @@ export default {
     theme: {
         container: {
             center: true,
-            padding: '2rem',
+            // 窄屏收敛留白，避免 320–375px 下内容被 2rem 内边距挤扁
+            padding: {
+                DEFAULT: '1rem',
+                sm: '1.5rem',
+                lg: '2rem'
+            },
             screens: {
                 '2xl': '1400px'
             }

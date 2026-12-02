@@ -46,8 +46,8 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
-      <div className="container flex h-[60px] items-center justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-6">
+      <div className="container flex h-[60px] items-center justify-between gap-3 sm:gap-6">
+        <div className="flex min-w-0 items-center gap-3 lg:gap-6">
           <Link to="/" className="group flex items-baseline gap-2">
             <span className="mb-[3px] h-[6px] w-[6px] shrink-0 rounded-full bg-accent" aria-hidden />
             <span className="display-serif whitespace-nowrap text-[17px] tracking-[0.02em]">实验台</span>
@@ -76,7 +76,7 @@ export default function Header() {
           <AppSwitcher />
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}

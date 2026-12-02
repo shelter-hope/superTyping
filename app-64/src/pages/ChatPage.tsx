@@ -231,7 +231,7 @@ export default function ChatPage() {
 
       <div className="mt-6 flex min-h-0 flex-1 flex-col border border-border bg-background">
         {/* 身份 / 连接状态条 */}
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2">
             <span
               aria-hidden
@@ -253,7 +253,7 @@ export default function ChatPage() {
 
         {/* 消息区 */}
         <ScrollArea ref={scrollRef} className="min-h-0 flex-1">
-          <div className="mx-auto w-full max-w-3xl px-5 py-6">
+          <div className="mx-auto w-full max-w-3xl px-3 py-6 sm:px-5">
             {messages.length === 0 ? (
               <div className="border-y border-border py-10 text-center">
                 <p className="label-mono text-[12px]">还没有消息 · NO MESSAGE</p>
@@ -291,7 +291,7 @@ export default function ChatPage() {
                         </AvatarFallback>
                       </Avatar>
                       <div
-                        className={`flex max-w-[75%] flex-col gap-1.5 ${
+                        className={`flex max-w-[85%] flex-col gap-1.5 sm:max-w-[75%] ${
                           isMe ? 'items-end' : 'items-start'
                         }`}
                       >
@@ -381,7 +381,7 @@ export default function ChatPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                                 onClick={() => setQuoteTarget(message)}
                               >
                                 <Reply className="mr-0.5 h-3 w-3" />
@@ -390,7 +390,7 @@ export default function ChatPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                                className="h-6 px-1.5 text-[12px] text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                                 onClick={() => setForwardTarget(message)}
                               >
                                 <Forward className="mr-0.5 h-3 w-3" />
@@ -409,7 +409,7 @@ export default function ChatPage() {
         </ScrollArea>
 
         {/* 写信栏 */}
-        <div className="relative border-t border-border bg-card p-4">
+        <div className="relative border-t border-border bg-card p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="label-mono text-[12px]">输入 · MESSAGE</span>
             <div className="flex items-center gap-1">
