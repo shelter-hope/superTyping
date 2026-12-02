@@ -72,4 +72,4 @@ recharts 的 `stroke` / `fill` / `tick.fill` 是 **SVG 呈现属性，不解析 
 ## 已知遗留
 
 - `src/pages/LabPage.tsx` 等 17 处既有 TypeScript 错误（改造前就存在，不在本次范围内）。
-- 难度数学模型（θ 估计 + logistic 目标 + λ 阻尼 + 死区 + 下降快/上升慢）与遗传算法（基因库/代际/适应度/锦标赛选择/混淆矩阵变异）尚未落地，见 `docs/math-model.md`、`docs/genetic-algorithm.md` 的改造章节。
+- 难度模型与遗传算法均已落地，口径见 [math-model.md](../domain/math-model.md) 与 [genetic-algorithm.md](../domain/genetic-algorithm.md)；前端只负责展示与上报。

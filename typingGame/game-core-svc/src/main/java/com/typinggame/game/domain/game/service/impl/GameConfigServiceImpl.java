@@ -422,27 +422,6 @@ public class GameConfigServiceImpl implements GameConfigService {
         return baseMonsters;
     }
 
-    private String crossover(String parentA, String parentB, int crossoverPoint, int targetLength) {
-        String prefix = parentA.substring(0, Math.min(crossoverPoint, parentA.length()));
-        String suffix = parentB.substring(Math.min(crossoverPoint, parentB.length()));
-        String child = prefix + suffix;
-        if (child.length() < targetLength) {
-            String source = parentA + parentB;
-            int sourceIndex = 0;
-            while (child.length() < targetLength) {
-                child += source.charAt(sourceIndex++ % source.length());
-            }
-        }
-        return child.substring(0, Math.min(targetLength, child.length()));
-    }
-
-    private String chooseMutationChar(String text, int position, List<String> focusChars) {
-        if (focusChars != null && !focusChars.isEmpty()) {
-            return focusChars.get(ThreadLocalRandom.current().nextInt(focusChars.size()));
-        }
-        return String.valueOf(text.charAt((position + 1) % text.length()));
-    }
-
     private String pickMonsterType(int index, GameAdjustParam adjustParam) {
         int bucket = ThreadLocalRandom.current().nextInt(100);
         if (bucket < adjustParam.getNormalRatio()) return "NORMAL";

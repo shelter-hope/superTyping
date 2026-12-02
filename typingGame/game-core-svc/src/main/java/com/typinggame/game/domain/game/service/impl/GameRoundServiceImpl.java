@@ -17,6 +17,7 @@ import com.typinggame.game.domain.game.repository.MonsterParentRelationRepositor
 import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
 import com.typinggame.game.domain.game.service.rule.DifficultyEngine;
 import com.typinggame.game.domain.game.service.rule.DifficultyRule;
+import com.typinggame.game.domain.game.service.rule.GeneticEngine;
 import com.typinggame.game.domain.game.service.rule.GeneticRule;
 import com.typinggame.game.domain.game.service.rule.RuleConfigProvider;
 import com.typinggame.game.domain.game.service.GameRoundService;
@@ -238,7 +239,7 @@ public class GameRoundServiceImpl implements GameRoundService {
             relation.setMutationPositions(item.getMutationPositions());
             relation.setMutationChars(item.getMutationChars());
             relation.setGeneration(child.getGeneration());
-            relation.setAlgorithmVersion("v1");
+            relation.setAlgorithmVersion(GeneticEngine.ALGORITHM_VERSION);
             relation.setCreatedAt(new Date());
             parentRelationRepository.save(relation);
         }

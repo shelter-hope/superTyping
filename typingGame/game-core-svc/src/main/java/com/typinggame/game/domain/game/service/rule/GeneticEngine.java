@@ -22,6 +22,9 @@ import java.util.Set;
  */
 public final class GeneticEngine {
 
+    /** 遗传算法版本标识：写入 monster_parent_relation.algorithm_version，供谱系审计区分算法代次。 */
+    public static final String ALGORITHM_VERSION = "v2";
+
     public static final String CROSSOVER_SINGLE_POINT = "SINGLE_POINT";
     public static final String CROSSOVER_TWO_POINT = "TWO_POINT";
     public static final String CROSSOVER_UNIFORM = "UNIFORM";

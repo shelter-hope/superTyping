@@ -1,169 +1,217 @@
-# 遗传进化算法文档
+# 遗传进化算法与谱系记录
 
-> 本文只写**当前代码里真实存在**的遗传逻辑。旧的 `EvolutionServiceImpl` 单体早已拆掉，
-> 若你在别处看到 `selectParents` / `recombineAndMutate` 之类的描述，那些是历史文档，不要照着改代码。
+> 状态：**现状**（对应 `GeneticEngine` v2 行为）。
+> 本文只描述当前代码里真实存在的逻辑与落库字段；旧的 `EvolutionServiceImpl`
+> （`selectParents` / `recombineAndMutate`）已删除，历史文档不要照抄。
 
-## 一、它解决什么问题
+## 一、解决什么问题
 
-打字训练要「以战代练」：让下一局出现的目标，刚好卡在玩家**打过、但打错过**的那条线上。
-难度模型决定这一局有多难（速度、数量、长度），遗传算法决定**具体是哪些字符**——
-把历史里打得最吃力（适应度最高）的字符串当父本，交叉、变异，生成下一批目标。
+难度模型决定一局「有多难」（速度、数量、长度、怪物类型占比），遗传算法决定「练什么」：
+把历史中打得最吃力（适应度最高）的字符串当父本，交叉、变异出下一批目标字符。
+
+进化分两层，记录深度不同：
+
+| 层级 | 触发时机 | 父本来源 | 谱系是否落库 |
+| :--- | :--- | :--- | :--- |
+| 局内跨轮 | 生成下一轮怪物时 | 上一个轮次的 `monster_attempt` | **是**，`monster_parent_relation` |
+| 跨局 | 新一局开始生成词源时 | `string_parents` 指向的历史 `monster_data` | 否，只保留父本指针 |
 
 ## 二、代码结构
 
 | 位置 | 职责 |
 | :--- | :--- |
-| `typingGame/game-core-svc/src/main/java/com/typinggame/game/rule/GeneticEngine.java` | 纯函数引擎：交叉、变异、锦标赛选择、精英保留、长度归一 |
+| `game-core-svc/.../domain/game/service/rule/GeneticEngine.java` | 纯函数引擎：交叉、变异、锦标赛、精英保留、长度归一、版本常量 |
 | `.../rule/GeneticRule.java` | 可配置参数：父本上限、变异率、交叉方式、精英比例、锦标赛规模、适应度权重 |
-| `.../rule/RuleValidator.java` | 参数校验（变异率 ∈ [0,1]、精英比例 ∈ [0,0.5] 等） |
-| `.../rule/RuleConfigProvider.java` | 从 `game_rule_config`（active 行）读取遗传规则，缺字段取 Java 默认值 |
-| `.../service/impl/GameConfigServiceImpl.java#buildGeneticMonsters` | **局内**进化：用本轮怪物的 `monster_attempt` 做父本，生成下一轮的怪物 |
-| `.../service/word/EndlessAdaptiveWordSourceStrategy.java` | **跨局**进化：用 `string_parents` 里的历史字符串做父本，生成新词 |
+| `.../rule/RuleValidator.java` | 参数校验（变异率 ∈ [0,1]、精英比例 ∈ [0,0.5]、锦标赛 ∈ [1,10] 等） |
+| `.../rule/RuleConfigProvider.java` | 读取 `game_rule_config` 中 `rule_key='genetic'` 的 active 行，缺字段取 Java 默认值 |
+| `.../service/impl/GameConfigServiceImpl.java#buildGeneticMonsters` | **局内**进化：用上一轮 `monster_attempt` 生成下一轮目标 |
+| `.../service/word/EndlessAdaptiveWordSourceStrategy.java` | **跨局**进化：用 `string_parents` 中的历史字符串生成新词 |
+| `.../service/impl/GameRoundServiceImpl.java#saveParentRelations` | 校验父本并写入 `monster_parent_relation` |
+| `.../record/service/impl/GameRecordPostProcessServiceImpl.java#updateStringParents` | 一局结束挑选父本，写 `monster_data.is_parent` 与 `string_parents` |
 
 数据流：
 
 ```
-本局结算 ──> monster_attempt(fitness, target_str) ──> 局内进化 ──> 下一轮怪物的 target_str
-                         │                                        （generation / parent_attempt_id / mutation_positions 记进 monster_data）
-                         └──> string_parents（无尽模式）──> 跨局进化 ──> 新对局的词
+本局结算
+  ├─ monster_attempt 写入 target_str / fitness / generation
+  ├─ 局内进化：按 fitness 选父本 → 交叉 → 变异 → 下一轮怪物（谱系写 monster_parent_relation）
+  └─ 一局结束：按 score/survival_time 选父本 → string_parents（monster_data.id 列表）
+                                                    │
+新一局开局 ── 读 string_parents → 历史 target_str ── 跨局进化 ── 首轮词
 ```
 
-## 三、算法
+## 三、基因表示
 
-### 3.1 父本
+- **基因位 = 字符串的每个字符位置**，个体 = 一个怪物的 `targetStr`。
+- 子代长度恒等于目标长度，逐位从父本取值，越界回绕（`charAt(index % length)`）。
+  v1「把自己第 0 位重复补齐」的写法已删除，避免把同一个错字放大成整段。
+- 交叉、变异、长度归一见 `GeneticEngine.crossover` / `mutate` / `fit`。
 
-- **局内**：`monster_attempt` 按 `fitness` 降序，取前 `inRoundParentLimit` 个；
-  父本再按锦标赛抽出（`tournamentSize` 个候选取 fitness 最高），因此「打得好」的字符串更容易留下后代。
-- **跨局**：`string_parents.strParents`（`|` 分隔、整局覆盖式保存）按 `crossRoundParentLimit` 截断。
-  这一层只有顺序、没有局内适应度，所以锦标赛规模为 1、精英比例为 0。
+## 四、算法
 
-### 3.2 交叉
+### 4.1 父本选择
 
-`GeneticEngine.crossover(first, second, length, mode, random)`，三种模式由 `GeneticRule.crossover` 决定：
+- **局内**：`monster_attempt` 按 `fitness` 降序取前 `inRoundParentLimit`（默认 10）个；
+  子代通过**锦标赛**（默认 `tournamentSize=3`）随机抽候选取最优。
+  同一子代若两次抽到同一父本，顺延取池中下一个作为父本 B。
+- **跨局**：`string_parents.str_parents` 按 `crossRoundParentLimit`（默认 8）截断。
+  这层只有顺序、没有局内适应度，因此固定 `eliteRatio=0`、`tournamentSize=1`，
+  等价于在父本池中均匀随机取两个。
+
+### 4.2 交叉
+
+`GeneticEngine.crossover(first, second, length, mode, random)`，由 `GeneticRule.crossover` 决定：
 
 | 模式 | 行为 |
 | :--- | :--- |
-| `SINGLE_POINT` | 在 `[0, length]` 随机切一刀，前半取父本 A、后半取父本 B |
+| `SINGLE_POINT` | `[0,length]` 随机切一刀，前段取 A、后段取 B |
 | `TWO_POINT` | 随机切两刀，`[0,a)` 取 A、`[a,b)` 取 B、`[b,length)` 取 A（默认） |
-| `UNIFORM` | 每个位置独立掷硬币决定取 A 还是 B |
+| `UNIFORM` | 每个位置独立随机决定取 A 或 B |
 
-字符串按**位置**取字符，越界回绕（`charAt(index % length)`），因此无论父本长短，
-子代长度恒等于目标 `length`。v1 的「把自己第 0 位反复追加来补齐」已删除——它会把同一个错字放大成整段。
+### 4.3 变异
 
-### 3.3 变异
+`GeneticEngine.mutate(...)` 以 `mutationRate` 概率改**一个**位置，替换字符优先级：
 
-`GeneticEngine.mutate(...)` 在 `mutationRate` 概率下改**一个**位置，替换字符的优先级：
+1. **混淆对**：该字符有「本该输入 → 实际打成」的记录时，直接换成混淆字符；
+2. **弱项字符**：`character_stats` 中错误较多的字符，经 `WordSourceContext.focusChars` 传入；
+3. **字母表兜底**：`a-z0-9` 随机换一个，且不等于原字符。
 
-1. **混淆对**（`Map<String, List<String>> confusion`）：如果这个字符有一对一本正经的「打错成什么」的记录，就朝那个方向变异；
-2. **弱项字符**（`character_stats` 里错误次数多的字符，经 `WordSourceContext.focusChars` 传入）；
-3. **字母表兜底**：`a-z0-9` 里随机换一个，绝不等于原字符。
+混淆对由 `KeyConfusionService.getConfusionMap(userId, 20, 3)` 提供：最强 20 组、
+每组最多 3 个替代字符；局内与跨局共用同一份映射。结算上报链路见
+`api/frontend-backend-integration.md` 与 `key_confusion` 表。
 
-> 现状：混淆对已经接通。前端在错键时记录「期待字符 → 实际字符」，结算时以
-> `confusions: [{ expectedChar, typedChar, count }]` 随游戏记录上报；服务端写入
-> `key_confusion` 表（见初始化脚本 `DB/typing_word_game.sql`），下一局生成时由
-> `KeyConfusionService.getConfusionMap(userId, 20, 3)` 取该用户最强的 20 组混淆、
-> 每组最多 3 个替代字符，注入 `GeneticEngine.Request.confusion`。局内遗传
-> （`GameConfigServiceImpl.buildGeneticMonsters`）和跨局遗传
-> （`EndlessAdaptiveWordSourceStrategy`）都走同一份映射。
->
-> 回看：`GET /api/v1/stats/key-confusion?userId=&limit=` 按累计次数返回混淆对，
-> 个人档案页的「最常打错的键」直接读它。
-
-### 3.4 选择与精英
+### 4.4 精英与去重
 
 ```
 eliteCount = round(eliteRatio × count)          // 默认 0.1 × 数量
-子代循环  ：tournament(父本池, tournamentSize) 选两个 → 交叉 → 变异 → 去重
-循环上限  ：max(16, count × 12) 次，凑不满由调用方用字符池补齐
+循环：锦标赛选 A、B → 交叉 → 变异 → 去重
+上限：max(16, count × 12) 次，凑不满由调用方用字符池补齐
 ```
 
-- 精英按适应度原样保留（截断到目标长度），避免每代都把最优解拆掉；
-- 子代用 `LinkedHashSet` 去重，同一轮里不会出现两个一模一样的目标。
+- 精英按适应度原样保留（截断到目标长度），避免每代拆掉最优解；
+- 子代用 `LinkedHashSet` 去重，同一批不会出现完全相同的目标。
 
-### 3.5 可复现
+### 4.5 可复现
 
-引擎的随机源由调用方注入，**所有调用点都用确定性种子**：
+随机源由调用方注入，所有调用点使用确定性种子：
 
 | 调用点 | 种子 |
 | :--- | :--- |
 | 局内 | `Objects.hash("in-round-genetic", roundNum, 父本 attemptId 列表)` |
 | 跨局 | `Objects.hash(userId, 父本字符串列表, count, length)` |
+| 跨局兜底 | `Objects.hash("cross-round-fallback", 父本列表, count, length)` |
 
-同一份历史 + 同一份规则配置 → 同一批目标字符。出问题时能把一局完整重放出来，
-这也是 `monster_data` 上 `generation / parent_attempt_a_id / parent_attempt_b_id / crossover_point /
-mutation_rate / mutation_positions / mutation_chars` 这些审计字段的意义。
+同一份历史 + 同一份规则配置 → 同一批目标字符，可完整重放一局。
 
-## 四、配置项（`GeneticRule`，存于 `game_rule_config.rule_key='genetic'`）
+## 五、记录与存储
 
-| 字段 | 默认 | 说明 |
+### 5.1 表与字段
+
+| 表 | 关键字段 | 作用 |
 | :--- | :--- | :--- |
-| `inRoundParentLimit` | 10 | 局内父本上限 |
-| `crossRoundParentLimit` | 8 | 跨局父本上限 |
-| `inRoundMutationRate` | 0.15 | 局内变异概率 |
-| `crossRoundMutationRate` | 0.25 | 跨局变异概率 |
-| `crossover` | `TWO_POINT` | `SINGLE_POINT` / `TWO_POINT` / `UNIFORM` |
-| `eliteRatio` | 0.1 | 精英保留比例，上限 0.5 |
-| `tournamentSize` | 3 | 锦标赛规模，上限 10 |
-| `preferWeakChars` | true | 变异是否优先用弱项字符 |
-| `fitnessScoreWeight` 等 | 见类 | 适应度权重（评分口径，见下） |
+| `monster_attempt` | `target_str`、`fitness`、`generation` | 单轮怪物结果；适应度是局内父本排序依据 |
+| `monster_parent_relation` | `child_attempt_id`、`parent_a_attempt_id`、`parent_b_attempt_id`、`crossover_point`、`mutation_rate`、`mutation_positions`、`mutation_chars`、`generation`、`algorithm_version` | **遗传谱系**（仅局内） |
+| `monster_data` | `target_str`、`is_parent`、`generation`、`score`、`survival_time`、`plan_version` | 历史怪物档案，跨局父本筛选依据 |
+| `string_parents` | `user_id`（唯一）、`str_parents` | 每用户一条，存 `monster_data.monster_id` 的**逗号分隔**列表，整局覆盖 |
+| `game_round.plan_payload` | JSON 数组 | RoundPlan 快照，保存下发时的 `MonsterDataDTO` 全量字段（含父本 ID 与变异详情） |
 
-管理台「遗传规则」表单可直接改这些值；改完先存草稿（`draft`），发布（`publish`）后新的 active 版本才生效。
-初始化脚本 `DB/typing_word_game.sql` 里 active 行已带 v2 的三个新字段。
+上述表的建表语句在 `game-core-svc/src/main/resources/db/migration/V1__init.sql`
+（`string_parents`、`monster_attempt`、`monster_parent_relation`、`monster_data`）。
+`typingGame/DB/typing_word_game.sql` 仅为单文件基线，以 Flyway 脚本为准。
 
-## 五、适应度口径
+### 5.2 写入时机
 
-`monster_attempt.fitness` 是本轮怪物的表现评分，局内父本排序与锦标赛都用它：
+| 时机 | 写入内容 |
+| :--- | :--- |
+| 下一轮计划生成 | `game_round.plan_payload` 记录子代的目标、`generation`、父本尝试 ID、交叉点、变异率/位置/字符 |
+| 轮次结算 | `monster_attempt` 写入实际表现与 `fitness`（`calculateFitness`），再写 `monster_parent_relation` |
+| 一局结束 | 按 `score` 降序、`survival_time` 降序取前 N 个怪物：`monster_data.is_parent=1`，并覆盖写 `string_parents.str_parents` |
+
+### 5.3 字段语义
+
+- `generation`：局内子代 = `max(父A代数, 父B代数) + 1`；无父本的基础怪物为 0。
+- `crossover_point`：**当前记录的是 `min(目标长度, 父本A长度)`，不是实际随机切点**；
+  按 `TWO_POINT` / `UNIFORM` 生成时该值与真实切分位置不一致（见「已知缺口」）。
+- `mutation_positions`：逗号分隔的字符下标；`mutation_chars`：变异后的字符直接拼接。
+  本轮未发生变异时两者为空串。
+- `algorithm_version`：统一取 `GeneticEngine.ALGORITHM_VERSION`，当前为 `v2`。
+- `fitness`：只在局内产生；跨局父本按 `score` / `survival_time` 排序，不参与锦标赛。
+
+## 六、适应度口径
+
+`monster_attempt.fitness` 由结算侧计算（`GameRoundServiceImpl#calculateFitness`）：
 
 ```
-fitness ≈ fitnessScoreWeight × 得分 + fitnessAccuracyWeight × 准确率 / 100 − fitnessErrorPenalty × 错误次数
+fitness = verifiedScore × fitnessScoreWeight
+        + accuracy × fitnessAccuracyWeight
+        − errorCount × fitnessErrorPenalty
+        （下限 0）
 ```
 
-具体公式在结算侧（`GameRecordPostProcessServiceImpl` / `MonsterAttempt` 写入处）维护；
-遗传引擎只消费它，不重新定义。
+默认权重 1 / 100 / 2，其中 `accuracy` 为 0–1 的比例值（0.85 → 贡献 85 分），
+`verifiedScore` 是服务端核验后的得分。遗传引擎只消费 `fitness`，不重新定义口径。
 
-## 六、各模式差异
+## 七、配置项
+
+`GeneticRule` 存于 `game_rule_config` 的 active 行（`rule_key='genetic'`），
+管理台「遗传规则」支持草稿 / 发布；发布后新 active 版本才生效。
+
+| 字段 | 默认 | 校验范围 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `inRoundParentLimit` | 10 | ≥1 | 局内父本上限 |
+| `crossRoundParentLimit` | 8 | ≥1 | 跨局父本上限 |
+| `inRoundMutationRate` | 0.15 | [0,1] | 局内变异概率 |
+| `crossRoundMutationRate` | 0.25 | [0,1] | 跨局变异概率 |
+| `crossover` | `TWO_POINT` | 三选一 | 交叉方式 |
+| `eliteRatio` | 0.1 | [0,0.5] | 精英保留比例 |
+| `tournamentSize` | 3 | [1,10] | 锦标赛规模 |
+| `preferWeakChars` | true | — | 变异是否优先弱项字符 |
+| `fitnessScoreWeight` / `fitnessAccuracyWeight` / `fitnessErrorPenalty` | 1 / 100 / 2 | — | 适应度权重 |
+
+## 八、各模式差异
 
 | 项目 | 无尽适应 `ENDLESS_ADAPT` | 词源界定 `DICTIONARY` | 限时冲刺 `LIMIT_TIME` |
 | :--- | :--- | :--- | :--- |
-| 词源 | 父本 + 字符池进化 | 外部词库（`WordSource`） | 无词库时同无尽，有词库时同词源 |
+| 词源 | 父本 + 字符池进化 | 外部词库 | 无词库同无尽，有词库同词源 |
 | 跨局父本 | 使用并写回 | 不使用 | 视是否传词库而定 |
 | 局内进化 | 使用 | 使用 | 使用 |
 | 弱项加权 | 是 | 是（补词时） | 同无尽 |
 
-## 七、与难度模型的分工
+## 九、与难度模型的分工
 
-| 阶段 | 难度模型（见 `docs/math-model.md`） | 遗传算法 |
+| 阶段 | 难度模型（见 [math-model.md](math-model.md)） | 遗传算法 |
 | :--- | :--- | :--- |
 | 开局 | 给出 D₀ → 速度/数量/长度/类型占比 | 用历史父本生成首轮词 |
 | 轮中 | 不影响 | 不影响 |
-| 回合结算 | 更新 Dₜ | — |
-| 下一轮参数 | Dₜ → 新的速度/数量/长度 | 用本轮的 `monster_attempt` 进化出下一轮目标字符 |
+| 回合结算 | 更新 Dₜ | 计算 `fitness`，供下一轮选父本 |
+| 下一轮 | Dₜ → 新的速度/数量/长度 | 用本轮 `monster_attempt` 进化出目标字符 |
 | 本局结束 | 更新用户模型参数 | 无尽模式写 `string_parents` |
 
-一句话：**难度决定「多难」，遗传决定「练什么」**，两者在 `GameConfigServiceImpl` 里汇合。
+一句话：**难度决定「多难」，遗传决定「练什么」**，两者在 `GameConfigServiceImpl` 汇合。
 
-## 八、测试
+## 十、测试
 
-`typingGame/game-core-svc/src/test/java/com/typinggame/game/rule/GeneticEngineTest.java` 覆盖：
+`game-core-svc/src/test/java/com/typinggame/game/domain/game/service/rule/GeneticEngineTest.java` 覆盖：
 
-- 三种交叉模式在任意目标长度下都返回严格等长的子代；
-- 双点交叉确实同时用到两个父本；
-- 给定混淆对时只替换成混淆字符；没有混淆对时替换结果分散（不是固定「下一个字符」）；
+- 三种交叉模式在任意目标长度下都返回严格等长子代；
+- 双点交叉确实同时使用两个父本；
+- 有混淆对时只替换为混淆字符，无混淆对时替换结果分散；
 - 同种子两次进化结果完全一致；
 - 精英保留生效、子代去重；
-- 变异率为 0 时文本不变；v1 兼容入口仍可用。
-
-跑法：
+- 变异率为 0 时文本不变，v1 兼容入口仍可用。
 
 ```bash
 cd typingGame
-mvn -pl game-core-svc -am test -Dtest='GeneticEngineTest+RuleEngineTest' -Dsurefire.failIfNoSpecifiedTests=false
+mvn -o -pl game-core-svc -am test -Dtest='GeneticEngineTest+RuleEngineTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-## 九、已知缺口
+## 十一、已知缺口
 
-1. **混淆对回看**——`GET /api/v1/stats/key-confusion?userId=&limit=` 已返回「该打 A 却打成 B × 次数」，
-   个人档案页有「最常打错的键」面板；管理端在「按键混淆」页签按用户查
-   `GET /api/v1/admin/key-confusion?userId=&limit=`（`ConfusionAdminService`，同时给出明细与按期望键聚合）；
-2. **适应度只用于局内**——跨局父本只有顺序，没有分数；若要跨局也做锦标赛，得把 `string_parents` 升级成带 fitness 的表；
-3. **精英只在单次调用内保留**——两次 `evolve` 调用之间没有代际记忆，代际目前只体现在 `monster_data.generation` 字段上。
+1. **跨局谱系不可追溯**：跨局子代不写 `monster_parent_relation`，也不递增 `generation`；
+   只能通过 `string_parents` 知道「上一局哪些字符串被选为父本」。
+2. **`crossover_point` 语义不精确**：记录的是父本 A 长度截断值，非实际切点；
+   若需精确回放双点/均匀交叉，需让 `GeneticEngine.crossover` 回传切点。
+3. **适应度只用于局内**：跨局父本无 fitness，无法做跨局锦标赛；若要支持，
+   需把 `string_parents` 升级为带分数与代数的父本表。
+4. **精英只在单次调用内保留**：两次 `evolve` 之间没有代际记忆，
+   代际仅体现在 `monster_data.generation` / `monster_parent_relation.generation`。
