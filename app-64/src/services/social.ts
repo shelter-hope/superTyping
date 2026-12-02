@@ -2,7 +2,7 @@
  * social 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  * 覆盖好友、单聊/群聊消息、转发、搜索定位、免打扰与自定义表情包。
  */
-import { apiClient } from '@/db/client';
+import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 import type {
   FriendResponseDTO,
   FriendRequestDTO,
@@ -213,8 +213,9 @@ export async function getGroupMembers(groupId: number): Promise<GroupMemberDTO[]
   return response.data.data || [];
 }
 
-export async function inviteGroupMembers(groupId: number, userIds: number[]): Promise<boolean> {
-  const response = await apiClient.post(`/groups/${groupId}/members`, { userIds });
+export async function inviteGroupMembers(groupId: number, userIds: number[]): Promise<GroupDTO> {
+  // 后端 InviteGroupRequest 字段为 memberIds，字段名必须对齐，否则 @NotEmpty 校验直接 400
+  const response = await apiClient.post(`/groups/${groupId}/members`, { memberIds: userIds });
   return response.data.data;
 }
 
@@ -233,7 +234,7 @@ export async function dismissGroup(groupId: number): Promise<boolean> {
   return response.data.data;
 }
 
-export async function updateGroupAnnouncement(groupId: number, announcement: string): Promise<boolean> {
+export async function updateGroupAnnouncement(groupId: number, announcement: string): Promise<GroupDTO> {
   const response = await apiClient.put(`/groups/${groupId}/announcement`, { announcement });
   return response.data.data;
 }
@@ -267,6 +268,7 @@ export async function uploadAttachment(file: File, kind?: number): Promise<{
   const response = await apiClient.post('/messages/attachments', body, {
     headers: { 'Content-Type': 'multipart/form-data' },
     params: kind ? { kind } : undefined,
+    timeout: LONG_REQUEST_TIMEOUT_MS,
   });
   return response.data.data;
 }

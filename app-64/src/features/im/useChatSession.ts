@@ -48,8 +48,8 @@ export function useChatSession(
   // 引用回复目标：仅保留已落库消息（负 id 乐观消息不可引用）
   const [quoteTarget, setQuoteTarget] = useState<MessageDTO | null>(null);
   const typingSent = useRef(false);
-  const typingStop = useRef<number>();
-  const typingHide = useRef<number>();
+  const typingStop = useRef<number | undefined>(undefined);
+  const typingHide = useRef<number | undefined>(undefined);
   // 递减负数临时 id：保证本地唯一（负数不会与服务端 id 冲突），ACK 后由 clientMsgId 对账替换
   const tempId = useRef(-1);
   // 会话行主键（UserConversation.id）：before/read/around 接口均按行主键定位；
@@ -177,11 +177,14 @@ export function useChatSession(
     };
   }, [user, isGroup, groupId, loadMessages]);
 
-  // WS 断开时降级轮询；重连成功立即刷新一次
+  // WS 断开时降级轮询；重连成功立即刷新一次。用前值比较避免首屏与初始化 effect 重复拉历史（F-11）
+  const prevImStatusRef = useRef<ImStatus>(imStatus);
   useEffect(() => {
     if (!user || (!friendId && !groupId)) return;
+    const wasOpen = prevImStatusRef.current === 'open';
+    prevImStatusRef.current = imStatus;
     if (imStatus === 'open') {
-      loadMessages();
+      if (!wasOpen) loadMessages();
       return;
     }
     const interval = setInterval(loadMessages, POLL_INTERVAL_MS);

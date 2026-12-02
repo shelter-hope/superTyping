@@ -2,7 +2,7 @@
  * imSocket 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  * 握手优先使用一次性票据（token 不进 URL 日志），票据获取失败回退 token 直连。
  */
-import { backendBaseUrl } from '@/db/client';
+import { backendBaseUrl, refreshAccessToken } from '@/db/client';
 import { getWsTicket } from '@/services/social';
 import type { MessageDTO } from '@/types/database';
 
@@ -48,6 +48,8 @@ class ImSocket {
   /** 连接代际：异步取票据期间发生重连/关闭时，作废陈旧连接流程。 */
   private connectGen = 0;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  /** 最近一次发出 PING 的时间；收到 PONG 归零，用于识别半开连接。 */
+  private pingSentAt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly eventListeners = new Set<EventListener>();
   private readonly statusListeners = new Set<StatusListener>();
@@ -102,7 +104,7 @@ class ImSocket {
     this.openWithTicket(gen, token);
   }
 
-  /** 优先消费一次性票据握手；票据接口不可用时回退 token 直连，保证链路可用性。 */
+  /** 优先消费一次性票据握手；票据失败先刷新令牌重试，仍失败才回退 token 直连。 */
   private async openWithTicket(gen: number, token: string) {
     let url: string;
     try {
@@ -111,7 +113,20 @@ class ImSocket {
       url = `${wsBase()}?ticket=${encodeURIComponent(ticket)}`;
     } catch {
       if (gen !== this.connectGen || this.refCount === 0) return;
-      url = `${wsBase()}?token=${encodeURIComponent(token)}`;
+      // 票据失败常见于访问令牌过期：先续期一次再取票，避免直接把长效 token 放进 URL
+      const refreshed = await refreshAccessToken().catch(() => null);
+      if (gen !== this.connectGen || this.refCount === 0) return;
+      if (refreshed) {
+        try {
+          const ticket = await getWsTicket();
+          if (gen !== this.connectGen || this.refCount === 0) return;
+          this.open(`${wsBase()}?ticket=${encodeURIComponent(ticket)}`);
+          return;
+        } catch {
+          // 取票仍失败，走最后的 token 回退
+        }
+      }
+      url = `${wsBase()}?token=${encodeURIComponent(refreshed || token)}`;
     }
     this.open(url);
   }
@@ -123,6 +138,7 @@ class ImSocket {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       this.retry = 0;
+      this.pingSentAt = 0;
       this.setStatus('open');
       this.startHeartbeat();
     };
@@ -134,6 +150,10 @@ class ImSocket {
         event = JSON.parse(e.data as string);
       } catch {
         return;
+      }
+      // PONG 表示链路存活，清除心跳超时标记
+      if (event.type === 'PONG') {
+        this.pingSentAt = 0;
       }
       this.eventListeners.forEach((l) => l(event));
     };
@@ -155,18 +175,29 @@ class ImSocket {
     if (this.refCount === 0 || this.reconnectTimer) return;
     const delay = Math.min(RECONNECT_BASE_MS * 2 ** this.retry, RECONNECT_MAX_MS);
     this.retry += 1;
-    this.reconnectTimer = setTimeout(() => {
+    this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
-      if (this.refCount > 0) this.connect();
+      if (this.refCount === 0) return;
+      // 连续失败通常意味着令牌已失效：重连前主动续期，避免无限用过期 token 重试
+      if (this.retry >= 3) {
+        await refreshAccessToken().catch(() => null);
+        if (this.refCount === 0) return;
+      }
+      this.connect();
     }, delay);
   }
 
   private startHeartbeat() {
     this.stopHeartbeat();
     this.heartbeatTimer = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'PING' }));
+      if (this.ws?.readyState !== WebSocket.OPEN) return;
+      // 上一轮 PING 超过两个心跳周期仍无 PONG：判定半开连接，主动关闭触发重连
+      if (this.pingSentAt && Date.now() - this.pingSentAt > HEARTBEAT_MS * 2) {
+        this.ws.close();
+        return;
       }
+      this.pingSentAt = Date.now();
+      this.ws.send(JSON.stringify({ type: 'PING' }));
     }, HEARTBEAT_MS);
   }
 
@@ -175,6 +206,7 @@ class ImSocket {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+    this.pingSentAt = 0;
   }
 
   private shutdown() {
