@@ -3,6 +3,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import ParallaxScene from '@/components/common/ParallaxScene';
 import { ArrowRight } from 'lucide-react';
 
 const MECHANICS = [
@@ -61,7 +62,9 @@ export default function HomePage() {
   return (
     <div className="overflow-hidden">
       {/* ─── 主视觉 ─── */}
-      <section className="container grid gap-14 pt-14 lg:grid-cols-12 lg:gap-8 lg:pt-24">
+      <section className="relative">
+        <ParallaxScene className="pointer-events-none absolute inset-0 hidden lg:block" />
+        <div className="container relative grid gap-14 pt-14 lg:grid-cols-12 lg:gap-8 lg:pt-24">
         <div className="lg:col-span-7">
           <p className="section-eyebrow">群体智能 · 打字训练</p>
 
@@ -118,8 +121,9 @@ export default function HomePage() {
         </div>
 
         {/* 字帖：用排版本身演示机制 */}
-        <div className="lg:col-span-5 lg:pt-6">
-          <div className="relative border border-border bg-card">
+        <div className="lg:col-span-5 lg:pt-24">
+          {/* 半透明纸面：让人物从卡片后透出来，同时保留文字对比度 */}
+          <div className="relative border border-border bg-card/55 backdrop-blur-[2px]">
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <span className="label-mono flex items-center gap-2 text-[12px] text-foreground">
                 <span className="h-[5px] w-[5px] rounded-full bg-accent" aria-hidden />
@@ -160,6 +164,7 @@ export default function HomePage() {
               </p>
             </div>
           </div>
+        </div>
         </div>
       </section>
 

@@ -185,7 +185,7 @@ export default function LeaderboardPage() {
           <span className="label-mono text-[12px] text-right">得分</span>
         </div>
 
-        <ol className="divide-y divide-border border-y border-border">
+        <ol className="motion-stagger divide-y divide-border border-y border-border">
           {entries.map((entry, index) => {
             const rank = entry.rank || index + 1;
             const isTop = rank <= 3;

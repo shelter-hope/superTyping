@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
+import ParallaxScene from '@/components/common/ParallaxScene';
 import AppsDashboard from '@/components/common/workbench-shell/AppsDashboard';
 import { loadRecentActivity } from '@/workbench/activity';
 import { enabledApps } from '@/workbench/registry';
@@ -31,11 +32,17 @@ export default function LauncherPage() {
 
   return (
     <PageBody>
-      <PageHeader
-        eyebrow="工作台 · WORKBENCH"
-        title="实验台"
-        description="选择一个应用进入。首页只做启动与最近活动，不承担单一产品的营销页。"
-      />
+      <div className="relative">
+        <ParallaxScene
+          variant="banner"
+          className="pointer-events-none absolute -top-6 right-0 hidden h-[220px] w-[380px] opacity-90 md:block"
+        />
+        <PageHeader
+          eyebrow="工作台 · WORKBENCH"
+          title="工作台"
+          description="选择一个应用进入：键域训练、IM 沟通、AI 智能体、群体智能实验室与管理后台。"
+        />
+      </div>
 
       <AppsDashboard apps={apps} />
 
@@ -49,7 +56,7 @@ export default function LauncherPage() {
             {user ? '暂无跨应用动态。去打一局或保存一次 Lab 实验吧。' : '登录后可聚合对局与实验快照。'}
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-border border-t border-border">
+          <ul className="motion-stagger mt-2 divide-y divide-border border-t border-border">
             {activity.map((item) => (
               <li key={item.id}>
                 <Link to={item.href} className="flex items-baseline justify-between gap-4 py-3 hover:text-accent">

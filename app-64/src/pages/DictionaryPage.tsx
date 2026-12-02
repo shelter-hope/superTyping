@@ -249,7 +249,7 @@ export default function DictionaryPage() {
                   <span className="label-mono w-8 text-right text-[12px]">操作</span>
                 </div>
               </div>
-              <ul className="divide-y divide-border border-y border-border">
+              <ul className="motion-stagger divide-y divide-border border-y border-border">
                 {dictionaries.map((dict) => (
                   <li
                     key={dict.dictId}

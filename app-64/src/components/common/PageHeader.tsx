@@ -19,7 +19,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({ eyebrow, title, description, actions, children }: PageHeaderProps) {
   return (
-    <header className="border-b border-border pb-5">
+    <header className="animate-fade-rise border-b border-border pb-5">
       <div className="flex items-center gap-3">
         <span className="status-light mt-0.5" />
         <span className="label-mono text-muted-foreground">{eyebrow}</span>

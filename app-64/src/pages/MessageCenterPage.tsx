@@ -292,7 +292,7 @@ export default function MessageCenterPage() {
                 还没有任何会话。去<Link to={SOCIAL_PATHS.friends} className="underline underline-offset-4">好友名册</Link>找一位朋友开始聊天。
               </p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="motion-stagger divide-y divide-border">
                 {conversations.map((conv) => {
                   const isGroup = conv.conversationType === 2 && !!conv.groupId;
                   const title = isGroup ? (conv.groupName ?? '群聊') : (conv.senderName ?? '未知');
@@ -374,7 +374,7 @@ export default function MessageCenterPage() {
             {friendRequests.length === 0 ? (
               <p className="px-1 py-10 text-[13px] text-muted-foreground">没有待处理的好友请求。</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="motion-stagger divide-y divide-border">
                 {friendRequests.map((request) => (
                   <li key={request.id} className="flex items-start gap-4 px-1 py-4">
                     <SquareAvatar name={request.senderName} />
@@ -415,7 +415,7 @@ export default function MessageCenterPage() {
             {systemMessages.length === 0 ? (
               <p className="px-1 py-10 text-[13px] text-muted-foreground">暂时没有系统消息。</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="motion-stagger divide-y divide-border">
                 {systemMessages.map((message) => (
                   <li
                     key={`${message.type}-${message.id}`}

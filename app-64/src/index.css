@@ -465,6 +465,79 @@
   .animate-loading-sweep {
     animation: loading-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
+
+  /* 页面/卡片入场：从下方轻浮起，统一缓动，避免各页面自造关键帧 */
+  @keyframes fade-rise {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  .animate-fade-rise {
+    animation: fade-rise 420ms cubic-bezier(0.2, 0, 0.1, 1) both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 320ms ease-out both;
+  }
+
+  /* 列表错峰入场：仅前 8 项递增延迟，长列表不会让末项等待过久 */
+  .motion-stagger > * {
+    animation: fade-rise 380ms cubic-bezier(0.2, 0, 0.1, 1) both;
+  }
+
+  .motion-stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .motion-stagger > *:nth-child(2) { animation-delay: 30ms; }
+  .motion-stagger > *:nth-child(3) { animation-delay: 60ms; }
+  .motion-stagger > *:nth-child(4) { animation-delay: 90ms; }
+  .motion-stagger > *:nth-child(5) { animation-delay: 120ms; }
+  .motion-stagger > *:nth-child(6) { animation-delay: 150ms; }
+  .motion-stagger > *:nth-child(7) { animation-delay: 180ms; }
+  .motion-stagger > *:nth-child(8) { animation-delay: 210ms; }
+  .motion-stagger > *:nth-child(n + 9) { animation-delay: 240ms; }
+
+  /* 悬停抬升：只在精确指针设备启用，触屏不会残留 hover 位移 */
+  @media (hover: hover) and (pointer: fine) {
+    .motion-lift {
+      transition: transform 180ms cubic-bezier(0.2, 0, 0.1, 1), border-color 180ms ease;
+    }
+
+    .motion-lift:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* 视差层：--depth 为位移倍率，数值越大越靠近镜头 */
+  .parallax-scene {
+    contain: paint;
+  }
+
+  .parallax-layer {
+    transform: translate3d(
+      calc(var(--parallax-x, 0) * var(--depth, 10) * 1px),
+      calc(var(--parallax-y, 0) * var(--depth, 10) * 1px),
+      0
+    );
+    will-change: transform;
+  }
+
+  .parallax-fade {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--background)) 0%,
+      hsl(var(--background) / 0.92) 28%,
+      hsl(var(--background) / 0.35) 58%,
+      transparent 78%
+    );
+  }
+
+  .parallax-silhouette {
+    background: radial-gradient(ellipse at bottom, hsl(var(--foreground) / 0.16), transparent 65%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -472,5 +545,16 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .motion-stagger > *,
+  .animate-fade-rise,
+  .animate-fade-in {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  .motion-lift:hover {
+    transform: none !important;
   }
 }

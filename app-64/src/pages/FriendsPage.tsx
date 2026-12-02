@@ -219,7 +219,7 @@ export default function FriendsPage() {
               还没有好友。用右上角的「添加好友」搜索用户名。
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-border border-t border-border">
+            <ul className="motion-stagger mt-3 divide-y divide-border border-t border-border">
               {friends.map((friend) => (
                 <li key={friend.id ?? friend.userId} className="flex items-center gap-4 py-4">
                   <SquareAvatar name={friend.username} />
@@ -292,7 +292,7 @@ export default function FriendsPage() {
                 没有待处理的申请。
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-border border-t border-border">
+              <ul className="motion-stagger mt-3 divide-y divide-border border-t border-border">
                 {requests.map((request) => (
                   <li key={request.id} className="py-4">
                     <div className="flex items-start gap-3">
@@ -338,7 +338,7 @@ export default function FriendsPage() {
                   {blocked.length} 位
                 </span>
               </div>
-              <ul className="mt-3 divide-y divide-border border-t border-border">
+              <ul className="motion-stagger mt-3 divide-y divide-border border-t border-border">
                 {blocked.map((friend) => (
                   <li
                     key={friend.userId}

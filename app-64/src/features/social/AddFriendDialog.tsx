@@ -106,7 +106,7 @@ export function AddFriendDialog({ open, onOpenChange, onSent }: AddFriendDialogP
               </p>
             ) : (
               <ScrollArea className="mt-2 h-[240px] border-y border-border">
-                <ul className="divide-y divide-border">
+                <ul className="motion-stagger divide-y divide-border">
                   {results.map((result) => (
                     <li key={result.userId ?? result.id} className="flex items-center gap-3 py-3">
                       <SquareAvatar name={result.username} size="sm" />
