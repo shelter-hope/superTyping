@@ -46,6 +46,8 @@
 |------|------|------|
 | [api/frontend-backend-integration.md](api/frontend-backend-integration.md) | 前后端接口约定与错误码 | 现状 |
 | [app-64/docs/API.md](../app-64/docs/API.md) | 前端侧接口说明 | 现状 |
+| [archive/fullstack-audit-2026-12-02.md](archive/fullstack-audit-2026-12-02.md) | 路由/请求/API 契约全链路排查问题清单与修复建议 | 已修复 |
+| [archive/fullstack-audit-fix-log-2026-12-02.md](archive/fullstack-audit-fix-log-2026-12-02.md) | 25 项全栈问题分阶段修复记录（编号/方案/验证） | 已完成 |
 | [internal-call-map.md](../typingGame/docs/internal-call-map.md) | 内部服务调用图谱 | 现状 |
 
 ## C5 数据库
