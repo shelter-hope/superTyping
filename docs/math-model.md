@@ -20,6 +20,8 @@ v1（线性有界积分器）的问题是均衡难度不唯一：只要 `A = A*`
 | `δ` | 0.05 | 单步上限 `step` |
 | `n_ref` | 20 | 低字数样本基准 `keystrokeReference` |
 | `M_cold` | 2.0 | 冷启动步长倍率 `coldStartStepMultiplier` |
+| `γ` | 0.05 | 时间衰减系数（每天）`timeDecayPerDay` |
+| `f_decay` | 0.8 | 时间衰减下限 `timeDecayFloor` |
 | `D` | [0.15, 0.95]，初始 0.30 | 难度系数 |
 | `v_max` | 150 字符/分钟 | 速度归一化上界 |
 | `v_ref` | 120 字符/分钟 | 速度设定点的参考速度 |
@@ -74,6 +76,14 @@ D_t = clamp( D_prev + clamp( λ_eff * e / k, -δ, +δ ),  D_min, D_max )
 - 冷启动（`D_prev` 仍等于初始难度）时单步上限放大为 `δ * M_cold`，首次对局快速脱离默认难度；一旦难度离开初始值就恢复正常步长。
 
 上调慢下调快（`λ_up < λ_down`）是有意的：对玩家来说，被逼太紧比练太松更难受，所以回退要快、推进要稳。
+
+**跨局时间衰减**。跨局读取上次难度时，若距上次对局已过 `t` 天，先按时间衰减再进入积分：
+
+```
+D_start = D_last * max( f_decay,  1 - γ * t )
+```
+
+`γ = timeDecayPerDay`（默认 0.05），`f_decay = timeDecayFloor`（默认 0.8）。久未练习的玩家从更低难度热身，但最多回退 20%，不会跌穿地板。没有历史难度或没有最后对局时间时不做衰减。
 
 ## 2. 目标难度与能力估计
 
@@ -157,7 +167,7 @@ v1 用 `weightComposure` 兼任「易错字符增益」，语义被复用；v2 �
 
 - `com.typinggame.game.rule.DifficultyEngine`：`nextDifficulty`（唯一的难度更新）、`targetDifficulty`、`thetaAccuracy`、`predictedAccuracy`
 - `com.typinggame.game.rule.DifficultyRule`：缺省参数与配置字段
-- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`coldStartStepMultiplier∈[1,5]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
+- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`coldStartStepMultiplier∈[1,5]`、`timeDecayPerDay/timeDecayFloor∈[0,1]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
 - `com.typinggame.game.service.rule.RuleConfigService`：把新字段写进 `rule_config.config_json`
 - `GameRoundServiceImpl.completeRound`：唯一的轮内积分，管理端「重新调整」会走同一条 `nextDifficulty`
 - `GameConfigServiceImpl.getNextRound`：只投影已结算难度

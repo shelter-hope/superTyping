@@ -26,6 +26,10 @@ public class DifficultyRule {
     private double keystrokeReference = 20.0;
     /** 冷启动探测倍率：难度仍停在初始值时放大单步上限，让首次对局快速收敛到真实水平。 */
     private double coldStartStepMultiplier = 2.0;
+    /** 跨局时间衰减：距上次对局每过一天难度衰减的比例，0 表示不随时间衰减。 */
+    private double timeDecayPerDay = 0.05;
+    /** 时间衰减下限：难度最多回退到该比例（0.8 即最多回退 20%）。 */
+    private double timeDecayFloor = 0.8;
     /** 上调阻尼：准确率高于目标时，每轮走完误差的多少（慢）。 */
     private double lambdaUp = 0.25;
     /** 下调阻尼：准确率低于目标时，每轮走完误差的多少（快）。 */

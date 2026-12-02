@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Date;
 
 /**
  * 领域服务实现：承接 Controller/用例编排。
@@ -114,6 +115,8 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
         copy.setDeadband(source.getDeadband());
         copy.setKeystrokeReference(source.getKeystrokeReference());
         copy.setColdStartStepMultiplier(source.getColdStartStepMultiplier());
+        copy.setTimeDecayPerDay(source.getTimeDecayPerDay());
+        copy.setTimeDecayFloor(source.getTimeDecayFloor());
         copy.setLambdaUp(source.getLambdaUp());
         copy.setLambdaDown(source.getLambdaDown());
         copy.setSpeedErrorScale(source.getSpeedErrorScale());
@@ -153,7 +156,17 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
     }
 
     private double storedDifficulty(UserModelParams userParams, ModelInitParams weights, DifficultyRule rule) {
-        return weight(firstNonNull(userParams == null ? null : userParams.getLastDifficulty(), weights.getInitDifficulty()), rule.getInitialDifficulty());
+        double difficulty = weight(firstNonNull(userParams == null ? null : userParams.getLastDifficulty(), weights.getInitDifficulty()), rule.getInitialDifficulty());
+        // 有历史难度且记录过最后对局时间时，按距上次对局的天数衰减，久未练习的玩家从更低难度重新热身。
+        if (userParams != null && userParams.getLastDifficulty() != null && userParams.getLastAdjustTime() != null) {
+            difficulty = DifficultyEngine.timeDecayedDifficulty(rule, difficulty, daysSince(userParams.getLastAdjustTime()));
+        }
+        return difficulty;
+    }
+
+    private static double daysSince(Date lastAdjustTime) {
+        long elapsedMillis = Math.max(0, System.currentTimeMillis() - lastAdjustTime.getTime());
+        return elapsedMillis / 86_400_000.0;
     }
 
     private double weight(BigDecimal value, double fallback) {

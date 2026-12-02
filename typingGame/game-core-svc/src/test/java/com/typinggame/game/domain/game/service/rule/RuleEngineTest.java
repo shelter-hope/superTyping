@@ -64,6 +64,19 @@ class RuleEngineTest {
     }
 
     @Test
+    void crossGameDifficultyDecaysWithDaysSinceLastGame() {
+        DifficultyRule rule = new DifficultyRule(); // timeDecayPerDay=0.05、timeDecayFloor=0.8
+        // 无时间差不衰减
+        assertEquals(0.90, DifficultyEngine.timeDecayedDifficulty(rule, 0.90, 0), 0.0001);
+        // 4 天衰减 20%，回到 0.90 * 0.8
+        assertEquals(0.72, DifficultyEngine.timeDecayedDifficulty(rule, 0.90, 4), 0.0001);
+        // 超过下限后不再继续衰减，最多回退到 0.8 比例
+        assertEquals(0.72, DifficultyEngine.timeDecayedDifficulty(rule, 0.90, 30), 0.0001);
+        // 纯衰减函数不负责夹紧下界，越界由 nextDifficulty 的 clamp 兜底
+        assertEquals(0.15 * 0.8, DifficultyEngine.timeDecayedDifficulty(rule, 0.15, 30), 0.0001);
+    }
+
+    @Test
     void thetaAndTargetDifficultyFollowTheLogisticModel() {
         DifficultyRule rule = new DifficultyRule();
         double theta = DifficultyEngine.thetaAccuracy(rule, 0.30);

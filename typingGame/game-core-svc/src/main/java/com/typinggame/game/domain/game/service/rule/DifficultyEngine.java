@@ -97,6 +97,16 @@ public final class DifficultyEngine {
         return logistic(Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope()) * (theta - difficulty));
     }
 
+    /** 跨局时间衰减：距上次对局 daysSinceLastGame 天，难度按 1 - timeDecayPerDay×天 回退，最多回退到 timeDecayFloor 比例。 */
+    public static double timeDecayedDifficulty(DifficultyRule rule, double difficulty, double daysSinceLastGame) {
+        if (daysSinceLastGame <= 0) {
+            return difficulty;
+        }
+        double floor = clamp(rule.getTimeDecayFloor(), 0, 1);
+        double factor = Math.max(floor, 1.0 - Math.max(0.0, rule.getTimeDecayPerDay()) * daysSinceLastGame);
+        return difficulty * factor;
+    }
+
     public static double logit(double accuracy) {
         double safe = clamp(accuracy, LOGIT_EPS, 1 - LOGIT_EPS);
         return Math.log(safe / (1 - safe));
