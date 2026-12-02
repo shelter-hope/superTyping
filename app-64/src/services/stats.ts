@@ -5,7 +5,6 @@ import { apiClient } from '@/db/client';
 import type { CharacterStat } from '@/types/database';
 
 export async function updateCharacterStat(
-  userId: number,
   character: string,
   isCorrect: boolean
 ): Promise<void> {
@@ -15,29 +14,27 @@ export async function updateCharacterStat(
 }
 
 export async function updateCharacterStatsBatch(
-  userId: number,
   updates: Array<{ charValue: string; isCorrect: boolean }>
 ): Promise<void> {
   await apiClient.post('/stats/character/batch', { updates });
 }
 
-export async function getUserCharacterStats(userId: number): Promise<CharacterStat[]> {
-  const response = await apiClient.get('/stats/character', {
-    params: { userId }
+/** 字符统计按认证上下文取当前用户，后端不接受 userId。 */
+export async function getUserCharacterStats(): Promise<CharacterStat[]> {
+  const response = await apiClient.get('/stats/character');
+  return response.data.data || [];
+}
+
+export async function getWeakCharacters(limit = 10): Promise<CharacterStat[]> {
+  const response = await apiClient.get('/stats/character/weak', {
+    params: { limit }
   });
   return response.data.data || [];
 }
 
-export async function getWeakCharacters(userId: number, limit = 10): Promise<CharacterStat[]> {
+export async function getMostErrorCharacters(limit = 10): Promise<CharacterStat[]> {
   const response = await apiClient.get('/stats/character/weak', {
-    params: { userId, limit }
-  });
-  return response.data.data || [];
-}
-
-export async function getMostErrorCharacters(userId: number, limit = 10): Promise<CharacterStat[]> {
-  const response = await apiClient.get('/stats/character/weak', {
-    params: { userId, limit }
+    params: { limit }
   });
   return response.data.data || [];
 }

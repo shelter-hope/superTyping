@@ -48,7 +48,7 @@ function StatCell({
     <div className="border-r border-b border-border px-4 py-4">
       <div className="label-mono text-[12px]">{label}</div>
       <div className={`mono-num mt-2 text-[26px] leading-none ${tone}`}>{value}</div>
-      {note ? <div className="label-mono mt-2 text-[11px] opacity-60">{note}</div> : null}
+      {note ? <div className="label-mono mt-2 text-[12px] opacity-60">{note}</div> : null}
     </div>
   );
 }
@@ -103,7 +103,7 @@ export default function ProfilePage() {
       setRecords(recordsData);
 
       // 按错误数取 top 20，保证「错误最多」且含大小写（后端 /weak 按 error_count DESC）
-      const statsData = await getMostErrorCharacters(user.userId, 20);
+      const statsData = await getMostErrorCharacters(20);
       setCharStats(statsData);
 
       const stats = await getUserStats(user.userId);
@@ -201,11 +201,11 @@ export default function ProfilePage() {
               <h2 className="font-serif text-[24px] leading-tight break-words">{getDisplayName(displayProfile)}</h2>
               <p className="mono-num mt-2 text-[12px] text-muted-foreground">@{displayProfile.username}</p>
               {displayProfile.role === 'admin' ? (
-                <span className="label-mono mt-3 inline-block border border-accent/40 px-1.5 py-1 text-[11px] text-accent">
+                <span className="label-mono mt-3 inline-block border border-accent/40 px-1.5 py-1 text-[12px] text-accent">
                   管理员 · admin
                 </span>
               ) : (
-                <span className="label-mono mt-3 inline-block border border-border px-1.5 py-1 text-[11px]">
+                <span className="label-mono mt-3 inline-block border border-border px-1.5 py-1 text-[12px]">
                   训练者 · trainee
                 </span>
               )}
@@ -278,7 +278,7 @@ export default function ProfilePage() {
                     className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border py-3"
                   >
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[12px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="mono-num text-[13px]">{record.totalScore} 分</span>
                       <span className="mono-num text-[12px] text-muted-foreground">轮 {record.roundNum}</span>
                       <span className="mono-num text-[12px] text-muted-foreground">
@@ -308,7 +308,7 @@ export default function ProfilePage() {
                     className="flex items-baseline justify-between gap-3 border-r border-b border-border px-4 py-3"
                   >
                     <div className="flex min-w-0 items-baseline gap-3">
-                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[12px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="font-serif text-[19px] leading-none">
                         {stat.charValue === ' ' ? '空格' : stat.charValue}
                       </span>
@@ -337,7 +337,7 @@ export default function ProfilePage() {
                     className="flex items-baseline justify-between gap-3 border-r border-b border-border px-4 py-3"
                   >
                     <div className="flex min-w-0 items-baseline gap-2">
-                      <span className="label-mono text-[11px]">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="label-mono text-[12px]">{String(index + 1).padStart(2, '0')}</span>
                       <span className="font-serif text-[19px] leading-none">
                         {pair.expectedChar === ' ' ? '空格' : pair.expectedChar}
                       </span>
@@ -385,7 +385,7 @@ export default function ProfilePage() {
             {aiSummary != null && (
               <div className="mt-4 border border-border">
                 <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-                  <span className="label-mono text-[11px]">system prompt · 可复制</span>
+                  <span className="label-mono text-[12px]">system prompt · 可复制</span>
                   <span className="mono-num text-[12px] text-muted-foreground">{aiSummary.suggestedMode}</span>
                 </div>
                 <pre className="max-h-48 overflow-y-auto px-4 py-3 font-sans text-[12px] leading-[1.9] whitespace-pre-wrap break-words">

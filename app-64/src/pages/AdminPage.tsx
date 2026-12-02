@@ -1,5 +1,5 @@
 // 管理员页面
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import {
@@ -126,7 +126,7 @@ export default function AdminPage() {
                     <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
                     {tab.name}
                   </span>
-                  {active ? <span className="text-[11px] text-accent">●</span> : null}
+                  {active ? <span className="text-[12px] text-accent">●</span> : null}
                 </button>
               );
             })}
@@ -174,19 +174,28 @@ function DashboardView() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const initializedRef = useRef(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
-    load();
+    // StrictMode 开发态会重复执行 effect，首屏只请求一次（F-22）
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    void load();
   }, []);
 
   async function load() {
+    // 请求序号守卫：刷新/卸载后丢弃过期响应（F-10）
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
-      setOverview(await adminGetOverview());
+      const data = await adminGetOverview();
+      if (requestId === requestIdRef.current) setOverview(data);
     } catch (e) {
+      if (requestId !== requestIdRef.current) return;
       toast({ title: '加载概览失败', description: e instanceof Error ? e.message : '未知错误', variant: 'destructive' });
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }
 

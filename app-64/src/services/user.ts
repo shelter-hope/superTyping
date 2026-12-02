@@ -1,7 +1,7 @@
 /**
  * user 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
-import { apiClient } from '@/db/client';
+import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 import type { Profile } from '@/types/database';
 
 export async function getProfile(userId: number): Promise<Profile | null> {
@@ -24,13 +24,9 @@ export async function uploadAvatar(userId: number, file: File): Promise<string> 
   formData.append('file', file);
   const response = await apiClient.post(`/profiles/${userId}/avatar`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: LONG_REQUEST_TIMEOUT_MS,
   });
   return response.data.data;
-}
-
-export async function getAllProfiles(): Promise<Profile[]> {
-  const response = await apiClient.get('/profiles');
-  return response.data.data || [];
 }
 
 export interface UserStats {

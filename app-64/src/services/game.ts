@@ -21,17 +21,6 @@ export async function getUserGameRecords(userId: number, limit = 50): Promise<Ga
   return response.data.data || [];
 }
 
-export async function getUserGameRecordsByDateRange(
-  userId: number,
-  startDate: string,
-  endDate?: string
-): Promise<GameRecord[]> {
-  const response = await apiClient.get('/game/records', {
-    params: { userId, startDate, endDate, limit: 100 } 
-  });
-  return response.data.data || [];
-}
-
 export async function getUserBestRecord(userId: number, gameMode: GameMode): Promise<GameRecord | null> {
   const response = await apiClient.get('/game/best', {
     params: { userId, mode: gameMode }
@@ -187,33 +176,6 @@ export async function updateGameCharTypes(gameMode: string, charTypes: string[])
   return response.data.data === true;
 }
 
-export async function saveGameConfig(config: any): Promise<boolean> {
-  const response = await apiClient.post('/game/config', config);
-  return response.data.data;
-}
-
-export async function updateGameState(state: 'pause' | 'resume' | 'exit'): Promise<boolean> {
-  const response = await apiClient.post('/game/state', { state });
-  return response.data.data;
-}
-
-export async function adjustGameParams(params: any): Promise<boolean> {
-  const response = await apiClient.post('/game/params', params);
-  return response.data.data;
-}
-
-export async function recordRoundData(roundData: any): Promise<boolean> {
-  const response = await apiClient.post('/game/round-data', roundData);
-  return response.data.data;
-}
-
-export async function exportGameData(recordId: number, format: 'excel' | 'json'): Promise<string> {
-  const response = await apiClient.get(`/game/export/${recordId}`, {
-    params: { format }
-  });
-  return response.data.data;
-}
-
 export async function getLeaderboard(gameMode: GameMode, limit = 50): Promise<LeaderboardEntry[]> {
   const response = await apiClient.get('/leaderboard', {
     params: { mode: gameMode, limit }
@@ -221,7 +183,8 @@ export async function getLeaderboard(gameMode: GameMode, limit = 50): Promise<Le
   return response.data.data || [];
 }
 
-export async function getUserRank(userId: number, gameMode: GameMode): Promise<number | null> {
+/** 当前登录用户在指定模式下的排名；后端按认证上下文取用户，无需传 userId。 */
+export async function getUserRank(gameMode: GameMode): Promise<number | null> {
   const response = await apiClient.get('/leaderboard/my-rank', {
     params: { mode: gameMode }
   });

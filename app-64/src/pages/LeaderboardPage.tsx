@@ -57,15 +57,21 @@ export default function LeaderboardPage() {
   });
   const [myRank, setMyRank] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<BoardMode>('endless');
   const highlightedRef = useRef<HTMLLIElement>(null);
+  const initializedRef = useRef(false);
+  const requestIdRef = useRef(0);
   const { toast } = useToast();
 
   useEffect(() => {
-    loadLeaderboards();
+    // StrictMode 开发态会重复执行 effect，用 ref 保证首屏只发一轮请求（F-22）
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    void loadLeaderboards();
   }, []);
 
   useEffect(() => {
@@ -83,23 +89,31 @@ export default function LeaderboardPage() {
       setMyRank(null);
       return;
     }
-    getUserRank(user.userId, activeTab)
+    getUserRank(activeTab)
       .then((rank) => setMyRank(rank))
       .catch(() => setMyRank(null));
   }, [user, activeTab]);
 
   async function loadLeaderboards() {
+    // 请求序号守卫：切页/重复点击只保留最后一次响应，避免回写已卸载组件（F-10）
+    const requestId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
     try {
       const [endless, dictionary, limit] = await Promise.all([
         getLeaderboard('endless', 50),
         getLeaderboard('dictionary', 50),
         getLeaderboard('limit', 50),
       ]);
+      if (requestId !== requestIdRef.current) return;
       setBoards({ endless, dictionary, limit });
-    } catch (error) {
-      console.error('加载排行榜失败:', error);
+    } catch (err) {
+      if (requestId !== requestIdRef.current) return;
+      // 失败与“无数据”必须可区分：保留错误态并给出重试入口（F-13）
+      console.error('加载排行榜失败:', err);
+      setError(err instanceof Error ? err.message : '请稍后重试');
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }
 
@@ -163,12 +177,12 @@ export default function LeaderboardPage() {
     return (
       <div>
         <div className="hidden grid-cols-[3rem_minmax(0,1fr)_4.5rem_6rem_7rem_6rem] items-center gap-4 py-2 md:grid">
-          <span className="label-mono text-[11px]">名次</span>
-          <span className="label-mono text-[11px]">玩家</span>
-          <span className="label-mono text-[11px] text-right">轮数</span>
-          <span className="label-mono text-[11px] text-right">准确率</span>
-          <span className="label-mono text-[11px] text-right">速度 · CPM</span>
-          <span className="label-mono text-[11px] text-right">得分</span>
+          <span className="label-mono text-[12px]">名次</span>
+          <span className="label-mono text-[12px]">玩家</span>
+          <span className="label-mono text-[12px] text-right">轮数</span>
+          <span className="label-mono text-[12px] text-right">准确率</span>
+          <span className="label-mono text-[12px] text-right">速度 · CPM</span>
+          <span className="label-mono text-[12px] text-right">得分</span>
         </div>
 
         <ol className="divide-y divide-border border-y border-border">
@@ -239,6 +253,13 @@ export default function LeaderboardPage() {
 
       {loading ? (
         <LoadingNote label="载入榜单 · LOADING" />
+      ) : error ? (
+        <div className="mt-10 border-y border-border py-10 text-center">
+          <p className="text-[13px] text-muted-foreground">榜单加载失败：{error}</p>
+          <Button className="mt-4" variant="outline" size="sm" onClick={() => void loadLeaderboards()}>
+            重试
+          </Button>
+        </div>
       ) : (
         <>
           <div className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
@@ -277,7 +298,7 @@ export default function LeaderboardPage() {
 
             {user ? (
               <dl className="flex items-baseline gap-3 pb-2">
-                <dt className="label-mono text-[11px]">我的排名 · MY RANK</dt>
+                <dt className="label-mono text-[12px]">我的排名 · MY RANK</dt>
                 <dd className="mono-num text-[13px]">
                   {myRank ? `第 ${myRank} 名` : '未进入当前榜'}
                 </dd>
@@ -289,9 +310,9 @@ export default function LeaderboardPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="font-serif text-xl leading-none">榜单</h2>
-                <span className="label-mono text-[11px]">TOP 50</span>
+                <span className="label-mono text-[12px]">TOP 50</span>
               </div>
-              <span className="label-mono text-[11px]">
+              <span className="label-mono text-[12px]">
                 {MODE_META[activeTab].label} · {MODE_META[activeTab].en}
               </span>
             </div>
