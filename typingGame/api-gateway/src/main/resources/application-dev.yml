@@ -10,5 +10,5 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
-            # dev 必须显式提供允许的来源，避免误用本地默认值上线
-            allowedOriginPatterns: ${CORS_ALLOWED_ORIGIN}
+            # dev 默认放行本地前端；部署到共享环境时必须显式注入 CORS_ALLOWED_ORIGIN
+            allowedOriginPatterns: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
