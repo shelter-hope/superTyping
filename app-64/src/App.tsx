@@ -4,6 +4,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { GameConfigProvider } from '@/contexts/GameConfigContext';
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/common/Header';
+import AppNav from '@/components/common/AppNav';
 import Footer from '@/components/common/Footer';
 import ProtectedRoute from '@/components/common/ProtectedRoute';
 import routes from './routes';
@@ -52,6 +53,7 @@ function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
+      {!immersive && <AppNav />}
       <main className="flex-grow">
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
