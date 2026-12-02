@@ -1,7 +1,7 @@
 /**
  * ai 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
-import { apiClient } from '@/db/client';
+import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 
 export interface AiTrainingSummary {
   contextForPrompt: string;
@@ -24,7 +24,10 @@ export interface AiChatResponse {
 }
 
 export async function postAiChat(message: string, conversationId?: number): Promise<AiChatResponse> {
-  const response = await apiClient.post('/ai/chat', { message, conversationId });
+  // 同步对话需等待 LLM 返回，使用长超时，避免慢响应被默认 15s 提前中断
+  const response = await apiClient.post('/ai/chat', { message, conversationId }, {
+    timeout: LONG_REQUEST_TIMEOUT_MS,
+  });
   return response.data.data;
 }
 

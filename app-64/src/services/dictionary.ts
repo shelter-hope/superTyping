@@ -1,7 +1,7 @@
 /**
  * dictionary 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
-import { apiClient } from '@/db/client';
+import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 import type { CustomDictionary, SystemDictionary } from '@/types/database';
 
 export async function createCustomDictionary(
@@ -18,6 +18,7 @@ export async function createCustomDictionary(
     headers: {
       'Content-Type': 'multipart/form-data',
     },
+    timeout: LONG_REQUEST_TIMEOUT_MS,
   });
   return response.data.data;
 }
