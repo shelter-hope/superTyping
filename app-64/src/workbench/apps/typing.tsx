@@ -12,7 +12,7 @@ const DictionaryPage = lazy(() => import('@/pages/DictionaryPage'));
 
 export const typingApp: WorkbenchAppManifest = {
   id: 'typing',
-  title: '打字进化',
+  title: '键域',
   blurb: '对局、词库、趋势与个人档案',
   icon: 'keyboard',
   order: 10,
