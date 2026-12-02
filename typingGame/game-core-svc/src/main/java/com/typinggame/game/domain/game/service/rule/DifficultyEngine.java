@@ -32,15 +32,18 @@ public final class DifficultyEngine {
      * 速度、峰值速度是可选的副信号，按 weight×speedErrorScale 折算到同一量级；
      * 权重为 0 时它们完全不参与，因此「只看准确率」和「只看速度」的配置都能工作。</p>
      *
+     * <p>低字数轮按样本量缩放：keystrokeCount 低于 keystrokeReference 时 λ 等比缩小到
+     * n/n_ref，几个字符的小样本不会把准确率噪声放大成难度跳变；keystrokeCount 未知（≤0）时不缩放。</p>
+     *
      * <p>与 v1 的区别：v1 是线性的有界积分器，均衡点由权重和目标隐式决定，
      * 且任何非零误差都会推动难度，长期在目标附近抖动；v2 在目标附近有死区，
      * 并让调整幅度随误差呈对数增长，离目标越远一步走得越多、越近越稳。</p>
      */
-    public static double nextDifficulty(DifficultyRule rule, double previous, Double accuracy, Double speed, int roundNum, int weakCharCount) {
-        return nextDifficulty(rule, previous, accuracy, speed, null, roundNum, weakCharCount);
+    public static double nextDifficulty(DifficultyRule rule, double previous, Double accuracy, Double speed, int roundNum, int weakCharCount, int keystrokeCount) {
+        return nextDifficulty(rule, previous, accuracy, speed, null, roundNum, weakCharCount, keystrokeCount);
     }
 
-    public static double nextDifficulty(DifficultyRule rule, double previous, Double accuracy, Double speed, Double peakSpeed, int roundNum, int weakCharCount) {
+    public static double nextDifficulty(DifficultyRule rule, double previous, Double accuracy, Double speed, Double peakSpeed, int roundNum, int weakCharCount, int keystrokeCount) {
         double safePrevious = clamp(previous, rule.getMinDifficulty(), rule.getMaxDifficulty());
         if (accuracy == null) {
             return safePrevious;
@@ -58,6 +61,7 @@ public final class DifficultyEngine {
             return safePrevious;
         }
         double lambda = error > 0 ? clamp(rule.getLambdaUp(), 0, 1) : clamp(rule.getLambdaDown(), 0, 1);
+        lambda *= sampleScale(rule, keystrokeCount);
         double move = lambda * error / Math.max(MIN_LOGIT_SLOPE, rule.getLogitSlope());
         double step = Math.max(0.0, rule.getStep());
         return clamp(safePrevious + clamp(move, -step, step), rule.getMinDifficulty(), rule.getMaxDifficulty());
@@ -218,6 +222,14 @@ public final class DifficultyEngine {
         return Math.min(1.0, Math.max(0, rule.getRefPeakSpeed()) / Math.max(1.0, rule.getMaxReferenceSpeed()));
     }
 
+    /** 低字数轮样本缩放：敲击数不足 n_ref 时等比缩小 λ；未知（≤0）时不缩放，保持原行为。 */
+    private static double sampleScale(DifficultyRule rule, int keystrokeCount) {
+        if (keystrokeCount <= 0) {
+            return 1.0;
+        }
+        return clamp(keystrokeCount / Math.max(1.0, rule.getKeystrokeReference()), 0, 1);
+    }
+
     /** 把速度偏差折算成对数几率误差：权重要么为 0（不参与），要么按 speedErrorScale 放大。 */
     private static double speedError(DifficultyRule rule, Double speed, double weight) {
         if (speed == null || weight == 0) {
@@ -266,7 +278,7 @@ public final class DifficultyEngine {
         for (int round = 1; round <= count; round++) {
             Double accuracy = valueAt(accuracies, round - 1, rule.getTargetAccuracy());
             Double speed = valueAt(speeds, round - 1, 0.0);
-            previous = nextDifficulty(rule, previous, accuracy, speed, round, 0);
+            previous = nextDifficulty(rule, previous, accuracy, speed, round, 0, 0);
             Outcome outcome = outcome(rule, previous,
                     SIM_DEFAULT_MIN_SPEED, SIM_DEFAULT_MAX_SPEED,
                     SIM_DEFAULT_MIN_LENGTH, SIM_DEFAULT_MAX_LENGTH);

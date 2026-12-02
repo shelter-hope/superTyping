@@ -21,6 +21,7 @@ public final class RuleValidator {
             throw new IllegalArgumentException("logit 斜率 k 必须落在 [1, 20]");
         }
         requireRange("准确率死区", rule.getDeadband(), 0, 0.1);
+        requirePositive("低字数样本基准", rule.getKeystrokeReference());
         requireExclusiveRange("上调阻尼", rule.getLambdaUp(), 0, 1);
         requireExclusiveRange("下调阻尼", rule.getLambdaDown(), 0, 1);
         requireRange("速度偏差折算", rule.getSpeedErrorScale(), 0, 10);

@@ -165,7 +165,7 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         Double accuracy = record.getAccuracyRatio() != null
                 ? record.getAccuracyRatio().doubleValue()
                 : (record.getAvgAccuracy() == null ? null : record.getAvgAccuracy().doubleValue());
-        double next = DifficultyEngine.nextDifficulty(rule, base, accuracy, null, Math.max(1, safeInt(record.getRoundNum())), 0);
+        double next = DifficultyEngine.nextDifficulty(rule, base, accuracy, null, Math.max(1, safeInt(record.getRoundNum())), 0, safeInt(record.getTotalChars()));
         return BigDecimal.valueOf(next).setScale(4, RoundingMode.HALF_UP);
     }
 

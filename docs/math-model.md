@@ -8,7 +8,7 @@ v1（线性有界积分器）的问题是均衡难度不唯一：只要 `A = A*`
 
 ## 1. 状态与一次更新
 
-记本轮准确率 `A ∈ [0,1]`（大于 1 时先除以 100），当前速度 `v`，历史峰值 `v_h`，上一轮难度 `D_prev`。默认参数：
+记本轮准确率 `A ∈ [0,1]`（大于 1 时先除以 100），当前速度 `v`，历史峰值 `v_h`，本轮敲击数 `n`，上一轮难度 `D_prev`。默认参数：
 
 | 符号 | 默认 | 含义 |
 | :--- | :--- | :--- |
@@ -18,6 +18,7 @@ v1（线性有界积分器）的问题是均衡难度不唯一：只要 `A = A*`
 | `λ_up` | 0.25 | 升难度步长系数 `lambdaUp` |
 | `λ_down` | 0.5 | 降难度步长系数 `lambdaDown` |
 | `δ` | 0.05 | 单步上限 `step` |
+| `n_ref` | 20 | 低字数样本基准 `keystrokeReference` |
 | `D` | [0.15, 0.95]，初始 0.30 | 难度系数 |
 | `v_max` | 150 字符/分钟 | 速度归一化上界 |
 | `v_ref` | 120 字符/分钟 | 速度设定点的参考速度 |
@@ -57,8 +58,9 @@ e = e_A + e_S + e_H
 
 λ = λ_up    当 e > 0
 λ = λ_down  当 e < 0
+λ_eff = λ * min(1, n / n_ref)   当 n 已知（本轮敲击数），否则 λ_eff = λ
 
-D_t = clamp( D_prev + clamp( λ * e / k, -δ, +δ ),  D_min, D_max )
+D_t = clamp( D_prev + clamp( λ_eff * e / k, -δ, +δ ),  D_min, D_max )
 ```
 
 - `e = 0`（含死区内）时 `D_t = clamp(D_prev)`，难度原地不动。
@@ -67,6 +69,7 @@ D_t = clamp( D_prev + clamp( λ * e / k, -δ, +δ ),  D_min, D_max )
 - `A = 0.75`：差 `-0.636`，`ΔD = -0.053`，截成 `-0.05`。
 - `A = 0.88` 与 `A = 0.82` 都落在 `±0.03` 死区里，`ΔD = 0`。
 - 永远有 `|D_t - D_prev| ≤ δ`，且 `D` 留在 `[D_min, D_max]`。
+- 低字数轮 `n < n_ref` 时 `λ` 等比缩小到 `n/n_ref`：几个字符的小样本准确率噪声大，走得越少越稳；`n` 未知（跨局入口或离线仿真）时按 1 处理，不缩放。
 
 上调慢下调快（`λ_up < λ_down`）是有意的：对玩家来说，被逼太紧比练太松更难受，所以回退要快、推进要稳。
 
@@ -152,7 +155,7 @@ v1 用 `weightComposure` 兼任「易错字符增益」，语义被复用；v2 �
 
 - `com.typinggame.game.rule.DifficultyEngine`：`nextDifficulty`（唯一的难度更新）、`targetDifficulty`、`thetaAccuracy`、`predictedAccuracy`
 - `com.typinggame.game.rule.DifficultyRule`：缺省参数与配置字段
-- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
+- `com.typinggame.game.rule.RuleValidator`：校验 `logitSlope∈[1,20]`、`deadband∈[0,0.1]`、`keystrokeReference>0`、`lambdaUp/lambdaDown∈(0,1]`、`step∈(0,0.2]`、`speedErrorScale∈[0.1,10]`
 - `com.typinggame.game.service.rule.RuleConfigService`：把新字段写进 `rule_config.config_json`
 - `GameRoundServiceImpl.completeRound`：唯一的轮内积分，管理端「重新调整」会走同一条 `nextDifficulty`
 - `GameConfigServiceImpl.getNextRound`：只投影已结算难度

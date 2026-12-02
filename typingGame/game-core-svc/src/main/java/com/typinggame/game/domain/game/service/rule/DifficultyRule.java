@@ -22,6 +22,8 @@ public class DifficultyRule {
     private double logitSlope = 6.0;
     /** 准确率死区：|准确率 − 目标| 不超过该值时不动难度，避免单轮噪声来回抖。 */
     private double deadband = 0.03;
+    /** 低字数轮样本基准：本轮敲击数低于该值时按 n/n_ref 缩小步长，抑制小样本准确率噪声。 */
+    private double keystrokeReference = 20.0;
     /** 上调阻尼：准确率高于目标时，每轮走完误差的多少（慢）。 */
     private double lambdaUp = 0.25;
     /** 下调阻尼：准确率低于目标时，每轮走完误差的多少（快）。 */

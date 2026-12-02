@@ -64,7 +64,7 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
         double previous = previousDifficulty != null
                 ? previousDifficulty
                 : storedDifficulty(userParams, weights, rule);
-        double difficulty = DifficultyEngine.nextDifficulty(rule, previous, recentAccuracy, recentSpeed, roundNum, weakCharCount);
+        double difficulty = DifficultyEngine.nextDifficulty(rule, previous, recentAccuracy, recentSpeed, roundNum, weakCharCount, 0);
         return present(rule, difficulty, roundNum, bounds);
     }
 
@@ -112,6 +112,7 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
         copy.setGain(source.getGain());
         copy.setLogitSlope(source.getLogitSlope());
         copy.setDeadband(source.getDeadband());
+        copy.setKeystrokeReference(source.getKeystrokeReference());
         copy.setLambdaUp(source.getLambdaUp());
         copy.setLambdaDown(source.getLambdaDown());
         copy.setSpeedErrorScale(source.getSpeedErrorScale());

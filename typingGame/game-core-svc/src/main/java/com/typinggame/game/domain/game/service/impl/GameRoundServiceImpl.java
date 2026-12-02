@@ -141,7 +141,8 @@ public class GameRoundServiceImpl implements GameRoundService {
         double before = round.getDifficultyBefore() == null ? rule.getInitialDifficulty() : round.getDifficultyBefore().doubleValue();
         double speed = round.getAvgSpeed() == null ? 0 : round.getAvgSpeed().doubleValue();
         Double observedAccuracy = hasTypedInput(attempts) ? accuracy.doubleValue() : null;
-        double after = DifficultyEngine.nextDifficulty(rule, before, observedAccuracy, speed, round.getRoundNum(), 0);
+        int keystrokeCount = attempts.stream().mapToInt(item -> nonNegative(item.getInputCount())).sum();
+        double after = DifficultyEngine.nextDifficulty(rule, before, observedAccuracy, speed, round.getRoundNum(), 0, keystrokeCount);
         BigDecimal beforeBd = BigDecimal.valueOf(before).setScale(4, RoundingMode.HALF_UP);
         BigDecimal afterBd = BigDecimal.valueOf(after).setScale(4, RoundingMode.HALF_UP);
         round.setDifficultyBefore(beforeBd);
