@@ -90,6 +90,21 @@ class RuleEngineTest {
     }
 
     @Test
+    void rejectsParametersThatWouldFreezeOrSkipTheDeadband() {
+        DifficultyRule frozen = new DifficultyRule();
+        frozen.setLambdaUp(0.0);
+        assertThrows(IllegalArgumentException.class, () -> RuleValidator.validateDifficulty(frozen));
+
+        DifficultyRule bigStep = new DifficultyRule();
+        bigStep.setStep(0.3);
+        assertThrows(IllegalArgumentException.class, () -> RuleValidator.validateDifficulty(bigStep));
+
+        DifficultyRule wideDeadband = new DifficultyRule();
+        wideDeadband.setDeadband(0.15);
+        assertThrows(IllegalArgumentException.class, () -> RuleValidator.validateDifficulty(wideDeadband));
+    }
+
+    @Test
     void defaultMapsTrackAccuracyAndCoverTheOutputRange() {
         DifficultyRule rule = new DifficultyRule();
         assertEquals(3, DifficultyEngine.monsterCount(rule, 0.15, 31));

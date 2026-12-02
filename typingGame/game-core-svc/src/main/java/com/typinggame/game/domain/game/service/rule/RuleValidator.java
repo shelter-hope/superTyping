@@ -15,14 +15,14 @@ public final class RuleValidator {
         requireRange("轮次保留权重", rule.getWeightRound(), 0, 1);
         requireRange("目标准确率", rule.getTargetAccuracy(), 0, 1);
         requireRange("增益（v1 保留字段）", rule.getGain(), 0, 2);
-        requireRange("步长", rule.getStep(), 0, 0.5);
+        requireRange("步长", rule.getStep(), 0, 0.2);
         requirePositive("步长", rule.getStep());
         if (rule.getLogitSlope() < 1 || rule.getLogitSlope() > 20) {
             throw new IllegalArgumentException("logit 斜率 k 必须落在 [1, 20]");
         }
-        requireRange("准确率死区", rule.getDeadband(), 0, 0.2);
-        requireRange("上调阻尼", rule.getLambdaUp(), 0, 1);
-        requireRange("下调阻尼", rule.getLambdaDown(), 0, 1);
+        requireRange("准确率死区", rule.getDeadband(), 0, 0.1);
+        requireExclusiveRange("上调阻尼", rule.getLambdaUp(), 0, 1);
+        requireExclusiveRange("下调阻尼", rule.getLambdaDown(), 0, 1);
         requireRange("速度偏差折算", rule.getSpeedErrorScale(), 0, 10);
         if (rule.getMinDifficulty() < 0 || rule.getMaxDifficulty() > 1 || rule.getMinDifficulty() >= rule.getMaxDifficulty()) {
             throw new IllegalArgumentException("难度区间不合法");
@@ -77,6 +77,13 @@ public final class RuleValidator {
     private static void requirePositive(String name, double value) {
         if (value <= 0) {
             throw new IllegalArgumentException(name + "必须大于 0");
+        }
+    }
+
+    /** 左开右闭区间校验：阻尼系数不允许为 0（否则难度在该方向被冻结），但可为 1（全量跟进）。 */
+    private static void requireExclusiveRange(String name, double value, double min, double max) {
+        if (value <= min || value > max) {
+            throw new IllegalArgumentException(name + "超出区间 (" + min + ", " + max + "]");
         }
     }
 
