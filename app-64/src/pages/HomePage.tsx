@@ -178,7 +178,7 @@ export default function HomePage() {
               </div>
               <div className="mt-3 flex items-baseline gap-2">
                 <span className="text-[12px] tracking-[0.04em]">{cn}</span>
-                <span className="label-mono text-[11px] opacity-60">{en}</span>
+                <span className="label-mono text-[12px] opacity-60">{en}</span>
               </div>
             </div>
           ))}
@@ -221,12 +221,12 @@ export default function HomePage() {
                   className={`pointer-events-none absolute z-10 h-2.5 w-2.5 border-foreground/40 ${c}`}
                 />
               ))}
-              <span className="label-mono absolute top-3 left-3 z-10 text-[11px] text-muted-foreground/70">
+              <span className="label-mono absolute top-3 left-3 z-10 text-[12px] text-ink-tertiary">
                 wave 07
               </span>
 
               <div className="relative h-[236px] sm:h-[268px]">
-                <span className="mono-num absolute top-[56%] left-[8%] text-[20px] text-muted-foreground/80 sm:text-[24px]">
+                <span className="mono-num absolute top-[56%] left-[8%] text-[20px] text-muted-foreground sm:text-[24px]">
                   ther
                 </span>
                 <span className="absolute top-[22%] left-[33%] font-mono text-[22px] text-foreground sm:text-[27px]">
@@ -235,13 +235,13 @@ export default function HomePage() {
                     <span className="block h-full w-[62%] bg-accent" />
                   </span>
                 </span>
-                <span className="mono-num absolute top-[62%] left-[62%] text-[19px] text-muted-foreground/70 sm:text-[22px]">
+                <span className="mono-num absolute top-[62%] left-[62%] text-[19px] text-ink-tertiary sm:text-[22px]">
                   sam
                 </span>
-                <span className="mono-num absolute top-[17%] left-[76%] text-[18px] text-muted-foreground/60 sm:text-[22px]">
+                <span className="mono-num absolute top-[17%] left-[76%] text-[18px] text-ink-tertiary sm:text-[22px]">
                   coat
                 </span>
-                <span className="mono-num absolute top-[80%] left-[48%] text-[15px] text-muted-foreground/50 sm:text-[18px]">
+                <span className="mono-num absolute top-[80%] left-[48%] text-[15px] text-ink-tertiary sm:text-[18px]">
                   ri
                 </span>
               </div>
@@ -254,7 +254,7 @@ export default function HomePage() {
                   <div key={k} className="min-w-[92px]">
                     <div className="mono-num text-[22px] leading-none">{v}</div>
                     <div className="mt-2 h-[1px] w-full bg-border" />
-                    <div className="label-mono mt-2 text-[11px]">{k}</div>
+                    <div className="label-mono mt-2 text-[12px]">{k}</div>
                   </div>
                 ))}
                 <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -297,7 +297,7 @@ export default function HomePage() {
               </div>
               <h3 className="mt-5 display-serif text-[19px]">{m.title}</h3>
               <p className="mt-3 text-[13px] leading-[1.95] text-muted-foreground">{m.body}</p>
-              <p className="mt-4 overflow-x-auto whitespace-nowrap font-mono text-[10.5px] text-muted-foreground/80">
+              <p className="mt-4 overflow-x-auto whitespace-nowrap font-mono text-[10.5px] text-ink-tertiary">
                 {m.data}
               </p>
             </article>
@@ -323,7 +323,7 @@ export default function HomePage() {
               <ul className="md:col-span-7 md:col-start-7">
                 {mode.items.map((item, i) => (
                   <li key={item} className="flex items-baseline gap-4 border-b border-border/70 py-2.5 last:border-0">
-                    <span className="label-mono w-6 shrink-0 text-[11px]">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="label-mono w-6 shrink-0 text-[12px]">{String(i + 1).padStart(2, '0')}</span>
                     <span className="text-[13px]">{item}</span>
                   </li>
                 ))}

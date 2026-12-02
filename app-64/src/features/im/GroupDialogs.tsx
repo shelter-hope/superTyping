@@ -268,15 +268,15 @@ export function GroupManageDialog({
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="truncate">{m.nickname || m.username}</span>
                       {m.role === GROUP_ROLE.OWNER && (
-                        <span className="border border-border px-1 text-[11px] leading-4 text-muted-foreground">群主</span>
+                        <span className="border border-border px-1 text-[12px] leading-4 text-muted-foreground">群主</span>
                       )}
-                      {m.muted && <span className="text-[11px] leading-4 text-destructive">已禁言</span>}
+                      {m.muted && <span className="text-[12px] leading-4 text-destructive">已禁言</span>}
                     </span>
                     {isOwner && m.userId !== selfId && (
                       <span className="flex shrink-0 gap-2">
                         <button
                           type="button"
-                          className="label-mono text-[11px] text-muted-foreground hover:text-foreground"
+                          className="label-mono text-[12px] text-muted-foreground hover:text-foreground"
                           onClick={() => act(() => setGroupMemberMute(groupId, m.userId, !m.muted))}
                         >
                           <ShieldBan className="mr-0.5 inline h-3 w-3" />
@@ -284,7 +284,7 @@ export function GroupManageDialog({
                         </button>
                         <button
                           type="button"
-                          className="label-mono text-[11px] text-muted-foreground hover:text-destructive"
+                          className="label-mono text-[12px] text-muted-foreground hover:text-destructive"
                           onClick={() => act(() => removeGroupMember(groupId, m.userId))}
                         >
                           移出

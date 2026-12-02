@@ -51,7 +51,7 @@ export default function Header() {
           <Link to="/" className="group flex items-baseline gap-2">
             <span className="mb-[3px] h-[6px] w-[6px] shrink-0 rounded-full bg-accent" aria-hidden />
             <span className="display-serif whitespace-nowrap text-[17px] tracking-[0.02em]">实验台</span>
-            <span className="label-mono hidden text-[12px] text-muted-foreground/70 lg:inline">
+            <span className="label-mono hidden text-[12px] text-ink-tertiary lg:inline">
               workbench
             </span>
           </Link>
@@ -84,7 +84,7 @@ export default function Header() {
             className="flex h-9 items-center gap-2 border border-border px-2 text-muted-foreground transition-colors hover:border-accent hover:text-foreground"
           >
             <Search className="size-4" />
-            <span className="label-mono hidden text-[11px] lg:inline">Ctrl+K</span>
+            <span className="label-mono hidden text-[12px] lg:inline">Ctrl+K</span>
           </button>
           {user ? <NotificationBell /> : null}
           {user ? (

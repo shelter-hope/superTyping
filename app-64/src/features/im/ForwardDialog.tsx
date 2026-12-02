@@ -142,7 +142,7 @@ function TargetList({
             className="flex w-full items-center justify-between rounded-none px-1 py-2.5 text-left text-[13px] font-normal hover:bg-muted/40"
           >
             <span className="truncate">{item.title}</span>
-            <span className="label-mono shrink-0 text-[11px] text-muted-foreground">转发</span>
+            <span className="label-mono shrink-0 text-[12px] text-muted-foreground">转发</span>
           </Button>
         </li>
       ))}

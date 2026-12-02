@@ -160,7 +160,7 @@ export function AIChatInterface() {
                 </div>
               ) : (
                 <div key={message.id} className="flex gap-3">
-                  <span className="mt-[7px] shrink-0 text-[11px] leading-none text-accent">●</span>
+                  <span className="mt-[7px] shrink-0 text-[12px] leading-none text-accent">●</span>
                   <div className="max-w-[85%]">
                     <p className="whitespace-pre-wrap break-words text-[13px] leading-7">{message.message}</p>
                     <p className="label-mono mt-2 text-muted-foreground">{stamp(message.created_at)}</p>
@@ -171,7 +171,7 @@ export function AIChatInterface() {
 
             {loading ? (
               <div className="flex items-center gap-3">
-                <span className="text-[11px] leading-none text-accent">●</span>
+                <span className="text-[12px] leading-none text-accent">●</span>
                 <span className="label-mono text-muted-foreground">思考中 · THINKING</span>
               </div>
             ) : null}

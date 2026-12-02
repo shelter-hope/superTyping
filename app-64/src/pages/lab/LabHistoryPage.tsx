@@ -111,7 +111,7 @@ export default function LabHistoryPage() {
                     {run.createdAt ? ` · ${run.createdAt.replace('T', ' ')}` : ''}
                   </p>
                 </div>
-                <span className="label-mono shrink-0 text-[11px]">{run.status}</span>
+                <span className="label-mono shrink-0 text-[12px]">{run.status}</span>
               </button>
             ))}
           </section>
@@ -128,14 +128,14 @@ export default function LabHistoryPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="label-mono text-[11px]">summary</p>
+                  <p className="label-mono text-[12px]">summary</p>
                   <pre className="mt-2 overflow-auto bg-muted/40 p-2 text-[12px] leading-5">
                     {JSON.stringify(selected.summary || {}, null, 2)}
                   </pre>
                 </div>
                 {selected.metrics && (
                   <div>
-                    <p className="label-mono text-[11px]">metrics series keys</p>
+                    <p className="label-mono text-[12px]">metrics series keys</p>
                     <p className="mono-num mt-2 text-[12px] text-muted-foreground">
                       {Object.keys((selected.metrics.series as Record<string, unknown>) || {}).join(' · ') || '—'}
                     </p>

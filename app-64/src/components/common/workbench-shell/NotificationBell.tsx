@@ -88,7 +88,7 @@ export default function NotificationBell() {
         >
           <Bell className="size-4" />
           {badge > 0 && (
-            <span className="mono-num absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center bg-accent px-0.5 text-[11px] leading-none text-accent-foreground">
+            <span className="mono-num absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center bg-accent px-0.5 text-[12px] leading-none text-accent-foreground">
               {badge > 99 ? '99+' : badge}
             </span>
           )}

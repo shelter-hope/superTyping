@@ -2,8 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateMyProfile, uploadAvatar } from '@/services/user';
-import { resolveBackendAssetUrl } from '@/db/client';
-import { PRESET_AVATARS, getDefaultAvatar } from '@/lib/avatars';
+import { PRESET_AVATARS, resolveAvatarUrl } from '@/lib/avatars';
 import {
   Dialog,
   DialogContent,
@@ -28,16 +27,17 @@ export default function EditProfileDialog() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [nickname, setNickname] = useState(profile?.nickname || '');
-  const [selectedAvatar, setSelectedAvatar] = useState(
-    profile?.avatar || getDefaultAvatar(profile?.username || '')
-  );
+  const [selectedAvatar, setSelectedAvatar] = useState(profile?.avatar || '');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  // 预设头像默认折叠：20 个头像平铺会占满弹窗，展开后内部滚动
+  const [presetExpanded, setPresetExpanded] = useState(false);
 
   useEffect(() => {
     if (open) {
       setNickname(profile?.nickname || '');
-      setSelectedAvatar(profile?.avatar || getDefaultAvatar(profile?.username || ''));
+      setSelectedAvatar(profile?.avatar || '');
+      setPresetExpanded(false);
     }
   }, [open, profile?.nickname, profile?.avatar, profile?.username]);
 
@@ -59,7 +59,8 @@ export default function EditProfileDialog() {
     try {
       await updateMyProfile({
         nickname: nickname.trim() || undefined,
-        avatar: selectedAvatar,
+        // 头像留空时传 undefined，后端按“不修改”处理，避免把生成结果写进库
+        avatar: selectedAvatar || undefined,
       });
 
       toast({
@@ -159,35 +160,59 @@ export default function EditProfileDialog() {
             <div className="mt-2 flex items-center gap-4 border-t border-border pt-3">
               <div className="shrink-0 border border-foreground/20 p-1">
                 <img
-                  src={resolveBackendAssetUrl(selectedAvatar) || getDefaultAvatar(profile?.username || '')}
+                  src={resolveAvatarUrl(selectedAvatar, profile?.username || '')}
                   alt="当前头像"
                   className="h-20 w-20 rounded-full object-cover"
                 />
               </div>
-              <p className="text-[12px] leading-[1.7] text-muted-foreground">点击下方头像选择新头像</p>
+              <p className="text-[12px] leading-[1.7] text-muted-foreground">展开下方预设，或上传本地图片</p>
             </div>
           </div>
 
-          {/* 预设头像选择 */}
+          {/* 预设头像选择：默认折叠，展开后区域内滚动 */}
           <div>
-            <div className="label-mono text-[12px]">选择预设头像</div>
-            <div className="mt-2 grid grid-cols-5 gap-3 border-t border-border pt-3">
-              {PRESET_AVATARS.map((avatar, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => setSelectedAvatar(avatar)}
-                  aria-pressed={selectedAvatar === avatar}
-                  className={`aspect-square w-full border p-1 transition-colors ${
-                    selectedAvatar === avatar
-                      ? 'border-accent'
-                      : 'border-border hover:border-foreground/40'
-                  }`}
-                >
-                  <img src={avatar} alt={`头像 ${index + 1}`} className="h-full w-full rounded-full object-cover" />
-                </button>
-              ))}
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="label-mono text-[12px]">选择预设头像</div>
+              <button
+                type="button"
+                onClick={() => setPresetExpanded((value) => !value)}
+                aria-expanded={presetExpanded}
+                aria-controls="preset-avatar-grid"
+                className="label-mono text-[12px] text-ink-tertiary transition-colors hover:text-foreground"
+              >
+                {presetExpanded ? '收起' : `展开 ${PRESET_AVATARS.length}`}
+              </button>
             </div>
+            {presetExpanded && (
+              <div
+                id="preset-avatar-grid"
+                className="mt-2 max-h-52 overflow-y-auto border-t border-border pr-1 pt-3"
+              >
+                <div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
+                  {PRESET_AVATARS.map((avatar, index) => (
+                    <button
+                      key={avatar}
+                      type="button"
+                      onClick={() => setSelectedAvatar(avatar)}
+                      aria-pressed={selectedAvatar === avatar}
+                      aria-label={`预设头像 ${index + 1}`}
+                      className={`aspect-square w-full border p-1 transition-colors ${
+                        selectedAvatar === avatar
+                          ? 'border-accent'
+                          : 'border-border hover:border-foreground/40'
+                      }`}
+                    >
+                      <img
+                        src={resolveAvatarUrl(avatar, profile?.username || '')}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 选择本地图片作为头像 */}

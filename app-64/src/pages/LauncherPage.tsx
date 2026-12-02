@@ -42,7 +42,7 @@ export default function LauncherPage() {
       <section className="mt-12">
         <div className="flex items-baseline justify-between border-b border-border pb-2">
           <h2 className="font-serif text-lg">最近活动</h2>
-          <span className="label-mono text-[11px]">cross-app</span>
+          <span className="label-mono text-[12px]">cross-app</span>
         </div>
         {activity.length === 0 ? (
           <p className="mt-6 text-[13px] text-muted-foreground">
@@ -59,7 +59,7 @@ export default function LauncherPage() {
                       <p className="mono-num mt-1 truncate text-[12px] text-muted-foreground">{item.subtitle}</p>
                     )}
                   </div>
-                  <span className="label-mono shrink-0 text-[11px] text-muted-foreground">{item.appId}</span>
+                  <span className="label-mono shrink-0 text-[12px] text-muted-foreground">{item.appId}</span>
                 </Link>
               </li>
             ))}

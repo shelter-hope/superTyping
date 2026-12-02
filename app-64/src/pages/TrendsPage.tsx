@@ -144,9 +144,9 @@ export default function TrendsPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <h2 className="font-serif text-xl leading-none">针对性训练建议</h2>
-                  <span className="label-mono text-[11px]">SUGGESTION</span>
+                  <span className="label-mono text-[12px]">SUGGESTION</span>
                 </div>
-                <span className="label-mono text-[11px]">依据近期对局</span>
+                <span className="label-mono text-[12px]">依据近期对局</span>
               </div>
 
               <div className="grid gap-8 md:grid-cols-12">
@@ -160,14 +160,14 @@ export default function TrendsPage() {
                   {(suggestion.recentAccuracy != null || suggestion.recentSpeed != null) && (
                     <dl className="mt-6 grid grid-cols-2 border-t border-border">
                       <div className="border-r border-border pr-4 pt-4">
-                        <dt className="label-mono text-[11px]">近期准确率</dt>
+                        <dt className="label-mono text-[12px]">近期准确率</dt>
                         <dd className="mono-num mt-1.5 font-serif text-[28px] leading-none">
                           {suggestion.recentAccuracy?.toFixed(1) ?? '-'}
                           <span className="ml-1 text-[12px] text-muted-foreground">%</span>
                         </dd>
                       </div>
                       <div className="pl-4 pt-4">
-                        <dt className="label-mono text-[11px]">近期速度</dt>
+                        <dt className="label-mono text-[12px]">近期速度</dt>
                         <dd className="mono-num mt-1.5 font-serif text-[28px] leading-none">
                           {suggestion.recentSpeed?.toFixed(0) ?? '-'}
                           <span className="ml-1 text-[12px] text-muted-foreground">字符/分</span>
@@ -180,8 +180,8 @@ export default function TrendsPage() {
                 {focusChars.length > 0 ? (
                   <div className="md:col-span-7">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <span className="label-mono text-[11px]">重点字符 · FOCUS</span>
-                      <span className="label-mono text-[11px]">按错误次数取前 {focusChars.length} 个</span>
+                      <span className="label-mono text-[12px]">重点字符 · FOCUS</span>
+                      <span className="label-mono text-[12px]">按错误次数取前 {focusChars.length} 个</span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 border-l border-t border-border sm:grid-cols-5">
                       {focusChars.map((item, index) => (
@@ -213,9 +213,9 @@ export default function TrendsPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="font-serif text-xl leading-none">走势</h2>
-                <span className="label-mono text-[11px]">TIMELINE</span>
+                <span className="label-mono text-[12px]">TIMELINE</span>
               </div>
-              <span className="label-mono text-[11px]">
+              <span className="label-mono text-[12px]">
                 {currentRange.label} · {chartData.length} 个聚合点
               </span>
             </div>
@@ -247,17 +247,17 @@ export default function TrendsPage() {
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
                         <div className="flex flex-wrap items-baseline gap-x-3">
                           <h2 className="font-serif text-xl leading-none">时间聚合</h2>
-                          <span className="label-mono text-[11px]">RECENT</span>
+                          <span className="label-mono text-[12px]">RECENT</span>
                         </div>
-                        <span className="label-mono text-[11px]">按时间聚合 · 非单局记录</span>
+                        <span className="label-mono text-[12px]">按时间聚合 · 非单局记录</span>
                       </div>
 
                       <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5rem_4rem] items-center gap-4 py-2 md:grid">
-                        <span className="label-mono text-[11px]">时间</span>
-                        <span className="label-mono text-[11px] text-right">均速 · CPM</span>
-                        <span className="label-mono text-[11px] text-right">峰值 · CPM</span>
-                        <span className="label-mono text-[11px] text-right">准确率</span>
-                        <span className="label-mono text-[11px] text-right">错字</span>
+                        <span className="label-mono text-[12px]">时间</span>
+                        <span className="label-mono text-[12px] text-right">均速 · CPM</span>
+                        <span className="label-mono text-[12px] text-right">峰值 · CPM</span>
+                        <span className="label-mono text-[12px] text-right">准确率</span>
+                        <span className="label-mono text-[12px] text-right">错字</span>
                       </div>
 
                       <ol className="divide-y divide-border border-y border-border">

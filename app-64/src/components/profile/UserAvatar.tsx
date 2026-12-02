@@ -1,6 +1,5 @@
-// 用户头像组件
-import { getDefaultAvatar } from '@/lib/avatars';
-import { resolveBackendAssetUrl } from '@/db/client';
+// 用户头像组件：统一走 resolveAvatarUrl，兼容本地预设、历史 DiceBear 链接与上传文件。
+import { resolveAvatarUrl } from '@/lib/avatars';
 import type { Profile } from '@/types/database';
 
 interface UserAvatarProps {
@@ -19,8 +18,7 @@ const sizeClasses = {
 export default function UserAvatar({ profile, size = 'md', className = '' }: UserAvatarProps) {
   if (!profile) return null;
 
-  const rawAvatar = profile.avatar || getDefaultAvatar(profile.username);
-  const avatarUrl = rawAvatar ? resolveBackendAssetUrl(rawAvatar) : getDefaultAvatar(profile.username);
+  const avatarUrl = resolveAvatarUrl(profile.avatar, profile.username);
   const sizeClass = sizeClasses[size];
 
   return (

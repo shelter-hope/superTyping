@@ -118,7 +118,7 @@ export default function RegisterPage() {
         >
           <div className="flex items-baseline justify-between border-b border-border pb-4">
             <p className="display-serif text-[15px]">注册</p>
-            <span className="label-mono text-[11px]">new profile</span>
+            <span className="label-mono text-[12px]">new profile</span>
           </div>
 
           <div className="mt-7 space-y-6">

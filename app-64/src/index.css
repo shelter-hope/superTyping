@@ -39,6 +39,11 @@
     /* 次要文字加深一档：原 37% 在纸色底上偏淡，11-13px 字号下可读性不足 */
     --muted-foreground: 40 12% 30%;
 
+    /* 元信息文字（时间戳、计数、ID、装饰标注），比 --muted-foreground 再弱一档。
+       用固定色阶替代 text-muted-foreground/50~80 的透明度写法：
+       透明度会与底色乘算，12px 小字很容易被压到 4.5:1 以下。 */
+    --text-tertiary: 40 9% 36%;
+
     /* 朱红：唯一强调色 */
     --accent: 6 66% 49%;
     --accent-foreground: 44 41% 97%;
@@ -134,6 +139,8 @@
     --muted: 40 6% 13%;
     /* 墨色底上次要文字提亮一档，避免小字号发灰 */
     --muted-foreground: 40 8% 68%;
+    /* 墨色底上的元信息：仍保持 7:1 以上对比度 */
+    --text-tertiary: 40 8% 62%;
 
     --accent: 6 72% 58%;
     --accent-foreground: 40 8% 8%;
@@ -199,22 +206,40 @@
     background-attachment: fixed;
   }
 
-  /* 纸纹：极轻点阵，去掉数码感 */
+  /* 纸纹：极轻点阵，去掉数码感。
+     注意：纹理必须落在内容之下。早年放在最顶层（z-index 极大）并叠 multiply，
+     4px 点阵会反复压在小字笔画上，把 12px 汉字啃毛、整体显灰，
+     因此改为 z-index: 0，由下面的 #root 抬一层盖住。 */
   body::before {
     position: fixed;
     inset: 0;
-    z-index: 2147483640;
+    z-index: 0;
     pointer-events: none;
     content: "";
-    opacity: 0.5;
-    background-image: radial-gradient(hsl(var(--foreground) / 0.055) 0.5px, transparent 0.5px);
+    opacity: 0.22;
+    background-image: radial-gradient(hsl(var(--foreground) / 0.028) 0.5px, transparent 0.5px);
     background-size: 4px 4px;
     mix-blend-mode: multiply;
   }
 
   .dark body::before {
-    opacity: 0.35;
+    opacity: 0.18;
     mix-blend-mode: screen;
+  }
+
+  /* 内容层压在纸纹之上；同时为 .dark 等局部作用域建立独立层叠上下文 */
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 小字加一档字重：12–13px 的中文在 400 下笔画过细，纸色底上容易发虚。
+     统一在此兜底，避免在上百处重复写 font-medium；
+     组件若显式使用 font-normal / font-semibold，Tailwind 工具类仍会覆盖本规则。 */
+  [class*="text-[12px]"],
+  [class*="text-[12.5px]"],
+  [class*="text-[13px]"] {
+    font-weight: 500;
   }
 
   h1, h2, h3, h4 {
@@ -259,12 +284,15 @@
     border-radius: 999px;
   }
 
-  /* 编辑式小标签：等宽、大写、宽字距 */
+  /* 编辑式小标签：等宽、大写、宽字距。
+     字距从 0.14em 收到 0.08em：该标签常混排中文（如「工作台 · WORKBENCH」），
+     过大字距会把中文拆散、更难辨认。 */
   .label-mono {
     font-family: var(--font-mono);
     font-size: 0.75rem;
+    font-weight: 500;
     line-height: 1.25;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: hsl(var(--muted-foreground));
   }
@@ -276,7 +304,8 @@
     gap: 0.875rem;
     font-family: var(--font-mono);
     font-size: 0.75rem;
-    letter-spacing: 0.14em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: hsl(var(--muted-foreground));
   }
