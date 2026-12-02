@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useSyncExternalStore } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, matchRoutes } from 'react-router-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { GameConfigProvider } from '@/contexts/GameConfigContext';
 import { Toaster } from '@/components/ui/toaster';
@@ -41,11 +41,13 @@ function AppShell() {
   // 工作台生命周期接线：按当前路由解析所属应用，进入/离开 basePath 驱动钩子；
   // 未声明 lifecycle 的应用在此零行为（现有应用零改动的前提）
   useAppLifecycle(findAppByPath(location.pathname));
-  // 对局与聊天是沉浸式页面：不挂页脚（含旧路径别名命中前的瞬间）
-  const immersive =
-    location.pathname.includes('/game') ||
-    location.pathname.includes('/chat/') ||
-    location.pathname.endsWith('/chat');
+  // 沉浸式页面（对局、聊天）由路由配置声明，按当前匹配到的路由判定，避免路径子串误伤（F-15）
+  const matches = matchRoutes(
+    routes.map((route) => ({ path: route.path, handle: { immersive: route.immersive } })),
+    location.pathname
+  );
+  const deepest = matches?.[matches.length - 1];
+  const immersive = Boolean(deepest?.route.handle?.immersive);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -70,7 +72,6 @@ function AppShell() {
                 />
               );
             })}
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </main>

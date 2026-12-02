@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from '@/contexts/AuthContext';
 import type { MessageDTO } from '@/types/database';
 import { searchMessages } from '@/services/social';
+import { SOCIAL_PATHS } from '@/workbench/appPaths';
 import { previewText } from './messageMerge';
 
 export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -39,10 +40,10 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   function jump(m: MessageDTO) {
     onOpenChange(false);
     if (m.groupId) {
-      navigate(`/chat/group/${m.groupId}?msg=${m.id}`);
+      navigate(`${SOCIAL_PATHS.groupChat(m.groupId)}?msg=${m.id}`);
     } else if (user) {
       const peerId = m.senderId === user.userId ? m.receiverId : m.senderId;
-      navigate(`/chat/${peerId}?msg=${m.id}`);
+      navigate(`${SOCIAL_PATHS.chat(peerId)}?msg=${m.id}`);
     }
   }
 
@@ -103,7 +104,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     <span className="truncate text-[13px]">
                       {m.groupId ? (m.groupName ?? '群聊') : (m.senderId === user?.userId ? (m.receiverName ?? '对方') : (m.senderName ?? '对方'))}
                     </span>
-                    <span className="label-mono shrink-0 text-[11px] text-muted-foreground">{formatTime(m.sendTime)}</span>
+                    <span className="label-mono shrink-0 text-[12px] text-muted-foreground">{formatTime(m.sendTime)}</span>
                   </span>
                   <span className="line-clamp-2 text-[12.5px] text-muted-foreground">{previewText(m)}</span>
                 </Button>

@@ -18,6 +18,8 @@ export const socialApp: WorkbenchAppManifest = {
   category: 'social',
   permissions: ['profile', 'friends'],
   routes: [
+    // 应用根路径直接落到消息中心，避免访问 /apps/social 落空（F-14）
+    { path: '', name: '消息', element: MessageCenterPage, requireAuth: true },
     { path: 'messages', name: '消息', element: MessageCenterPage, requireAuth: true, appNav: true },
     { path: 'friends', name: '好友', element: FriendsPage, requireAuth: true, appNav: true },
     { path: 'chat/:friendId', name: '聊天', element: ChatPage, requireAuth: true, immersive: true },

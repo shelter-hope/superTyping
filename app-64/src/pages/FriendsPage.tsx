@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
+import { SOCIAL_PATHS } from '@/workbench/appPaths';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -256,7 +257,7 @@ export default function FriendsPage() {
   }
 
   function handleOpenChat(friendId: number) {
-    navigate(`/chat/${friendId}`);
+    navigate(SOCIAL_PATHS.chat(friendId));
   }
 
   if (loading) {
@@ -401,8 +402,8 @@ export default function FriendsPage() {
                     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-serif text-[15px] leading-none">
                       <span className="truncate">{friend.username}</span>
                       <span
-                        className={`label-mono text-[11px] ${
-                          friend.isOnline ? 'text-success' : 'text-muted-foreground/70'
+                        className={`label-mono text-[12px] ${
+                          friend.isOnline ? 'text-success' : 'text-ink-tertiary'
                         }`}
                       >
                         {friend.isOnline ? '● 在线' : '○ 离线'}
@@ -478,7 +479,7 @@ export default function FriendsPage() {
                         <p className="mt-1.5 truncate text-[12px] text-muted-foreground">
                           {request.applyMessage || '请求添加你为好友'}
                         </p>
-                        <p className="label-mono mt-1.5 text-[11px]">
+                        <p className="label-mono mt-1.5 text-[12px]">
                           {formatMoment(request.sendTime)}
                         </p>
                       </div>
@@ -534,7 +535,7 @@ export default function FriendsPage() {
             </section>
           )}
 
-          <p className="pull-quote mt-8 text-[11.5px] leading-[1.9] text-muted-foreground">
+          <p className="pull-quote mt-8 text-[12px] leading-[1.9] text-muted-foreground">
             好友申请会实时推送。拉黑后对方发来的消息会被拒收，但不会通知对方。
           </p>
         </aside>

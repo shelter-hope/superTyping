@@ -7,7 +7,7 @@ const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
-function alias(from: string, to: string): RouteConfig {
+function alias(from: string, to: string, immersive = false): RouteConfig {
   return {
     name: `alias:${from}`,
     path: from,
@@ -19,6 +19,7 @@ function alias(from: string, to: string): RouteConfig {
       }))
     ),
     visible: false,
+    immersive,
   };
 }
 
@@ -34,6 +35,8 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
         element: route.element,
         requireAuth: route.requireAuth,
         requireAdmin: route.requireAdmin,
+        // Manifest 声明的沉浸式标记必须透传，壳层按当前匹配路由判定，避免路径子串猜测（F-15）
+        immersive: route.immersive,
         visible: false,
       });
     }
@@ -41,7 +44,7 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
 
   const legacy: RouteConfig[] = [
     alias('/prepare', '/apps/typing/prepare'),
-    alias('/game', '/apps/typing/game'),
+    alias('/game', '/apps/typing/game', true),
     alias('/result', '/apps/typing/result'),
     alias('/profile', '/apps/typing/profile'),
     alias('/trends', '/apps/typing/trends'),
@@ -52,8 +55,8 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
     alias('/ai-assistant', '/apps/assistant'),
     alias('/messages', '/apps/social/messages'),
     alias('/friends', '/apps/social/friends'),
-    alias('/chat/:friendId', '/apps/social/chat/:friendId'),
-    alias('/chat/group/:groupId', '/apps/social/chat/group/:groupId'),
+    alias('/chat/:friendId', '/apps/social/chat/:friendId', true),
+    alias('/chat/group/:groupId', '/apps/social/chat/group/:groupId', true),
     alias('/settings', '/apps/settings'),
     alias('/admin', '/apps/admin'),
   ];

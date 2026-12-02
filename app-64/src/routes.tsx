@@ -9,6 +9,8 @@ export interface RouteConfig {
   requireAuth?: boolean;
   requireAdmin?: boolean;
   visible?: boolean;
+  /** 沉浸式页面：隐藏全局页脚（对局、聊天） */
+  immersive?: boolean;
 }
 
 const routes: RouteConfig[] = buildWorkbenchRoutes();

@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,7 @@ import type { MessageDTO, FriendRequestDTO } from '@/types/database';
 import { getSystemMessages, getConversations, getFriendRequests, handleFriendRequest, markMessageAsRead, markNotificationAsRead, setConversationMute } from '@/services/social';
 import { SearchDialog } from '@/features/im/SearchDialog';
 import { CreateGroupDialog } from '@/features/im/GroupDialogs';
+import { SOCIAL_PATHS } from '@/workbench/appPaths';
 
 /** 方框头像：姓名单字，发丝线边框 */
 function SquareAvatar({ name, size = 'md' }: { name?: string; size?: 'md' | 'sm' }) {
@@ -79,7 +80,6 @@ function SectionHead({
 export default function MessageCenterPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { toast } = useToast();
   const [systemMessages, setSystemMessages] = useState<MessageDTO[]>([]);
   const [conversations, setConversations] = useState<MessageDTO[]>([]);
@@ -88,13 +88,14 @@ export default function MessageCenterPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
 
-  // 进入消息中心或从聊天返回时拉取数据，保证未读数是最新的
+  // 进入消息中心时拉取数据，保证未读数是最新的。
+  // 不再按 pathname 判断：实际路由为 /apps/social/messages（旧 /messages 只是重定向别名），
+  // 之前的 '/messages' 判断永远不成立，会让页面一直停在“载入中”。
   useEffect(() => {
-    const onMessagesPage = location.pathname === '/messages' || location.pathname === '/message-center';
-    if (user && onMessagesPage) {
+    if (user) {
       loadData();
     }
-  }, [user, location.pathname]);
+  }, [user]);
 
   useImSocket((event) => {
     if (event.type === 'MESSAGE' || event.type === 'RECALL') loadConversations();
@@ -139,7 +140,7 @@ export default function MessageCenterPage() {
     }
   }
 
-  async function onAcceptRequest(requestId: number, fromUserId: number) {
+  async function onAcceptRequest(requestId: number) {
     try {
       await handleFriendRequest(requestId, 'accepted');
       toast({
@@ -188,12 +189,12 @@ export default function MessageCenterPage() {
   }
 
   function handleOpenChat(friendId: number) {
-    navigate(`/chat/${friendId}`);
+    navigate(SOCIAL_PATHS.chat(friendId));
   }
 
   /** 群会话跳群聊天页（路由 chat/group/:groupId） */
   function handleOpenGroup(groupId: number) {
-    navigate(`/chat/group/${groupId}`);
+    navigate(SOCIAL_PATHS.groupChat(groupId));
   }
 
   /** 会话免打扰开关：本地同步更新行内静音标记，未读计数不受影响 */
@@ -316,7 +317,7 @@ export default function MessageCenterPage() {
                               {title}
                             </span>
                             {conv.sendTime && (
-                              <span className="label-mono shrink-0 text-[11px]">
+                              <span className="label-mono shrink-0 text-[12px]">
                                 {formatMoment(conv.sendTime)}
                               </span>
                             )}
@@ -327,7 +328,7 @@ export default function MessageCenterPage() {
                             </p>
                             <span className="flex shrink-0 items-center gap-2">
                               {isGroup && conv.hasMention && (conv.unreadCount ?? 0) > 0 && !conv.isMute && (
-                                <span className="bg-foreground px-1 py-0.5 text-[11px] leading-none text-background">
+                                <span className="bg-foreground px-1 py-0.5 text-[12px] leading-none text-background">
                                   @我
                                 </span>
                               )}
@@ -389,12 +390,12 @@ export default function MessageCenterPage() {
                       <p className="mt-1.5 truncate text-[12.5px] leading-5 text-muted-foreground">
                         {request.applyMessage || '请求添加你为好友'}
                       </p>
-                      <p className="label-mono mt-1.5 text-[11px]">
+                      <p className="label-mono mt-1.5 text-[12px]">
                         {new Date(request.sendTime).toLocaleString('zh-CN')}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <Button size="sm" onClick={() => onAcceptRequest(request.id, request.senderId)}>
+                      <Button size="sm" onClick={() => onAcceptRequest(request.id)}>
                         接受
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => onRejectRequest(request.id)}>
@@ -433,13 +434,13 @@ export default function MessageCenterPage() {
                       >
                         {message.content}
                       </p>
-                      <p className="label-mono mt-1.5 text-[11px]">
+                      <p className="label-mono mt-1.5 text-[12px]">
                         {new Date(message.sendTime).toLocaleString('zh-CN')}
                       </p>
                     </div>
                     {!message.isRead && (
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="label-mono text-[11px] text-accent">未读</span>
+                        <span className="label-mono text-[12px] text-accent">未读</span>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -462,7 +463,7 @@ export default function MessageCenterPage() {
       <CreateGroupDialog
         open={createGroupOpen}
         onOpenChange={setCreateGroupOpen}
-        onCreated={(groupId) => navigate(`/chat/group/${groupId}`)}
+        onCreated={(groupId) => navigate(SOCIAL_PATHS.groupChat(groupId))}
       />
     </PageBody>
   );
