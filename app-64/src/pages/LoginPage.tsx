@@ -1,6 +1,6 @@
 // 登录页面：左宣言 / 右表单（发丝线分隔，无卡片阴影）
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ export default function LoginPage() {
   const submittingRef = useRef(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
   async function handleSubmit(e: React.FormEvent) {
@@ -38,7 +39,10 @@ export default function LoginPage() {
         title: '登录成功',
         description: '欢迎回来！',
       });
-      navigate('/');
+      // 回跳登录前被拦截的来源地址；只接受站内绝对路径，避免开放重定向（F-08）
+      const from = (location.state as { from?: string } | null)?.from;
+      const target = from && from.startsWith('/') && !from.startsWith('//') ? from : '/';
+      navigate(target, { replace: true });
     } catch (error) {
       toast({
         title: '登录失败',
@@ -85,7 +89,7 @@ export default function LoginPage() {
         >
           <div className="flex items-baseline justify-between border-b border-border pb-4">
             <p className="display-serif text-[15px]">登录</p>
-            <span className="label-mono text-[11px]">session</span>
+            <span className="label-mono text-[12px]">session</span>
           </div>
 
           <div className="mt-7 space-y-6">

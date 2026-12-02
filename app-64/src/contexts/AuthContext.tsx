@@ -1,8 +1,10 @@
 // 认证上下文
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Profile } from '@/types/database';
 import { getProfile } from '@/services/user';
 import type { ApiError } from '@/db/client';
+import { subscribeSessionExpired } from '@/db/sessionEvents';
 import {
   fetchCurrentUser,
   resolveUserId,
@@ -28,19 +30,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     void checkSession();
   }, []);
+
+  // 拦截器刷新失败会广播会话失效：同步清空用户并跳登录，避免继续以旧会话渲染（F-03）
+  useEffect(() => {
+    return subscribeSessionExpired(() => {
+      setUser(null);
+      setProfile(null);
+      setLoading(false);
+      const { pathname, search } = window.location;
+      if (pathname !== '/login') {
+        navigate('/login', { replace: true, state: { from: pathname + search } });
+      }
+    });
+  }, [navigate]);
 
   async function checkSession() {
     const token = localStorage.getItem('auth_token');
     if (token) {
       try {
         const account = await fetchCurrentUser();
-        const initialProfile = account as unknown as Profile;
-        setUser(initialProfile);
-        setProfile(initialProfile);
+        // /auth/me 返回 AuthUser（基础字段），可直接作为首屏 Profile（可选字段留空后续补全）
+        setUser(account);
+        setProfile(account);
 
         const userId = resolveUserId(account);
         if (userId) {
@@ -53,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('会话检查失败:', apiError.message);
         if (apiError.code === 401) {
           localStorage.removeItem('auth_token');
+          localStorage.removeItem('refresh_token');
         }
         setUser(null);
         setProfile(null);
@@ -81,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session.refreshToken) {
       localStorage.setItem('refresh_token', session.refreshToken);
     }
-    const initialProfile = session.user as unknown as Profile;
+    const initialProfile = session.user;
     setUser(initialProfile);
     setProfile(initialProfile);
     return resolveUserId(session.user);

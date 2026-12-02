@@ -4,23 +4,28 @@
 import { apiClient } from '@/db/client';
 import type { Profile } from '@/types/database';
 
+/** 登录态基础账号信息（/auth/me 与登录/注册响应），不等同于完整 Profile。 */
+export type AuthUser = Pick<Profile, 'userId' | 'username' | 'nickname' | 'avatar' | 'role'>;
+
 /** 登录/注册成功后返回的会话数据；token 由调用方写入本地存储。 */
 export interface AuthSession {
   accessToken: string;
   refreshToken?: string | null;
-  user: Record<string, unknown>;
+  user: AuthUser;
 }
 
 /** 账号信息有的接口返回 userId、有的返回 id，统一在这里取值。 */
-export function resolveUserId(user: Record<string, unknown>): number | undefined {
-  const raw = user.userId ?? user.id;
+export function resolveUserId(user: unknown): number | undefined {
+  if (!user || typeof user !== 'object') return undefined;
+  const record = user as { userId?: unknown; id?: unknown };
+  const raw = record.userId ?? record.id;
   return typeof raw === 'number' ? raw : undefined;
 }
 
 /** 读取当前登录账号（/auth/me）。 */
-export async function fetchCurrentUser(): Promise<Record<string, unknown>> {
+export async function fetchCurrentUser(): Promise<AuthUser> {
   const response = await apiClient.get('/auth/me');
-  return response.data.data as Record<string, unknown>;
+  return response.data.data as AuthUser;
 }
 
 /** 账号密码登录。 */
@@ -48,12 +53,6 @@ export async function signOutRequest(refreshToken?: string | null): Promise<void
   await apiClient.post('/auth/logout', null, {
     params: refreshToken ? { refreshToken } : undefined,
   });
-}
-
-/** 兼容旧调用：返回账号档案。 */
-export async function getCurrentUser(): Promise<Profile> {
-  const data = await fetchCurrentUser();
-  return data as unknown as Profile;
 }
 
 export async function changePassword(
