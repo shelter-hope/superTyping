@@ -1,6 +1,6 @@
 # 新应用接入手册
 
-> **状态：初稿已由权威 SOP 取代。** 最新接入流程见 [docs/app-integration-guide.md](../app-integration-guide.md)；本文保留个人维度内核等设计备忘。
+> **状态：初稿已由权威 SOP 取代。** 最新接入流程见 [docs/app-integration-guide.md](app-integration-guide.md)；本文保留个人维度内核等设计备忘。
 
 ## 每次照抄
 

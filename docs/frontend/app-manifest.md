@@ -1,6 +1,6 @@
 # Workbench App Manifest
 
-> **状态：设计期初稿，协议已演进。** category/lifecycle/remote 等扩展字段与最新契约见权威 SOP [docs/app-integration-guide.md](../app-integration-guide.md) 与源码 `app-64/src/workbench/types.ts`，冲突处以两者为准。
+> **状态：设计期初稿，协议已演进。** category/lifecycle/remote 等扩展字段与最新契约见权威 SOP [docs/app-integration-guide.md](app-integration-guide.md) 与源码 `app-64/src/workbench/types.ts`，冲突处以两者为准。
 
 工作台壳只负责身份、应用切换与启动器；每个应用自带路由与导航。
 

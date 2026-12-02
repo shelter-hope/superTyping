@@ -340,9 +340,9 @@ Compose 里的 Nacos 开启了鉴权，服务配置只写了地址、没有用�
 
 ### 自适应进化
 
-- **遗传算法**：按上一轮存活时间、消灭耗时和错误次数挑选父本，切片重组后生成下一轮字符串。说明见 [docs/genetic-algorithm.md](docs/genetic-algorithm.md)
+- **遗传算法**：按上一轮存活时间、消灭耗时和错误次数挑选父本，切片重组后生成下一轮字符串。说明见 [docs/genetic-algorithm.md](docs/domain/genetic-algorithm.md)
 - **定向变异**：把部分字符替换成该玩家的易错字符
-- **难度模型**：难度系数跟踪准确率相对 85% 的偏差；轮次只在难度升高后增加怪物数量。说明见 [docs/math-model.md](docs/math-model.md)
+- **难度模型**：难度系数跟踪准确率相对 85% 的偏差；轮次只在难度升高后增加怪物数量。说明见 [docs/math-model.md](docs/domain/math-model.md)
 
 ### 模式
 
@@ -420,14 +420,14 @@ mvn test          # 含各服务 ArchitectureTest 分层护栏
 | [app-64/docs/API.md](app-64/docs/API.md) | 前端侧接口说明 |
 | [typingGame/README.md](typingGame/README.md) | 后端模块、玩法、运行与存量凭证迁移 |
 | [typingGame/docs/backend-structure-spec.md](typingGame/docs/backend-structure-spec.md) | 后端目录、分层与配置的权威规范 |
-| [docs/app-integration-guide.md](docs/app-integration-guide.md) | 新应用接入 SOP（含远程应用 iframe 桥协议） |
+| [docs/app-integration-guide.md](docs/frontend/app-integration-guide.md) | 新应用接入 SOP（含远程应用 iframe 桥协议） |
 | [typingGame/DB/数据库设计说明文档.md](typingGame/DB/数据库设计说明文档.md) | 表结构 |
-| [docs/backend-architecture.md](docs/backend-architecture.md) | 后端架构 |
-| [docs/frontend-backend-integration.md](docs/frontend-backend-integration.md) | 联调过程记录 |
-| [docs/project-flow.md](docs/project-flow.md) | 注册、对局、结算流程 |
-| [docs/production-architecture.md](docs/production-architecture.md) | 分层、异常和设计模式落点 |
-| [docs/genetic-algorithm.md](docs/genetic-algorithm.md) | 遗传出题 |
-| [docs/math-model.md](docs/math-model.md) | 动态难度模型 |
+| [docs/backend-architecture.md](docs/archive/backend-architecture.md) | 后端架构 |
+| [docs/frontend-backend-integration.md](docs/api/frontend-backend-integration.md) | 联调过程记录 |
+| [docs/project-flow.md](docs/overview/project-flow.md) | 注册、对局、结算流程 |
+| [docs/production-architecture.md](docs/architecture/production-architecture.md) | 分层、异常和设计模式落点 |
+| [docs/genetic-algorithm.md](docs/domain/genetic-algorithm.md) | 遗传出题 |
+| [docs/math-model.md](docs/domain/math-model.md) | 动态难度模型 |
 | [项目公共约束.md](项目公共约束.md) | 开发、接口和安全约束 |
 
 联调文档里若仍出现 `http://localhost:8080/typingWord`，以当前代码为准：网关没有 `typingWord` 前缀，前端 baseURL 是 `http://localhost:8080/api/v1`。

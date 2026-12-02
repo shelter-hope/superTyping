@@ -1,7 +1,7 @@
 # 后端结构与开发规范（P0 基线）
 
 > 生效日期：2026-10-30
-> 配套方案：[后端结构审计与改造方案](backend-structure-audit-and-plan.md)
+> 配套方案：[后端结构审计与改造方案](../../docs/architecture/backend-structure-audit-and-plan.md)
 > 关系：本文是**唯一权威**的目录/分层/配置规范；`项目公共约束.md §2` 与本文件冲突时以本文件为准。
 
 ## 1. 适用范围
