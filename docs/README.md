@@ -82,6 +82,12 @@
 | [archive/admin-fix-plan.md](archive/admin-fix-plan.md) | 后台修复计划 | 历史 |
 | [archive/admin-fix-report.md](archive/admin-fix-report.md) | 后台修复报告 | 历史 |
 | [archive/overnight-im-plan.md](archive/overnight-im-plan.md) | IM 通宵改造计划（已落地） | 历史 |
+| [archive/architecture-migration-notes.md](archive/architecture-migration-notes.md) | 迁移备注 | 历史 |
+| [archive/workbench-evolution-plan.md](archive/workbench-evolution-plan.md) | workbench 演进计划 | 历史 |
+| [archive/im-major-upgrade-plan.md](archive/im-major-upgrade-plan.md) | IM 大版本升级计划 | 历史 |
+| [archive/dead-code-scan-2026-12-01.md](archive/dead-code-scan-2026-12-01.md) | 死代码扫描报告 | 历史 |
+| [archive/项目公共约束.md](archive/项目公共约束.md) | 前后端开发约束（已并入 project-rules.md） | 历史 |
+| [archive/AI通用公共组件编码约束规范.md](archive/AI通用公共组件编码约束规范.md) | 公共组件编码约束（已并入 project-rules.md） | 历史 |
 
 ## 写作约定
 

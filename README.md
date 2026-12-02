@@ -169,7 +169,7 @@ superTyping/
 │   └── docker-compose.yml
 │
 ├── docs/                            # 架构、算法、联调与流程
-├── 项目公共约束.md                   # 前后端日常开发约束
+│   （项目公共约束.md 已归档 docs/archive/，内容并入 .trae/rules/project-rules.md）
 └── README.md
 ```
 
@@ -392,7 +392,7 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 
 ## 开发与校验
 
-约束全文在 [项目公共约束.md](项目公共约束.md)。和本次仓库直接相关的检查命令：
+约束全文在 [.trae/rules/project-rules.md](.trae/rules/project-rules.md)（已整合原「项目公共约束」与「AI 通用公共组件编码约束规范」）。和本次仓库直接相关的检查命令：
 
 ```bash
 # 前端
@@ -428,7 +428,7 @@ mvn -o test          # 含各服务 ArchitectureTest 分层护栏
 | [docs/production-architecture.md](docs/architecture/production-architecture.md) | 分层、异常和设计模式落点 |
 | [docs/genetic-algorithm.md](docs/domain/genetic-algorithm.md) | 遗传出题 |
 | [docs/math-model.md](docs/domain/math-model.md) | 动态难度模型 |
-| [项目公共约束.md](项目公共约束.md) | 开发、接口和安全约束 |
+| [.trae/rules/project-rules.md](.trae/rules/project-rules.md) | 开发、接口和安全约束（整合原两份规范） |
 
 联调文档里若仍出现 `http://localhost:8080/typingWord`，以当前代码为准：网关没有 `typingWord` 前缀，前端 baseURL 是 `http://localhost:8080/api/v1`。
 

@@ -166,8 +166,8 @@ docs/
 - [x] P1 分类归档
 - [x] P2 内容校验
 - [x] P3 内容更新
-- [ ] P4 校验复核
-- [ ] P5 最终归档
+- [x] P4 校验复核
+- [x] P5 最终归档
 
 > P0 基线说明：执行时工作区存在与本次整理无关的未提交改动（`app-64/index.html`、`app-64/public/favicon.png`、`app-64/src/workbench/apps/typing.tsx`、`app-64/public/images/logo/keydom-icon-1024.png`、`docs/brand/`）。本次整理**不触碰、不提交**这些文件，各阶段提交仅显式 `git add` 文档相关路径。
 > P1 落位：docs/ 内 19 个文档按 C1–C8 归入 `overview/ architecture/ domain/ api/ frontend/ archive/`，重写 `docs/README.md` 为总索引，并修正跨文档链接（根 README、backend-structure-spec、prd、app-manifest、extension-playbook）。

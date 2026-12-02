@@ -2,7 +2,7 @@
 
 > 生效日期：2026-10-30
 > 配套方案：[后端结构审计与改造方案](../../docs/architecture/backend-structure-audit-and-plan.md)
-> 关系：本文是**唯一权威**的目录/分层/配置规范；`项目公共约束.md §2` 与本文件冲突时以本文件为准。
+> 关系：本文是**唯一权威**的目录/分层/配置规范；`.trae/rules/project-rules.md` 与本文件冲突时以本文件为准。
 
 ## 1. 适用范围
 
@@ -228,7 +228,7 @@ com.typinggame.game/
 - `lab-svc` 配置拆分为 `application.yml` + `application-local.yml` + `config/config.properties` + `config/jdbc.properties`；
 - 修复部署入口：删除根目录失效 `Dockerfile`，新增 `deploy/docker/Dockerfile`（`ARG SERVICE`）；`docker-compose.yml` 增加 `user-svc` 服务样板；
 - 网关路由合并为单份 `application.yml`，local/dev 只保留地址与 CORS；
-- `项目公共约束.md §2` 改为引用本文件。
+- `.trae/rules/project-rules.md`（原「项目公共约束」）改为引用本文件。
 
 后续：
 
