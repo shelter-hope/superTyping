@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StickerDTO } from '@/types/database';
-import { addSticker, getStickers, removeSticker, uploadAttachment } from '@/services/social';
+import { addSticker, getStickers, removeSticker, uploadAttachment } from '@/services/im';
 import { STICKERS } from './stickers';
 import { useAttachmentObjectUrl } from './attachmentBlob';
 

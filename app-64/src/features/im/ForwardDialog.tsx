@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { FriendResponseDTO, GroupDTO, MessageDTO } from '@/types/database';
-import { forwardMessage, getFriendList, getMyGroups } from '@/services/social';
+import { forwardMessage, getMyGroups } from '@/services/im';
+import { getFriendList } from '@/services/friends';
 import { previewText } from './messageMerge';
 
 export function ForwardDialog({

@@ -1,67 +1,14 @@
 /**
- * social 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
- * 覆盖好友、单聊/群聊消息、转发、搜索定位、免打扰与自定义表情包。
+ * im 域 HTTP 封装（归属 chat-svc）：会话、消息、群聊、表情包、附件与未读通知。
+ * 仅通过 db/client 的 apiClient 访问后端；好友关系接口见 services/friends。
  */
 import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 import type {
-  FriendResponseDTO,
-  FriendRequestDTO,
   MessageDTO,
   GroupDTO,
   GroupMemberDTO,
   StickerDTO,
 } from '@/types/database';
-
-export async function getFriendList(): Promise<FriendResponseDTO[]> {
-  const response = await apiClient.get('/friends');
-  return response.data.data || [];
-}
-
-export async function searchUsers(keyword: string): Promise<FriendResponseDTO[]> {
-  const response = await apiClient.get('/friends/search', {
-    params: { keyword }
-  });
-  return response.data.data || [];
-}
-
-export async function sendFriendRequest(receiverId: number, applyMessage?: string): Promise<FriendRequestDTO> {
-  const response = await apiClient.post('/friends/request', null, {
-    params: { receiverId, applyMessage: applyMessage?.trim() || undefined }
-  });
-  return response.data.data;
-}
-
-export async function handleFriendRequest(requestId: number, status: 'accepted' | 'rejected'): Promise<boolean> {
-  const response = await apiClient.patch(`/friends/request/${requestId}`, null, {
-    params: { status }
-  });
-  return response.data.data;
-}
-
-export async function getFriendRequests(): Promise<FriendRequestDTO[]> {
-  const response = await apiClient.get('/friends/request');
-  return response.data.data || [];
-}
-
-export async function deleteFriend(friendId: number): Promise<boolean> {
-  const response = await apiClient.delete(`/friends/${friendId}`);
-  return response.data.data;
-}
-
-export async function blockFriend(friendId: number): Promise<boolean> {
-  const response = await apiClient.post(`/friends/${friendId}/block`);
-  return response.data.data;
-}
-
-export async function unblockFriend(friendId: number): Promise<boolean> {
-  const response = await apiClient.delete(`/friends/${friendId}/block`);
-  return response.data.data;
-}
-
-export async function getBlockedFriends(): Promise<FriendResponseDTO[]> {
-  const response = await apiClient.get('/friends/blocked');
-  return response.data.data || [];
-}
 
 export async function getConversations(): Promise<MessageDTO[]> {
   const response = await apiClient.get('/messages/conversations');
@@ -243,13 +190,6 @@ export async function updateGroupAnnouncement(groupId: number, announcement: str
 export async function setGroupMemberMute(groupId: number, targetUserId: number, muted = true): Promise<boolean> {
   const response = await apiClient.patch(`/groups/${groupId}/members/${targetUserId}/mute`, { muted });
   return response.data.data;
-}
-
-/** 获取 IM WebSocket 一次性握手票据（30 秒有效、单次消费），避免长效 token 出现在 WS URL 中。 */
-export async function getWsTicket(): Promise<string> {
-  // Phase 2.3：票据签发已由 chat-svc 迁至 auth-svc，端点响应形状（{ticket}）保持一致
-  const response = await apiClient.post('/auth/tickets/ws');
-  return response.data.data.ticket;
 }
 
 /**

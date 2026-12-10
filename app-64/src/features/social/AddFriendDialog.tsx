@@ -18,7 +18,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import SquareAvatar from '@/components/profile/SquareAvatar';
 import { useToast } from '@/hooks/use-toast';
 import type { FriendResponseDTO } from '@/types/database';
-import { searchUsers, sendFriendRequest } from '@/services/social';
+import { searchUsers, sendFriendRequest } from '@/services/friends';
 
 interface AddFriendDialogProps {
   open: boolean;

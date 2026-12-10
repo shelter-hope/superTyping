@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import type { MessageDTO } from '@/types/database';
-import { searchMessages } from '@/services/social';
+import { searchMessages } from '@/services/im';
 import { SOCIAL_PATHS } from '@/workbench/appPaths';
 import { previewText } from './messageMerge';
 

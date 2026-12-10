@@ -55,6 +55,13 @@ export async function signOutRequest(refreshToken?: string | null): Promise<void
   });
 }
 
+/** 获取 IM WebSocket 一次性握手票据（30 秒有效、单次消费），避免长效 token 出现在 WS URL 中。 */
+export async function getWsTicket(): Promise<string> {
+  // 票据签发归属 auth-svc，端点响应形状（{ticket}）保持不变
+  const response = await apiClient.post('/auth/tickets/ws');
+  return response.data.data.ticket;
+}
+
 export async function changePassword(
   oldPassword: string,
   newPassword: string,

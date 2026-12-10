@@ -25,7 +25,7 @@ import { useImSocket } from '@/hooks/use-im-socket';
 import SquareAvatar from '@/components/profile/SquareAvatar';
 import { AddFriendDialog } from '@/features/social/AddFriendDialog';
 import type { FriendRequestDTO, FriendResponseDTO } from '@/types/database';
-import { getFriendList, deleteFriend, getFriendRequests, handleFriendRequest, blockFriend, unblockFriend, getBlockedFriends } from '@/services/social';
+import { getFriendList, deleteFriend, getFriendRequests, handleFriendRequest, blockFriend, unblockFriend, getBlockedFriends } from '@/services/friends';
 
 /** 日期：月/日 时:分，等宽数字 */
 function formatMoment(value?: string) {

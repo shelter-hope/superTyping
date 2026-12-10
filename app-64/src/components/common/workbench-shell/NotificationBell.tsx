@@ -1,6 +1,6 @@
 /**
  * Shell 通知中心（铃铛）：聚合系统通知与好友请求的未读态，WebSocket 事件驱动刷新。
- * 数据源为 services/social 既有接口；下拉仅做摘要与跳转，完整处理留在消息中心页。
+ * 数据源为 services/im 与 services/friends 既有接口；下拉仅做摘要与跳转，完整处理留在消息中心页。
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getFriendRequests, getSystemMessages, getUnreadCount } from '@/services/social';
+import { getSystemMessages, getUnreadCount } from '@/services/im';
+import { getFriendRequests } from '@/services/friends';
 import { useImSocket } from '@/hooks/use-im-socket';
 import type { ImEvent } from '@/services/imSocket';
 import type { MessageDTO } from '@/types/database';

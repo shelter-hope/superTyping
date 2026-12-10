@@ -11,7 +11,6 @@ import type { FriendResponseDTO, GroupDTO, GroupMemberDTO } from '@/types/databa
 import {
   createGroup,
   dismissGroup,
-  getFriendList,
   getGroupMembers,
   getMyGroups,
   inviteGroupMembers,
@@ -19,7 +18,8 @@ import {
   removeGroupMember,
   setGroupMemberMute,
   updateGroupAnnouncement,
-} from '@/services/social';
+} from '@/services/im';
+import { getFriendList } from '@/services/friends';
 
 const GROUP_ROLE = { OWNER: 1 } as const;
 

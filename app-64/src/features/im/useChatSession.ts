@@ -16,7 +16,7 @@ import {
   recallMessage,
   getMyGroups,
   getGroupMembers,
-} from '@/services/social';
+} from '@/services/im';
 import { getProfile } from '@/services/user';
 import { IM_EVENT } from './contracts';
 import { mergeMessages, previewText } from './messageMerge';

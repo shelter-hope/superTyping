@@ -3,7 +3,7 @@
  * 握手优先使用一次性票据（token 不进 URL 日志），票据获取失败回退 token 直连。
  */
 import { backendBaseUrl, refreshAccessToken } from '@/db/client';
-import { getWsTicket } from '@/services/social';
+import { getWsTicket } from '@/services/auth';
 import type { MessageDTO } from '@/types/database';
 
 export type ImStatus = 'idle' | 'connecting' | 'open' | 'closed';

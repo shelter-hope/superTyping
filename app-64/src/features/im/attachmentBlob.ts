@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { downloadAttachment } from '@/services/social';
+import { downloadAttachment } from '@/services/im';
 
 /** 加载聊天附件为 object URL，卸载时释放。 */
 export function useAttachmentObjectUrl(attachmentId: string) {
