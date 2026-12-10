@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { AIChatInterface } from '@/components/ai/AIChatInterface';
+import { CoachChat } from '@/features/aichat/CoachChat';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 
 export default function AIAssistantPage() {
@@ -31,7 +31,7 @@ export default function AIAssistantPage() {
         description="模型读得到你的历史记录与错字分布，可以帮你判断该练哪类字符，而不是猜。"
       />
       <div className="mt-8">
-        <AIChatInterface />
+        <CoachChat />
       </div>
     </PageBody>
   );

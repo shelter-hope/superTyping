@@ -46,7 +46,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | `src/services/game.ts` | 游戏记录、排行榜、游戏配置 | game-core-svc |
 | `src/services/stats.ts` | 字符统计、行为分析、趋势 | game-core-svc |
 | `src/services/dictionary.ts` | 词库管理 | dict-svc |
-| `src/services/social.ts` | 好友、消息 | chat-svc |
+| `src/services/friends.ts` | 好友关系：列表、搜索、申请、拉黑 | user-svc |
+| `src/services/im.ts` | 会话、消息、群聊、表情包、附件、未读通知 | chat-svc |
 | `src/services/ai.ts` | AI 助手、训练建议 | ai-svc |
 | `src/services/admin.ts` | 管理后台 | admin-svc |
 
@@ -225,7 +226,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | GET | `/ai/conversations` | `listAiConversations` | Query：`page`、`pageSize`；返回 `AiConversationPage` |
 | GET | `/ai/conversations/{conversationId}/messages` | `listAiConversationMessages` | Query：`page`、`pageSize`；返回 `AiChatMessagePage` |
 
-说明：路由 **`/ai-assistant`**（`AIAssistantPage`）中的 **`AIChatInterface`** 通过 **`postAiChat`** 调用后端 **`POST /ai/chat`**，与本文档一致。
+说明：路由 **`/ai-assistant`**（`AIAssistantPage`）中的 **`features/aichat/CoachChat`** 通过 **`postAiChat`** 调用后端 **`POST /ai/chat`**，与本文档一致。
 
 ---
 

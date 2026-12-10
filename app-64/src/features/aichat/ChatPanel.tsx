@@ -1,18 +1,20 @@
 /**
  * aichat 聊天面板（展示组件）：历史消息流 + 输入区。
  * 职责边界：只渲染传入状态与回调；发送编排、乐观上屏在 useConversationMessages。
- * 视觉沿用 AIChatInterface 既有风格（方角、label-mono、accent 点），不引入新设计语言。
+ * 视觉沿用原 AI 助手界面风格（方角、label-mono、accent 点），不引入新设计语言。
  */
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
-import { FAILED_REPLY_TEXT } from './format';
+import { FAILED_REPLY_TEXT, SUGGESTIONS } from './format';
 import type { ChatViewMessage } from './useConversationMessages';
 
 interface ChatPanelProps {
   title: string;
+  /** 头部副标题；教练页用于说明模型能力，聊天页不传 */
+  description?: string;
   messages: ChatViewMessage[];
   loading: boolean;
   loadError: string | null;
@@ -20,6 +22,8 @@ interface ChatPanelProps {
   sendError: string | null;
   onSend: (text: string) => void;
   onRetryLoad: () => void;
+  /** 单会话模式（教练页）清空当前对话；多会话模式由会话列表承担，不传 */
+  onClear?: () => void;
   /** 窄屏单栏下返回会话列表；宽屏两栏并存时不需要传入 */
   onBack?: () => void;
 }
@@ -30,13 +34,7 @@ function stamp(value?: string) {
   return Number.isNaN(time.getTime()) ? '' : time.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
 
-const SUGGESTIONS = [
-  '我最近错得最多的字符是哪些？',
-  '按我的数据，这周该练什么？',
-  '准确率一直在 70% 上下，怎么过 85%？',
-];
-
-export function ChatPanel({ title, messages, loading, loadError, sending, sendError, onSend, onRetryLoad, onBack }: ChatPanelProps) {
+export function ChatPanel({ title, description, messages, loading, loadError, sending, sendError, onSend, onRetryLoad, onClear, onBack }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -80,6 +78,20 @@ export function ChatPanel({ title, messages, loading, loadError, sending, sendEr
         ) : null}
         <span className="status-light" aria-hidden />
         <h2 className="truncate font-serif text-lg leading-none">{title}</h2>
+        {description ? (
+          <span className="hidden truncate text-[12px] text-muted-foreground sm:block">{description}</span>
+        ) : null}
+        {onClear && messages.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClear}
+            disabled={sending}
+            className="ml-auto shrink-0 text-muted-foreground hover:text-destructive"
+          >
+            清空会话
+          </Button>
+        ) : null}
       </header>
 
       <ScrollArea className="min-h-0 flex-1" ref={scrollRef}>

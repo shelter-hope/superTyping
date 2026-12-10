@@ -56,6 +56,7 @@
 | `/api/v1/admin/**` | admin-svc | 管理后台聚合接口 |
 | `/api/v1/ai/**` | ai-svc | AI 智能体对话与训练摘要 |
 | `/api/v1/lab/**` | lab-svc | 群体智能实验室算法、预设与实验快照 |
+| `/api/v1/civ/**` | civ-svc | 文明树时间轴（时代、领域、技术节点与学习资料，公开只读） |
 | `/api/v1/workbench/**`、`/api/v1/auth/tickets/**` | auth-svc | 远程应用清单、一次性票据签发与代换 |
 | `/api/v1/messages/**` | chat-svc | 消息中心（单聊/群聊、转发、搜索、免打扰、附件） |
 | `/api/v1/groups/**` | chat-svc | 群聊管理 |
@@ -78,6 +79,7 @@
 | 表单处理 | react-hook-form + zod | 7.x / 3.x | 表单验证与数据校验 |
 | 图表 | Recharts | 2.15.x | 数据可视化 |
 | 渲染引擎 | PixiJS | 8.22.x | 对局画布与群体智能实验室可视化 |
+| 3D 时间轴 | Canvas 2D + 自研透视投影 | - | 文明树：轨道相机、拾取与深度排序，无额外 3D 依赖 |
 | 实时通信 | WebSocket | - | 好友聊天、消息推送 |
 | 字体 | Fontsource | 5.x | Inter / Noto Serif SC / JetBrains Mono 本地打包 |
 | 测试 | Vitest | 2.1.x | 单元测试与集成测试 |
@@ -94,18 +96,18 @@ app-64/
 │   │   ├── ui/                  # shadcn/Radix 基础组件（50 个）
 │   │   ├── common/              # 壳层与通用组件（Header/AppNav/PageHeader 等）
 │   │   ├── common/workbench-shell/  # 启动台、命令面板、通知铃
-│   │   ├── game/ trends/ stats/ admin/ profile/ ai/  # 领域展示组件
+│   │   ├── game/ trends/ stats/ admin/ profile/ ai/ civ/  # 领域展示组件
 │   ├── contexts/                # 跨应用状态（AuthContext、GameConfigContext）
 │   ├── db/                      # apiClient、令牌刷新、会话事件；api.ts 已废弃
 │   ├── features/                # 领域逻辑、hooks、特性内组件
-│   │   ├── game/ im/ aichat/ lab/ admin/ social/ settings/
+│   │   ├── game/ im/ aichat/ lab/ civ/ admin/ social/ settings/
 │   ├── game/                    # 非 React 对局引擎 / 仿真算法
 │   ├── hooks/                   # 跨特性通用 Hooks（toast、移动端、IM）
 │   ├── lib/                     # 工具库（头像等）
 │   ├── pages/                   # 路由页面编排（含 pages/lab/）
 │   ├── services/                # 唯一 HTTP / WS 业务层（业务从此导入）
 │   │   ├── auth.ts / user.ts / game.ts / stats.ts / dictionary.ts
-│   │   ├── social.ts / ai.ts / admin.ts / lab.ts / workbench.ts
+│   │   ├── friends.ts / im.ts / ai.ts / admin.ts / lab.ts / workbench.ts
 │   │   └── imSocket.ts          # IM WebSocket 单例（非 HTTP）
 │   ├── types/                   # 共享 TypeScript 类型（database/game/index）
 │   ├── utils/                   # 工具函数（cn、趋势数据、错误处理）
@@ -134,7 +136,7 @@ app-64/
 `app-64` 是 **React 18 + TypeScript + Vite** 构建的单页应用（SPA），采用「壳层 + 工作台多应用 + 分层领域模块」的组织方式：
 
 - **壳层**：负责路由挂载、登录鉴权、全局布局（Header / AppNav / Footer）、错误边界与跨应用状态。
-- **工作台装配层**：`src/workbench/` 通过 Manifest 注册表装配 5 个应用，统一生成 `/apps/**` 路由、启动台磁贴、应用切换器与旧路径重定向。
+- **工作台装配层**：`src/workbench/` 通过 Manifest 注册表装配 6 个应用，统一生成 `/apps/**` 路由、启动台磁贴、应用切换器与旧路径重定向。
 - **页面层**：`src/pages/` 只做页面编排，不直接发起 HTTP 请求。
 - **领域层**：`src/features/` 承载业务 hooks、纯函数与特性内组件；`src/game/` 承载与 React 无关的对局引擎与仿真算法。
 - **通信层**：`src/services/` 是唯一业务 API 入口，统一经 `src/db/client.ts` 的 `apiClient` 访问 API 网关。
@@ -199,12 +201,14 @@ flowchart TB
 | 通信层 | `src/services/`、`src/db/` | 按业务域封装接口；请求/响应拦截、令牌刷新、会话事件 | `db/client`、`types` |
 | 基础能力 | `src/hooks/`、`src/utils/`、`src/lib/`、`src/types/` | 跨特性 hooks、工具函数、领域类型 | 无业务页面依赖 |
 
-强制约束：
+以下是[项目规则](../.trae/rules/project-rules.md) §3.3、§4.6 的前端要求；验收见 §1.2，存量例外按 §23 记录。
 
 - 页面、通用组件、特性组件**禁止**直接使用 `axios` / `fetch`，业务请求必须经 `services/<domain>.ts`。
 - `@/db/api` 已废弃，业务代码只能从 `@/services/*` 导入 API。
-- 依赖方向单向：`pages → features → services → db`；壳层与工作台只做装配，不写领域规则。
+- 页面可直接调用领域 API，或通过 feature 调用；只有通信层接触 HTTP 客户端。壳层与工作台只做装配，不写领域规则。
 - 跨应用能力通过 `workbench/bus.ts` 事件与 Manifest 生命周期扩展，不在页面间互相引用。
+
+例：在 [lab manifest](src/workbench/apps/lab.tsx) 注册的[实验历史页](src/pages/lab/LabHistoryPage.tsx)调用 [fetchLabRuns](src/services/lab.ts)，由服务函数经 [apiClient](src/db/client.ts) 请求 `GET /api/v1/lab/runs`。新增工作台页面或业务 API 时沿用相应位置。
 
 ### 技术栈与核心依赖
 
@@ -300,7 +304,7 @@ Manifest 关键字段：
 
 ### 应用与页面模块
 
-**五个工作台应用**
+**六个工作台应用**
 
 | 应用 | basePath | 首页 | 应用内路由 | 权限 |
 |------|----------|------|-----------|------|
@@ -308,6 +312,7 @@ Manifest 关键字段：
 | IM 即时通信 | `/apps/social` | `/apps/social/messages` | 消息、好友、私聊、群聊 | `profile`、`friends` |
 | AI 智能体 | `/apps/ai` | `/apps/ai` | 对话、训练顾问 | `stats` |
 | 群体智能实验室 | `/apps/lab` | `/apps/lab` | 实验台、历史、算法详情 | - |
+| 文明树 | `/apps/civ` | `/apps/civ` | 3D 技术文明时间轴（沉浸式） | - |
 | 管理后台 | `/apps/admin` | `/apps/admin` | 管理 | `admin` |
 
 **页面清单与层级**
@@ -332,7 +337,7 @@ Manifest 关键字段：
 | IM | `/apps/social/chat/:friendId` | `ChatPage` | 单聊（沉浸式） | `useChatSession`、`StickerPanel`、`ForwardDialog` |
 | IM | `/apps/social/chat/group/:groupId` | `ChatPage` | 群聊（沉浸式） | `GroupManageDialog`、`useVoiceRecorder` |
 | AI | `/apps/ai` | `AiChatPage` | 多会话 AI 对话与历史回看 | `AiChatApp`、`SessionList`、`ChatPanel` |
-| AI | `/apps/ai/coach` | `AIAssistantPage` | 训练摘要、建议与问答 | `AIChatInterface` |
+| AI | `/apps/ai/coach` | `AIAssistantPage` | 单会话问答与清空重开 | `features/aichat/CoachChat` |
 | 实验室 | `/apps/lab` | `LabPage` | 算法实验台与实时可视化 | `features/lab/registry`、`metricsBuffer`、PixiJS |
 | 实验室 | `/apps/lab/:algorithmId` | `LabPage` | 指定算法的实验台 | 同上 |
 | 实验室 | `/apps/lab/history` | `LabHistoryPage` | 实验快照历史 | `services/lab` |
@@ -342,7 +347,7 @@ Manifest 关键字段：
 
 ### 组件分类与清单
 
-**通用与领域组件（`src/components/`，共 93 个 `.tsx`）**
+**通用与领域组件（`src/components/`，共 92 个 `.tsx`）**
 
 | 分类 | 数量 | 目录 | 组件清单 |
 |------|------|------|----------|
@@ -354,14 +359,13 @@ Manifest 关键字段：
 | 统计图表 | 2 | `components/stats/` | DataAnalysisDashboard、ErrorDistributionChart |
 | 管理后台 | 17 | `components/admin/` | AdaptLogHistory、AdaptLogTrend、AdvancedConfigManagement、CharacterGenerationConfigEditor、CharacterStatsOverview、GameRecordManagement、GameRuleManagement、KeyConfusionManagement、LabManagement、LeaderboardManagement、MonsterConfigManagement、NotificationManagement、OperationLogView、RuleSimulator、SystemDictionaryManagement、SystemParamsManagement、UserManagement |
 | 用户资料 | 3 | `components/profile/` | EditProfileDialog、SquareAvatar、UserAvatar |
-| AI 对话 | 1 | `components/ai/` | AIChatInterface |
 
 **特性内组件（`src/features/`，共 11 个 `.tsx`）**
 
 | 特性 | 组件 |
 |------|------|
 | `features/game` | `components/GameResultView` |
-| `features/aichat` | `AiChatApp`、`ChatPanel`、`SessionList` |
+| `features/aichat` | `AiChatApp`、`CoachChat`、`ChatPanel`、`SessionList` |
 | `features/im` | `SearchDialog`、`ForwardDialog`、`GroupDialogs`、`StickerPanel`、`mediaBubbles` |
 | `features/social` | `AddFriendDialog` |
 | `features/settings` | `SoundPreferenceSync` |
@@ -418,7 +422,7 @@ sequenceDiagram
   participant P as ChatPage
   participant H as useChatSession
   participant W as imSocket（单例）
-  participant A as services/social
+  participant A as services/auth
   participant G as 网关 /ws/im
 
   P->>H: 打开会话
@@ -437,7 +441,7 @@ sequenceDiagram
 **AI 与远程应用**
 
 - AI 对话为同步 HTTP：`services/ai.ts` 的 `postAiChat` 使用 60s 长超时；会话列表与历史消息分页分别由 `listAiConversations`、消息分页接口提供。
-- AI 智能体目前包含两套界面：`AiChatApp`（多会话、历史回看，默认首页）与 `AIChatInterface`（训练顾问 / 单会话问答）。后续接入独立智能体平台时可整体替换 Manifest，不影响其他应用。
+- AI 对话只有一套内核 `features/aichat`：`AiChatApp`（多会话、历史回看，默认首页）与 `CoachChat`（教练页单会话，清空即开新会话），共用 `useConversationMessages`、`ChatPanel` 与 `format.ts` 常量。后续接入独立智能体平台时可整体替换 Manifest，不影响其他应用。
 - 远程应用：`registry.remote.ts` 拉取 `/api/v1/workbench/apps`，子应用通过 `/api/v1/auth/tickets` 签发一次性票据并代换为受限短期 token，由 `RemoteAppHost` 以 iframe 沙箱加载；Origin 白名单为空视为配置错误。
 
 ### 扩展方式
@@ -518,7 +522,7 @@ sequenceDiagram
 ## 路由与页面
 
 > 页面实际挂载路径由 `src/workbench/apps/<id>.tsx` 的 manifest 决定（`basePath` + `routes`）。
-> 启动台按 5 个应用组织：**键域**（`/apps/typing`）、**IM 即时通信**（`/apps/social`）、**AI 智能体**（`/apps/ai`）、**群体智能实验室**（`/apps/lab`）、**管理后台**（`/apps/admin`）；旧路径保留重定向别名。
+> 启动台按 6 个应用组织：**键域**（`/apps/typing`）、**IM 即时通信**（`/apps/social`）、**AI 智能体**（`/apps/ai`）、**群体智能实验室**（`/apps/lab`）、**文明树**（`/apps/civ`）、**管理后台**（`/apps/admin`）；旧路径保留重定向别名。
 
 | 路径 | 页面组件 | 功能 |
 |------|----------|------|
@@ -543,6 +547,7 @@ sequenceDiagram
 | `/apps/lab` | LabPage | 群体智能实验室 |
 | `/apps/lab/history` | LabHistoryPage | 实验快照历史 |
 | `/apps/lab/:algorithmId` | LabPage | 指定算法实验台 |
+| `/apps/civ` | CivPage | 文明树 3D 技术文明时间轴（沉浸式） |
 | `/apps/admin` | AdminPage | 管理后台 |
 
 `/prepare`、`/game`、`/result`、`/profile`、`/trends`、`/leaderboard`、`/dictionary`、`/messages`、`/friends`、`/chat/*`、`/settings`、`/admin`、`/lab*` 等旧路径由 `src/workbench/buildRoutes.tsx` 的 `LegacyRedirect` 重定向到上表地址。
@@ -562,7 +567,7 @@ API 服务按业务域拆分为独立模块，每个模块负责特定业务的�
 | 游戏 | services/game.ts | 游戏核心、记录、配置、排行榜封装 | game-core-svc |
 | 统计 | services/stats.ts | 数据统计、趋势分析 | game-core-svc |
 | 词库 | services/dictionary.ts | 词库管理、单词查询 | dict-svc |
-| 社交 | services/social.ts | 好友、聊天、消息、WS 票据 | user-svc / chat-svc |
+| 社交 | services/friends.ts / services/im.ts | 好友关系（user-svc）与消息、群聊（chat-svc）分域封装 | user-svc / chat-svc |
 | AI | services/ai.ts | AI 对话、会话列表与历史消息分页、训练摘要 | ai-svc |
 | 实验室 | services/lab.ts | 算法目录、参数预设、实验快照 | lab-svc |
 | 工作台 | services/workbench.ts | 远程应用目录、应用票据签发与代换 | auth-svc |
