@@ -2,11 +2,11 @@
 
 > 生效日期：2026-10-30
 > 配套方案：[后端结构审计与改造方案](../../docs/architecture/backend-structure-audit-and-plan.md)
-> 关系：本文是**唯一权威**的目录/分层/配置规范；`.trae/rules/project-rules.md` 与本文件冲突时以本文件为准。
+> 本文是后端目录、分层和配置的**唯一权威**规范；通用要求、验收和例外记录见[项目规则](../../.trae/rules/project-rules.md) §1.2、§23。第 9 节是迁移记录，不覆盖现行要求。
 
 ## 1. 适用范围
 
-`typingGame/` 下所有 Maven 模块：1 个父 POM、2 个公共库（`libs/kernel`、`libs/security`）、9 个可启动服务（api-gateway、user-svc、auth-svc、game-core-svc、ai-svc、chat-svc、dict-svc、lab-svc、admin-svc）。
+`typingGame/` 下所有 Maven 模块：1 个父 POM、2 个公共库（`libs/kernel`、`libs/security`）、10 个可启动服务（api-gateway、user-svc、auth-svc、game-core-svc、ai-svc、chat-svc、dict-svc、lab-svc、civ-svc、admin-svc）。
 
 ## 2. 目录布局（目标态）
 
@@ -17,7 +17,7 @@ typingGame/
 │   ├── kernel/                 # DTO、枚举、工具、VO、ResultMessage/BusinessException、全局异常、Admin 过滤器、IM 契约；kernel 不含任何 JPA 实体，实体一律归属具体服务
 │   ├── security/               # JwtTokenProvider、JwtAuthenticationFilter、TokenRevocation
 │   └── testing/                # 测试基类（可选）
-├── services/                   # 8 个可启动服务（P2 迁移完成后使用；当前仍在根目录）
+├── services/                   # 9 个可启动服务（P2 迁移完成后使用；当前仍在根目录）
 ├── deploy/
 │   ├── docker-compose.yml      # 中间件 + 服务
 │   ├── docker/Dockerfile       # 通用服务镜像（ARG SERVICE）
@@ -29,7 +29,7 @@ typingGame/
 
 **过渡态说明**：P2/P3 已完成实体与包结构收口，但服务目录仍在 `typingGame/` 根下（未迁入 `services/`）。目录迁移属可选项：动它要同步父 POM `<modules>`、各服务相对路径与 IDEA 模块，收益低、风险中，暂不强制。任何新模块都必须先决定自己属于 `libs/` 还是服务。
 
-**schema 现状（P4）**：8 个 schema，每个服务只连自己的库，`ddl-auto=validate`，表结构变更只能通过各自 `db/migration` 下的 Flyway 脚本。原 `DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅/应急建库用，不再由服务执行）；`DB/00-create-schemas.sql` 建 8 个空 schema；跨 schema 外键 21 条已降级为逻辑引用，清单见 `DB/cross-schema-foreign-keys.md`。
+**schema 现状（P4）**：9 个 schema，每个服务只连自己的库，`ddl-auto=validate`，表结构变更只能通过各自 `db/migration` 下的 Flyway 脚本。原 `DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅/应急建库用，不再由服务执行）；`DB/00-create-schemas.sql` 建 9 个空 schema；跨 schema 外键 21 条已降级为逻辑引用，清单见 `DB/cross-schema-foreign-keys.md`。
 
 | 服务 | schema | 表数 |
 | --- | --- | --- |
@@ -39,12 +39,13 @@ typingGame/
 | dict-svc | `typing_game_dict` | 4 |
 | ai-svc | `typing_game_ai` | 2 |
 | lab-svc | `typing_game_lab` | 3 |
+| civ-svc | `typing_game_civ` | 3 |
 | admin-svc | `typing_game_admin` | 1 |
 | auth-svc | `typing_game_auth` | 1 |
 
 ## 3. 服务内部分层（统一 7 包模板）
 
-每个服务固定使用以下 7 个包，**不多不少**，包名按职责划分，不按领域切分：
+服务按以下七类职责分层，不要求创建空包（如网关无 JPA 层）；game-core 的领域分包例外见 §3.3：
 
 ```
 com.typinggame.<svc>/
@@ -162,7 +163,7 @@ com.typinggame.game/
 2. `controller` 不得依赖 `entity`（出站用 dto/view / Map 快照，含 InternalAdmin）；
 3. `service` 不得依赖 `controller`；
 4. `repository` 不得依赖 `service` / `controller`；
-5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 8 个服务完全相同）；
+5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 9 个服务完全相同）；
 6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）；
 7. 仅 game-core-svc：domain 切面内非 controller 类不得依赖任何 domain 的 `controller` 层（领域分包门面隔离，见 3.3 节）；
 8. 仅 game-core-svc：跨域 `repository` 直连必须登记在 `CROSS_DOMAIN_REPOSITORY_WHITELIST` 白名单（见 3.3 节），白名单外新增直接失败。
@@ -194,8 +195,8 @@ com.typinggame.game/
 - **一张表只有一个写归属服务**（归属表见方案第 3.4 节）。其它服务只能通过 API 读，禁止 `@EntityScan` 其它服务的实体、禁止在别的服务写 `@Query` 更新该表；
 - 迁移期（P0–P2）禁止新增跨服务实体引用；新增跨服务读取必须走 `support/client`；
 - 跨服务调用统一用 `support/client/` 下的 `*Client`：显式超时（连接 1s / 读 3s）、最多 1 次重试、失败返回降级值并记录日志；
-- `ddl-auto` 只允许 `validate`（生产）或 `none`（本地可临时 `update`，但迁移脚本必须同步进 `DB/`）；
-- 表结构变更必须同时提交 SQL 脚本（P4 起改为 Flyway）。
+- Client 示例：[GameCoreClient](../ai-svc/src/main/java/com/typinggame/ai/support/client/GameCoreClient.java) 封装 ai-svc 对 game-core 内部读接口的调用；调用方不连接对方的库。
+- DB 示例：[lab-svc 的 V1 基线](../lab-svc/src/main/resources/db/migration/V1__init.sql) 只建本服务的表。变更时在同目录新增版本化 Flyway 脚本，保持 `ddl-auto=validate`，用[空库迁移检查](../deploy/verify-migrations.ps1)验证。
 
 ## 7. 网关与 API 契约
 
@@ -216,7 +217,7 @@ com.typinggame.game/
 - 每个服务至少：1 个 `ArchitectureTest` + controller 层测试 + 关键 service 测试；
 - `ai-svc` 当前 0 测试，P2 前补齐基础用例；
 - 新增/修改接口必须带对应 service 单测或 controller 测试；
-- 本地验收：`mvn -q -DskipTests compile` 全绿 + 改动模块 `mvn test` 通过 + 前端 `npm run build`。
+- 后端验收在 `typingGame/` 运行 `mvn -o test`（含 §4 分层测试）；前端、迁移与部署改动按项目规则 §1.2 执行对应检查。
 
 ## 9. 迁移状态（P0–P3 已完成）
 
@@ -272,7 +273,7 @@ com.typinggame.game/
 | user-svc | `im` → `support.im`（`FriendEventPublisher`）；`security` → `service.security`（`UserDetailsServiceImpl`）；实现类统一进 `service.impl` | `mvn -o test -pl user-svc` 27 例 |
 | game-core-svc | `admin` → `service.admin`；`rule` → `service.rule`；`util` → `support.util`；`word` 拆为 `service.word`（`WordSource` 端口、绘制）与 `support.client`（`HttpWordSource`、`DictionaryPracticeClient`）；12 个 `*Impl` → `service.impl` | `mvn -o test -pl game-core-svc` 50 例 |
 | ai-svc | P2 时已对齐 7 包，本轮无搬迁 | 4 例 |
-| chat-svc | `application` → `service.application`；`im` → `support.im`；`storage` → `support.storage`；`friends` 拆为 `service.friends`（`CanMessageGuard`/`CanMessagePort`）与 `support.client`（`UserSvcCanMessageAdapter`/`UserSvcFriendsClient`）；`*Impl` → `service.impl` | 35 例 |
+| chat-svc | `application` → `service.application`；`im` → `support.im`；`storage` → `support.storage`；`friends` 拆为 `service.friends`（`CanMessageGuard`/`CanMessagePort`）与 `support.client`（`UserSvcCanMessageAdapter`/`UserSvcFriendsClient`）；`*Impl` → `service.impl`；`MessagePolicy`/`ImEventBus` → `service.im`（业务策略与下行端口），`support.im` 只留传输适配 | 35 例 |
 | dict-svc | `dictionary` → `support.dictionary`；4 个 `*Impl` → `service.impl` | 7 例 |
 | lab-svc | `boids` → `service.boids` | 13 例 |
 | admin-svc | P2 时已对齐 7 包，本轮无搬迁 | 9 例 |
@@ -295,11 +296,11 @@ Controller **不得**在方法签名中返回 `entity`；应返回本服务 `dto
 
 ## 11. 提交与评审检查清单
 
-- [ ] 新类放在 7 个包的正确位置，没有新增第 8 个包；
+- [ ] 新类符合 §3 分层；game-core 遵守 §3.3 领域边界；
 - [ ] controller 不返回 entity、不注入 repository；
 - [ ] 没有新增跨服务实体引用；
 - [ ] 配置只改对应文件，不内联连接串；
 - [ ] 新增表/字段同时提交 SQL；
 - [ ] 意图注释符合第 10 节；
-- [ ] `mvn -q -DskipTests compile` 通过，改动模块 `mvn test` 通过；
+- [ ] 已通过 §8 的适用检查；
 - [ ] `ArchitectureTest` 未被跳过或删除。

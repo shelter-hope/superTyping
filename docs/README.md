@@ -29,6 +29,8 @@
 | [architecture/production-architecture.md](architecture/production-architecture.md) | 生产形态：网关、鉴权、可观测性、容量 | 现状 |
 | [architecture/backend-structure-audit-and-plan.md](architecture/backend-structure-audit-and-plan.md) | 微服务规范化改造审计与路线 | 现状（进度） |
 | [architecture/cloud-native-evolution-plan.md](architecture/cloud-native-evolution-plan.md) | 云原生演进路线（容器/配置中心/CI） | 规划 |
+| [architecture/product-maturity-and-roadmap.md](architecture/product-maturity-and-roadmap.md) | 产品能力地图、成熟度评估、整合/分离清单与分阶段路线图 | 现状 + 规划 |
+| [architecture/code-structure-integration-plan.md](architecture/code-structure-integration-plan.md) | 代码级整合/分离清单、目标架构与可执行任务计划（含执行记录） | 现状 + 规划 |
 | [architecture/design-patterns.md](architecture/design-patterns.md) | 设计模式落点清单（含校正段） | 历史 |
 | [typingGame/README.md](../typingGame/README.md) | 后端模块、玩法、运行与存量凭证迁移 | 现状 |
 

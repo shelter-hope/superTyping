@@ -202,6 +202,7 @@ typingGame/
 | admin-svc | 8085 | 管理后台聚合接口，代理调用各领域服务内部管理接口 | ✅ |
 | lab-svc | 8086 | 群体智能实验室：算法定义、参数 schema 与预设 | ✅ |
 | dict-svc | 8087 | 系统词库、自定义词库、词条与词库文件 | ✅ |
+| civ-svc | 8089 | 文明树：时代、技术领域与技术节点的公开只读时间轴 | ✅ |
 
 ---
 
@@ -212,7 +213,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | 路径前缀 | 目标服务 | 说明 |
 |----------|----------|------|
 | `/api/v1/auth/**` | auth-svc | 认证中心：注册、登录、`me`、令牌刷新、登出、改密；票据：`POST /api/v1/auth/tickets/ws`（IM 握手票据）、`POST /api/v1/auth/tickets`（应用票据）、`POST /api/v1/auth/tickets/exchange`（应用票据换受限 access token，免登公开端点）。token 语义与旧 user-svc 端点完全一致 |
-| `/api/v1/workbench/**` | auth-svc | 工作台远程应用目录（Phase 3.4）：`GET /api/v1/workbench/apps` 返回登录用户可见的远程应用清单（`auth.remote-apps` 静态配置 + 角色过滤；条目 `required-roles` 空=登录即可见；未登录由集群统一 403 拒绝入口；非法条目跳过降级、其余照常返回） |
+| `/api/v1/workbench/**` | admin-svc | 工作台远程应用目录：`GET /api/v1/workbench/apps` 返回登录用户可见的远程应用清单（`workbench.remote-apps` 静态配置 + 角色过滤；条目 `required-roles` 空=登录即可见；未登录统一 401；非法条目跳过降级、其余照常返回） |
 | `/api/v1/user/**` | user-svc | 用户设置等兼容路径 |
 | `/api/v1/profiles/**` | user-svc | 用户资料、头像、用户统计 |
 | `/api/v1/friends/**` | user-svc | 好友管理 |
@@ -228,6 +229,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | `/api/v1/dictionaries/**` | dict-svc | 词库管理 |
 | `/api/v1/model/**` | game-core-svc | 模型参数 |
 | `/api/v1/lab/**` | lab-svc | 群体智能算法与预设。算法 id：`boids`、`pso`、`ant-colony`、`genetic`。公开读：`GET /algorithms`、`GET /presets`。登录后可增删改自己的预设。后台 `/api/v1/admin/lab/**` 由 admin-svc 转发到 `/internal/admin/lab/**` |
+| `/api/v1/civ/**` | civ-svc | 文明树公开只读数据：`GET /api/v1/civ/tree` 一次返回时代、领域与技术节点（含原理、必然性、影响与学习资料） |
 | `/uploads/**` | user-svc | 头像等上传文件 |
 | `/ws/**` | chat-svc | 即时通信 WebSocket，只使用 `/ws/im?token=`。票据接口仍保留，页面不再连接 `/ws` |
 
