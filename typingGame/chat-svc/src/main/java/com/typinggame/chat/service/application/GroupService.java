@@ -9,7 +9,7 @@ import com.typinggame.chat.repository.ChatGroupMemberRepository;
 import com.typinggame.chat.repository.ChatGroupRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
 import com.typinggame.chat.support.client.UserProfileClient;
-import com.typinggame.chat.support.im.ImEventBus;
+import com.typinggame.chat.service.im.ImEventBus;
 import com.typinggame.common.im.ImContracts;
 import com.typinggame.dto.user.UserProfileDTO;
 import org.springframework.stereotype.Service;

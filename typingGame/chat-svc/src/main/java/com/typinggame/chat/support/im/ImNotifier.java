@@ -1,5 +1,6 @@
 package com.typinggame.chat.support.im;
 
+import com.typinggame.chat.service.im.ImEventBus;
 import com.typinggame.common.im.ImContracts;
 import com.typinggame.dto.message.MessageDTO;
 import org.springframework.stereotype.Component;

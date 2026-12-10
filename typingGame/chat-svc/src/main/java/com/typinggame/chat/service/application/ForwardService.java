@@ -2,7 +2,7 @@ package com.typinggame.chat.service.application;
 
 import com.typinggame.chat.service.ChatAttachmentService;
 import com.typinggame.chat.repository.FriendChatMessageRepository;
-import com.typinggame.chat.support.im.MessagePolicy;
+import com.typinggame.chat.service.im.MessagePolicy;
 import com.typinggame.chat.entity.FriendChatMessage;
 import com.typinggame.dto.message.MessageDTO;
 import org.springframework.stereotype.Service;

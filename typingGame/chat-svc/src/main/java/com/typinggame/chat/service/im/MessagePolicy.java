@@ -1,7 +1,11 @@
-package com.typinggame.chat.support.im;
+package com.typinggame.chat.service.im;
 
 import java.util.Set;
 
+/**
+ * 消息业务策略：类型映射、内容/表情校验、附件归类与上限。
+ * 属于业务规则（易变）而非传输实现，故放在 service 层；WebSocket/Redis 等传输适配只允许依赖本类。
+ */
 public final class MessagePolicy {
     public static final int MAX_LENGTH = 500;
     public static final int TYPE_TEXT = 1;

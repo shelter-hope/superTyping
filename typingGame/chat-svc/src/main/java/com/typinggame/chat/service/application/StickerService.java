@@ -5,7 +5,7 @@ import com.typinggame.chat.repository.ChatAttachmentRepository;
 import com.typinggame.chat.repository.UserStickerRepository;
 import com.typinggame.chat.entity.ChatAttachment;
 import com.typinggame.chat.entity.UserSticker;
-import com.typinggame.chat.support.im.MessagePolicy;
+import com.typinggame.chat.service.im.MessagePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

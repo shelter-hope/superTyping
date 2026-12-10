@@ -4,7 +4,7 @@ import com.typinggame.chat.repository.ChatAttachmentRepository;
 import com.typinggame.chat.repository.UserStickerRepository;
 import com.typinggame.chat.entity.ChatAttachment;
 import com.typinggame.chat.entity.UserSticker;
-import com.typinggame.chat.support.im.MessagePolicy;
+import com.typinggame.chat.service.im.MessagePolicy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

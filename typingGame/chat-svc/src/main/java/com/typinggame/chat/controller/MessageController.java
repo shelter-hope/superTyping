@@ -1,6 +1,6 @@
 package com.typinggame.chat.controller;
 
-import com.typinggame.chat.support.im.MessagePolicy;
+import com.typinggame.chat.service.im.MessagePolicy;
 import com.typinggame.chat.support.im.WsTicketService;
 import com.typinggame.chat.service.ChatAttachmentService;
 import com.typinggame.chat.service.MessageService;

@@ -1,5 +1,6 @@
 package com.typinggame.chat.support.im;
 
+import com.typinggame.chat.service.im.MessagePolicy;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
