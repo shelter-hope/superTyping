@@ -63,6 +63,31 @@ export async function getTrendData(userId: number, timeRange: 'all' | 'year' | '
   return response.data.data;
 }
 
+/** 单局趋势点（GET /stats/round-trend），字段与后端 RoundTrendPointDTO 对齐 */
+export interface RoundTrendPoint {
+  recordId?: number;
+  /** 对局结束时间，ISO-8601（UTC），展示前需按本地时区格式化 */
+  playedAt?: string;
+  gameMode?: string;
+  avgSpeed?: number;
+  peakSpeed?: number;
+  avgAccuracy?: number;
+  peakAccuracy?: number;
+  errorCount?: number;
+}
+
+/** 逐局序列：按时间范围取最近 limit 局（后端已按时间升序返回），仅本人可查 */
+export async function getRoundTrend(
+  userId: number,
+  timeRange: 'all' | 'year' | 'month' | 'week' | '3days',
+  limit = 50
+): Promise<RoundTrendPoint[]> {
+  const response = await apiClient.get('/stats/round-trend', {
+    params: { userId, timeRange, limit }
+  });
+  return response.data.data || [];
+}
+
 export async function getSpeedTrend(userId: number, timeRange: 'all' | 'year' | 'month' | 'week' | '3days'): Promise<any> {
   const response = await apiClient.get('/stats/speed-trend', {
     params: { userId, timeRange }

@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { getErrorComparison, getTrainingSuggestions, getTrendData } from '@/services/stats';
-import { trendPointsToChartData } from '@/utils/trendData';
+import { getErrorComparison, getRoundTrend, getTrainingSuggestions, getTrendData } from '@/services/stats';
+import { roundTrendPointsToChartData, trendPointsToChartData } from '@/utils/trendData';
 import type { ChartDataPoint } from '@/utils/trendData';
 import { formatNum } from '@/utils';
 import SpeedChart from '@/components/trends/SpeedChart';
@@ -12,6 +12,9 @@ import AccuracyChart from '@/components/trends/AccuracyChart';
 import ErrorComparison from '@/components/trends/ErrorComparison';
 
 type TimeRange = 'all' | 'year' | 'month' | 'week' | 'three-days';
+
+/** 走势视图粒度：聚合=按日/周/月取均值；逐局=每场对局一个点 */
+type Granularity = 'aggregate' | 'round';
 
 /** 图表所需格式（与 utils/trendData ChartDataPoint 一致） */
 type ChartData = ChartDataPoint;
@@ -31,6 +34,11 @@ const RANGES: Array<{ value: TimeRange; label: string }> = [
   { value: 'month', label: '近一月' },
   { value: 'year', label: '近一年' },
   { value: 'all', label: '全部' },
+];
+
+const GRANULARITIES: Array<{ value: Granularity; label: string }> = [
+  { value: 'aggregate', label: '聚合' },
+  { value: 'round', label: '逐局' },
 ];
 
 /** 载入态：一个等宽小标签 + 一根扫光细线，不用转圈图标 */
@@ -56,6 +64,7 @@ export default function TrendsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<TimeRange>('week');
+  const [granularity, setGranularity] = useState<Granularity>('aggregate');
   const [chartData, setChartData] = useState<ChartData[]>([]);
   const [thisWeekErrors, setThisWeekErrors] = useState(0);
   const [lastWeekErrors, setLastWeekErrors] = useState(0);
@@ -65,20 +74,29 @@ export default function TrendsPage() {
 
   useEffect(() => {
     if (userId != null) {
-      loadData(timeRange);
+      loadChartData(timeRange, granularity);
+    }
+  }, [userId, timeRange, granularity]);
+
+  useEffect(() => {
+    if (userId != null) {
       loadErrorComparison();
       loadTrainingSuggestion();
     }
-  }, [userId, timeRange]);
+  }, [userId]);
 
-  async function loadData(range: TimeRange) {
+  async function loadChartData(range: TimeRange, mode: Granularity) {
     if (userId == null) return;
     setLoading(true);
     try {
       const apiTimeRange = range === 'three-days' ? '3days' : range;
-      const list = await getTrendData(userId, apiTimeRange as 'week' | 'month' | 'year' | 'all' | '3days');
-      const data = trendPointsToChartData(list ?? undefined);
-      setChartData(data);
+      if (mode === 'round') {
+        const list = await getRoundTrend(userId, apiTimeRange as 'week' | 'month' | 'year' | 'all' | '3days');
+        setChartData(roundTrendPointsToChartData(list));
+      } else {
+        const list = await getTrendData(userId, apiTimeRange as 'week' | 'month' | 'year' | 'all' | '3days');
+        setChartData(trendPointsToChartData(list));
+      }
     } catch (error) {
       console.error('加载趋势数据失败:', error);
       setChartData([]);
@@ -128,7 +146,7 @@ export default function TrendsPage() {
       <PageHeader
         eyebrow="统计 · TRENDS"
         title="历史趋势"
-        description="速度、准确率与错字随时间的走势，按日或按周聚合，只统计你自己的对局。"
+        description="速度、准确率与错字随时间的走势：可按日/周聚合，也可切换为逐局回看，只统计你自己的对局。"
       />
 
       {userId == null ? (
@@ -215,9 +233,28 @@ export default function TrendsPage() {
                 <h2 className="font-serif text-xl leading-none">走势</h2>
                 <span className="label-mono text-[12px]">TIMELINE</span>
               </div>
-              <span className="label-mono text-[12px]">
-                {currentRange.label} · {chartData.length} 个聚合点
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex border border-border">
+                  {GRANULARITIES.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-pressed={granularity === item.value}
+                      onClick={() => setGranularity(item.value)}
+                      className={`px-3 py-1 text-[12px] transition-colors ${
+                        granularity === item.value
+                          ? 'bg-foreground text-background'
+                          : 'bg-background text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="label-mono text-[12px]">
+                  {currentRange.label} · {chartData.length} 个{granularity === 'round' ? '对局' : '聚合点'}
+                </span>
+              </div>
             </div>
 
             <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)} className="gap-0">
@@ -246,10 +283,16 @@ export default function TrendsPage() {
                     <section className="border-t border-border pt-6">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
                         <div className="flex flex-wrap items-baseline gap-x-3">
-                          <h2 className="font-serif text-xl leading-none">时间聚合</h2>
-                          <span className="label-mono text-[12px]">RECENT</span>
+                          <h2 className="font-serif text-xl leading-none">
+                            {granularity === 'round' ? '逐局记录' : '时间聚合'}
+                          </h2>
+                          <span className="label-mono text-[12px]">
+                            {granularity === 'round' ? 'ROUNDS' : 'RECENT'}
+                          </span>
                         </div>
-                        <span className="label-mono text-[12px]">按时间聚合 · 非单局记录</span>
+                        <span className="label-mono text-[12px]">
+                          {granularity === 'round' ? '每局一个点 · 时间升序' : '按时间聚合 · 非单局记录'}
+                        </span>
                       </div>
 
                       <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5rem_4rem] items-center gap-4 py-2 md:grid">
