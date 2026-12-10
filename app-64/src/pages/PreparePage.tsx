@@ -1,11 +1,9 @@
-// 准备页面 - 游戏配置
-import { useState, useEffect } from 'react';
+// 准备页面 - 游戏配置（页面只做装配：模式 / 字符 / 词库 / 推荐 / 开局）
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useGameConfig } from '@/contexts/GameConfigContext';
-import { getUserDictionaries, getSystemDictionaries } from '@/services/dictionary';
-import { getGameRecommend, getGameCharTypes, updateGameCharTypes } from '@/services/game';
-import type { CustomDictionary, SystemDictionary } from '@/types/database';
+import { getGameRecommend } from '@/services/game';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -20,176 +18,40 @@ import {
 import GameTutorial from '@/components/game/GameTutorial';
 import { PageHeader, PageBody } from '@/components/common/PageHeader';
 import { useToast } from '@/hooks/use-toast';
-import { selectedCharsLabel } from '@/features/game/utils/gameRuntime';
-
-const MODES = [
-  {
-    value: 'endless' as const,
-    title: '无尽适应',
-    en: 'ENDLESS',
-    desc: '打完一局，字库就按这一局的失误重排一次。难度跟着你走，不跟着设定走。',
-  },
-  {
-    value: 'limit' as const,
-    title: '限时冲刺',
-    en: 'TIMED',
-    desc: '固定时间里尽可能多打。适合热身，也适合验证某个键位到底练没练成。',
-  },
-  {
-    value: 'dictionary' as const,
-    title: '词源界定',
-    en: 'LEXICAL',
-    desc: '只从指定词库出词。专业术语、代码关键字、自己的高频词都可以。',
-  },
-];
-
-const GLYPH_OPTIONS = [
-  { key: 'enableLowercase' as const, label: '小写字母', sample: 'a-z' },
-  { key: 'enableUppercase' as const, label: '大写字母', sample: 'A-Z' },
-  { key: 'enableNumbers' as const, label: '数字', sample: '0-9' },
-  { key: 'enablePunctuation' as const, label: '标点', sample: ',.!?;:\'"' },
-  { key: 'enableOperators' as const, label: '运算符', sample: '+-*/=<>' },
-  { key: 'enableSpecialChars' as const, label: '特殊字符', sample: '@#$%^&*' },
-  { key: 'enableChinese' as const, label: '中文字符', sample: '汉字' },
-];
+import { PREPARE_MODES } from '@/features/game/prepare/modes';
+import { GLYPH_OPTIONS, countSelectedGlyphs } from '@/features/game/prepare/glyphs';
+import { useCharTypePreference } from '@/features/game/prepare/useCharTypePreference';
+import { usePrepareDictionaries } from '@/features/game/prepare/usePrepareDictionaries';
+import { buildRecommendApplication, resolveStartConfig } from '@/features/game/prepare/selection';
 
 export default function PreparePage() {
   const { user } = useAuth();
   const { config, updateConfig } = useGameConfig();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [dictionaries, setDictionaries] = useState<CustomDictionary[]>([]);
-  const [systemDictionaries, setSystemDictionaries] = useState<SystemDictionary[]>([]);
+  const { dictionaries, systemDictionaries } = usePrepareDictionaries(user?.userId);
   const [selectedDictId, setSelectedDictId] = useState<string>('');
   const [selectedSystemDictId, setSelectedSystemDictId] = useState<string>('');
   const [recommendLoading, setRecommendLoading] = useState(false);
-
-  const userId = user?.userId;
-
-  useEffect(() => {
-    if (userId) {
-      loadDictionaries();
-    }
-  }, [userId]);
-
-  // 从后端加载某个模式下的字符类型配置，并刷新本地开关状态
-  async function loadCharTypesForMode(mode: 'endless' | 'dictionary' | 'limit') {
-    if (!userId) return;
-    try {
-      const dto = await getGameCharTypes(mode);
-      const types = new Set(
-        (dto.charTypes ?? (dto.charType ? dto.charType.split(',') : []))
-          .map((s: string) => s.trim())
-          .filter(Boolean),
-      );
-      const next = {
-        ...config,
-        enableLowercase: types.has('lower'),
-        enableUppercase: types.has('upper'),
-        enableNumbers: types.has('number'),
-        enablePunctuation: types.has('punct'),
-        enableOperators: types.has('operator'),
-        enableSpecialChars: types.has('special'),
-        enableChinese: types.has('chinese'),
-      };
-      updateConfig({
-        enableLowercase: next.enableLowercase,
-        enableUppercase: next.enableUppercase,
-        enableNumbers: next.enableNumbers,
-        enablePunctuation: next.enablePunctuation,
-        enableOperators: next.enableOperators,
-        enableSpecialChars: next.enableSpecialChars,
-        enableChinese: next.enableChinese,
-        selectedChars: selectedCharsLabel(next),
-      });
-    } catch (e) {
-      console.error('加载字符类型配置失败:', e);
-    }
-  }
-
-  // 首次进入准备界面时，为当前模式加载一次字符类型配置
-  useEffect(() => {
-    if (!userId) return;
-    void loadCharTypesForMode(config.gameMode as 'endless' | 'dictionary' | 'limit');
-  }, [userId]);
-
-  function buildCharTypesFromConfig(next: typeof config) {
-    const types: string[] = [];
-    if (next.enableLowercase) types.push('lower');
-    if (next.enableUppercase) types.push('upper');
-    if (next.enableNumbers) types.push('number');
-    if (next.enablePunctuation) types.push('punct');
-    if (next.enableOperators) types.push('operator');
-    if (next.enableSpecialChars) types.push('special');
-    if (next.enableChinese) types.push('chinese');
-    return types;
-  }
-
-  async function persistCharTypes(next: typeof config) {
-    const charTypes = buildCharTypesFromConfig(next);
-    if (charTypes.length === 0) {
-      toast({
-        title: '至少选择一种字符类型',
-        description: '请至少保留一种字符类型，否则无法生成练习内容。',
-        variant: 'destructive',
-      });
-      return;
-    }
-    try {
-      await updateGameCharTypes(config.gameMode, charTypes);
-    } catch (e) {
-      console.error('保存字符类型配置失败:', e);
-      toast({
-        title: '保存失败',
-        description: e instanceof Error ? e.message : '请稍后重试',
-        variant: 'destructive',
-      });
-    }
-  }
-
-  async function loadDictionaries() {
-    if (!userId) return;
-
-    try {
-      const [data, system] = await Promise.all([
-        getUserDictionaries(),
-        getSystemDictionaries().catch(() => [] as SystemDictionary[]),
-      ]);
-      setDictionaries(data);
-      setSystemDictionaries(system);
-    } catch (error) {
-      console.error('加载词库失败:', error);
-    }
-  }
+  const { loadCharTypesForMode, persistCharTypes } = useCharTypePreference(
+    user?.userId,
+    config,
+    updateConfig,
+    toast,
+  );
 
   async function handleRecommend() {
     if (!user) return;
     setRecommendLoading(true);
     try {
       const res = await getGameRecommend(config.gameMode);
-      const mode = (res.suggestedMode as 'endless' | 'dictionary' | 'limit') || 'endless';
-      const words = res.previewWords ?? [];
-      if (words.length > 0) {
-        updateConfig({
-          gameMode: 'dictionary',
-          customDictionary: words,
-          customDictIds: [],
-          systemDictIds: [],
-          selectedChars: selectedCharsLabel(config),
-        });
-        setSelectedDictId('recommend');
-        setSelectedSystemDictId('');
-        toast({
-          title: '已应用推荐配置',
-          description: res.summary ?? `已为你生成 ${words.length} 个推荐练习词，点击「开始游戏」即可使用。`,
-        });
-      } else {
-        updateConfig({ gameMode: mode });
-        toast({
-          title: '已应用推荐配置',
-          description: res.summary ?? '建议使用无尽适应模式，多玩几局后会给出更针对性的推荐。',
-        });
+      const application = buildRecommendApplication(config, res);
+      updateConfig(application.patch);
+      if (application.selectedDictId !== undefined) setSelectedDictId(application.selectedDictId);
+      if (application.selectedSystemDictId !== undefined) {
+        setSelectedSystemDictId(application.selectedSystemDictId);
       }
+      toast({ title: '已应用推荐配置', description: application.description });
     } catch (e) {
       console.error('获取推荐配置失败:', e);
       toast({
@@ -203,42 +65,19 @@ export default function PreparePage() {
   }
 
   function handleStartGame() {
-    if (config.gameMode === 'dictionary') {
-      const usingRecommend = selectedDictId === 'recommend' && (config.customDictionary?.length ?? 0) > 0;
-      const selectedDict = selectedDictId && selectedDictId !== 'recommend'
-        ? dictionaries.find((dict) => String(dict.dictId) === selectedDictId)
-        : undefined;
-      if (selectedDictId && selectedDictId !== 'recommend' && !selectedDict) {
-        toast({ title: '词库不存在', description: '请重新选择词库', variant: 'destructive' });
-        return;
-      }
-      if (selectedDict && selectedDict.wordCount === 0 && !selectedDict.words?.length) {
-        toast({ title: '词库是空的', description: '这个词库还没有可用词语', variant: 'destructive' });
-        return;
-      }
-      const systemId = selectedSystemDictId ? Number(selectedSystemDictId) : undefined;
-      if (!usingRecommend && !selectedDict && !systemId) {
-        toast({
-          title: '请选择词库',
-          description: '词源界定模式需要选择自定义词库、系统词库，或使用推荐词',
-          variant: 'destructive',
-        });
-        return;
-      }
-      updateConfig({
-        customDictionary: usingRecommend ? config.customDictionary : (selectedDict?.words?.length ? selectedDict.words : undefined),
-        customDictIds: selectedDict ? [selectedDict.dictId] : [],
-        systemDictIds: systemId ? [systemId] : [],
-        selectedChars: selectedCharsLabel(config),
-      });
-    } else {
-      updateConfig({ selectedChars: selectedCharsLabel(config) });
+    const resolution = resolveStartConfig(config, dictionaries, selectedDictId, selectedSystemDictId);
+    if (resolution.error) {
+      toast({ ...resolution.error, variant: 'destructive' });
+      return;
+    }
+    if (resolution.patch) {
+      updateConfig(resolution.patch);
     }
     navigate('/apps/typing/game');
   }
 
-  const currentMode = MODES.find((m) => m.value === config.gameMode) ?? MODES[0];
-  const glyphCount = GLYPH_OPTIONS.filter((g) => config[g.key]).length;
+  const currentMode = PREPARE_MODES.find((m) => m.value === config.gameMode) ?? PREPARE_MODES[0];
+  const glyphCount = countSelectedGlyphs(config);
   const selectedDictName =
     selectedDictId === 'recommend'
       ? `推荐词（${config.customDictionary?.length ?? 0} 词）`
@@ -282,7 +121,7 @@ export default function PreparePage() {
               }}
               className="mt-1"
             >
-              {MODES.map((mode) => {
+              {PREPARE_MODES.map((mode) => {
                 const active = config.gameMode === mode.value;
                 return (
                   <div key={mode.value} className="border-b border-border">
