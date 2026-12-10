@@ -1,67 +1,66 @@
-// 字符统计总览
-import { useEffect, useState } from 'react';
+// 字符统计总览：分页列表 + 用户/字符筛选，查询状态由 useAdminQuery 统一管理
 import { adminGetCharacterStats } from '@/services/admin';
 import type { CharacterStat } from '@/types/database';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { AdminDataTable, type AdminColumn } from '@/components/admin/AdminDataTable';
+import { useAdminQuery } from '@/features/admin/useAdminQuery';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+
+interface CharacterStatFilters {
+  userId: string;
+  charType: string;
+  charValue: string;
+}
 
 export default function CharacterStatsOverview() {
-  const [items, setItems] = useState<CharacterStat[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [pageSize] = useState(20);
-  const [userId, setUserId] = useState('');
-  const [charType, setCharType] = useState('');
-  const [charValue, setCharValue] = useState('');
-  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { items, total, page, totalPages, loading, filters, setFilters, setPage, refresh } =
+    useAdminQuery<CharacterStat, CharacterStatFilters>({
+      fetcher: ({ page, pageSize, filters }) => {
+        const uid = filters.userId.trim();
+        const uidNum = uid ? Number(uid) : undefined;
+        return adminGetCharacterStats({
+          page,
+          pageSize,
+          userId: uidNum && !Number.isNaN(uidNum) ? uidNum : undefined,
+          charType: filters.charType || undefined,
+          charValue: filters.charValue || undefined,
+        });
+      },
+      initialFilters: { userId: '', charType: '', charValue: '' },
+      onError: (e) =>
+        toast({
+          title: '加载字符统计失败',
+          description: e instanceof Error ? e.message : '未知错误',
+          variant: 'destructive',
+        }),
+    });
 
-  useEffect(() => {
-    loadData();
-  }, [page, userId, charType, charValue]);
-
-  async function loadData() {
-    setLoading(true);
-    try {
-      const uid = userId.trim();
-      const uidNum = uid ? Number(uid) : undefined;
-      const res = await adminGetCharacterStats({
-        page,
-        pageSize,
-        userId: uidNum && !Number.isNaN(uidNum) ? uidNum : undefined,
-        charType: charType || undefined,
-        charValue: charValue || undefined,
-      });
-      setItems(res.items || []);
-      setTotal(res.total || 0);
-    } catch (e) {
-      toast({
-        title: '加载字符统计失败',
-        description: e instanceof Error ? e.message : '未知错误',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  function handleSearch() {
-    setPage(1);
-    loadData();
-  }
+  const columns: AdminColumn<CharacterStat>[] = [
+    { key: 'userId', header: '用户 ID', cell: (s) => <span className="font-mono text-xs">{s.userId}</span> },
+    {
+      key: 'charValue',
+      header: '字符',
+      cell: (s) => <span className="font-mono text-xs">{s.charValue}</span>,
+    },
+    { key: 'charType', header: '类型', cell: (s) => s.charType },
+    { key: 'totalAttempts', header: '总尝试', cell: (s) => s.totalAttempts },
+    { key: 'correctAttempts', header: '正确', cell: (s) => s.correctAttempts },
+    { key: 'errorCount', header: '错误', cell: (s) => <span className="text-red-600">{s.errorCount}</span> },
+    {
+      key: 'averageAccuracy',
+      header: '平均准确率',
+      cell: (s) => (s.averageAccuracy != null ? `${s.averageAccuracy.toFixed(2)}%` : '-'),
+    },
+    {
+      key: 'recentAccuracy',
+      header: '最近准确率',
+      cell: (s) => (s.recentAccuracy != null ? `${s.recentAccuracy.toFixed(2)}%` : '-'),
+    },
+  ];
 
   return (
     <Card>
@@ -73,105 +72,39 @@ export default function CharacterStatsOverview() {
           <Input
             className="max-w-[120px]"
             placeholder="用户 ID"
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            value={filters.userId}
+            onChange={(e) => setFilters({ ...filters, userId: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && refresh(1)}
           />
           <Input
             className="max-w-[140px]"
             placeholder="字符类型，如 lower"
-            value={charType}
-            onChange={(e) => setCharType(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            value={filters.charType}
+            onChange={(e) => setFilters({ ...filters, charType: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && refresh(1)}
           />
           <Input
             className="max-w-[80px]"
             placeholder="字符"
-            value={charValue}
-            onChange={(e) => setCharValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            value={filters.charValue}
+            onChange={(e) => setFilters({ ...filters, charValue: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && refresh(1)}
           />
-          <Button onClick={handleSearch}>
-            <Search className="w-4 h-4 mr-1" />
+          <Button onClick={() => refresh(1)}>
+            <Search className="mr-1 w-4 h-4" />
             搜索
           </Button>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>用户 ID</TableHead>
-                    <TableHead>字符</TableHead>
-                    <TableHead>类型</TableHead>
-                    <TableHead>总尝试</TableHead>
-                    <TableHead>正确</TableHead>
-                    <TableHead>错误</TableHead>
-                    <TableHead>平均准确率</TableHead>
-                    <TableHead>最近准确率</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((s) => (
-                    <TableRow key={s.statId}>
-                      <TableCell className="font-mono text-xs">{s.userId}</TableCell>
-                      <TableCell className="font-mono text-xs">{s.charValue}</TableCell>
-                      <TableCell>{s.charType}</TableCell>
-                      <TableCell>{s.totalAttempts}</TableCell>
-                      <TableCell>{s.correctAttempts}</TableCell>
-                      <TableCell className="text-red-600">{s.errorCount}</TableCell>
-                      <TableCell>
-                        {s.averageAccuracy != null ? `${s.averageAccuracy.toFixed(2)}%` : '-'}
-                      </TableCell>
-                      <TableCell>
-                        {s.recentAccuracy != null ? `${s.recentAccuracy.toFixed(2)}%` : '-'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {items.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-center text-muted-foreground py-6">
-                        暂无数据
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                共 {total} 条记录，第 {page} / {totalPages} 页
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  上一页
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  下一页
-                </Button>
-              </div>
-            </div>
-          </>
-        )}
+        <AdminDataTable
+          columns={columns}
+          rows={items}
+          rowKey={(s) => s.statId}
+          loading={loading}
+          emptyText="暂无数据"
+          pagination={{ page, totalPages, total, onPageChange: setPage }}
+        />
       </CardContent>
     </Card>
   );
 }
-

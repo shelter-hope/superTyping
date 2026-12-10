@@ -1,19 +1,11 @@
-// 游戏记录管理组件
+// 游戏记录管理：分页列表 + 用户/模式筛选 + 行内编辑与删除
 import { formatNum } from '@/utils';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { adminGetGameRecords, adminUpdateGameRecord, adminDeleteGameRecord } from '@/services/admin';
 import type { GameRecord, GameMode } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -41,17 +33,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { AdminDataTable, type AdminColumn } from '@/components/admin/AdminDataTable';
+import { useAdminQuery } from '@/features/admin/useAdminQuery';
 import { useToast } from '@/hooks/use-toast';
-import { Search, Edit, Trash2, Loader2 } from 'lucide-react';
+import { Search, Edit, Trash2 } from 'lucide-react';
+
+interface GameRecordFilters {
+  searchTerm: string;
+  gameMode: GameMode | 'all';
+}
 
 export default function GameRecordManagement() {
-  const [records, setRecords] = useState<GameRecord[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [pageSize] = useState(20);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [gameMode, setGameMode] = useState<GameMode | 'all'>('all');
-  const [loading, setLoading] = useState(true);
   const [editingRecord, setEditingRecord] = useState<GameRecord | null>(null);
   const [editForm, setEditForm] = useState({
     totalScore: 0,
@@ -63,37 +55,27 @@ export default function GameRecordManagement() {
   });
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadRecords();
-  }, [page, searchTerm, gameMode]);
-
-  async function loadRecords() {
-    setLoading(true);
-    try {
-      const userId = searchTerm.trim() ? Number(searchTerm.trim()) : undefined;
-      const result = await adminGetGameRecords(
-        page,
-        pageSize,
-        Number.isFinite(userId) ? userId : undefined,
-        gameMode === 'all' ? undefined : gameMode
-      );
-      setRecords(result.records);
-      setTotal(result.total);
-    } catch (error) {
-      toast({
-        title: '加载失败',
-        description: error instanceof Error ? error.message : '未知错误',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function handleSearch() {
-    setPage(1);
-    loadRecords();
-  }
+  const { items, total, page, totalPages, loading, filters, setFilters, setPage, refresh } =
+    useAdminQuery<GameRecord, GameRecordFilters>({
+      fetcher: async ({ page, pageSize, filters }) => {
+        const userId = filters.searchTerm.trim() ? Number(filters.searchTerm.trim()) : undefined;
+        // 服务层历史返回 { records, total }，在适配层归一为 AdminDataTable 需要的 items
+        const result = await adminGetGameRecords(
+          page,
+          pageSize,
+          Number.isFinite(userId) ? userId : undefined,
+          filters.gameMode === 'all' ? undefined : filters.gameMode
+        );
+        return { items: result.records, total: result.total };
+      },
+      initialFilters: { searchTerm: '', gameMode: 'all' },
+      onError: (error) =>
+        toast({
+          title: '加载失败',
+          description: error instanceof Error ? error.message : '未知错误',
+          variant: 'destructive',
+        }),
+    });
 
   function openEditDialog(record: GameRecord) {
     setEditingRecord(record);
@@ -112,12 +94,9 @@ export default function GameRecordManagement() {
 
     try {
       await adminUpdateGameRecord(editingRecord.recordId, editForm);
-      toast({
-        title: '更新成功',
-        description: '游戏记录已更新',
-      });
+      toast({ title: '更新成功', description: '游戏记录已更新' });
       setEditingRecord(null);
-      loadRecords();
+      refresh();
     } catch (error) {
       toast({
         title: '更新失败',
@@ -130,11 +109,8 @@ export default function GameRecordManagement() {
   async function handleDeleteRecord(record: GameRecord) {
     try {
       await adminDeleteGameRecord(record.recordId);
-      toast({
-        title: '删除成功',
-        description: '游戏记录已删除',
-      });
-      loadRecords();
+      toast({ title: '删除成功', description: '游戏记录已删除' });
+      refresh();
     } catch (error) {
       toast({
         title: '删除失败',
@@ -144,7 +120,56 @@ export default function GameRecordManagement() {
     }
   }
 
-  const totalPages = Math.ceil(total / pageSize);
+  const columns: AdminColumn<GameRecord>[] = [
+    {
+      key: 'userId',
+      header: '用户ID',
+      cell: (record) => <span className="font-mono text-xs">{record.userId}</span>,
+    },
+    {
+      key: 'gameMode',
+      header: '模式',
+      cell: (record) => (record.gameMode === 'endless' ? '无尽适应' : '词源界定'),
+    },
+    { key: 'totalScore', header: '分数', cell: (record) => <span className="font-medium">{record.totalScore}</span> },
+    { key: 'roundNum', header: '轮数', cell: (record) => record.roundNum },
+    { key: 'avgSpeed', header: '平均速度', cell: (record) => formatNum(record.avgSpeed) },
+    { key: 'avgAccuracy', header: '平均准确率', cell: (record) => `${formatNum(record.avgAccuracy)}%` },
+    {
+      key: 'createTime',
+      header: '时间',
+      cell: (record) => (record.createTime ? new Date(record.createTime).toLocaleString() : '-'),
+    },
+    {
+      key: 'actions',
+      header: '操作',
+      className: 'text-right',
+      cell: (record) => (
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => openEditDialog(record)}>
+            <Edit className="w-4 h-4" />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>删除游戏记录</AlertDialogTitle>
+                <AlertDialogDescription>确定要删除这条游戏记录吗？此操作不可恢复。</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void handleDeleteRecord(record)}>删除</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <Card>
@@ -155,16 +180,13 @@ export default function GameRecordManagement() {
         <div className="flex gap-2">
           <Input
             placeholder="搜索用户ID..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            value={filters.searchTerm}
+            onChange={(e) => setFilters({ ...filters, searchTerm: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && refresh(1)}
           />
           <Select
-            value={gameMode}
-            onValueChange={(value) => {
-              setGameMode(value as GameMode | 'all');
-              setPage(1);
-            }}
+            value={filters.gameMode}
+            onValueChange={(value) => setFilters({ ...filters, gameMode: value as GameMode | 'all' })}
           >
             <SelectTrigger className="w-40">
               <SelectValue />
@@ -175,105 +197,20 @@ export default function GameRecordManagement() {
               <SelectItem value="dictionary">词源界定</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={handleSearch}>
-            <Search className="w-4 h-4 mr-2" />
+          <Button onClick={() => refresh(1)}>
+            <Search className="mr-2 w-4 h-4" />
             搜索
           </Button>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>用户ID</TableHead>
-                    <TableHead>模式</TableHead>
-                    <TableHead>分数</TableHead>
-                    <TableHead>轮数</TableHead>
-                    <TableHead>平均速度</TableHead>
-                    <TableHead>平均准确率</TableHead>
-                    <TableHead>时间</TableHead>
-                    <TableHead className="text-right">操作</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {records.map((record) => (
-                    <TableRow key={record.recordId}>
-                      <TableCell className="font-mono text-xs">
-                        {record.userId}
-                      </TableCell>
-                      <TableCell>
-                        {record.gameMode === 'endless' ? '无尽适应' : '词源界定'}
-                      </TableCell>
-                      <TableCell className="font-medium">{record.totalScore}</TableCell>
-                      <TableCell>{record.roundNum}</TableCell>
-                      <TableCell>{formatNum(record.avgSpeed)}</TableCell>
-                      <TableCell>{formatNum(record.avgAccuracy)}%</TableCell>
-                      <TableCell>{record.createTime ? new Date(record.createTime).toLocaleString() : '-'}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditDialog(record)}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>删除游戏记录</AlertDialogTitle>
-                                <AlertDialogDescription>确定要删除这条游戏记录吗？此操作不可恢复。</AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>取消</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => void handleDeleteRecord(record)}>删除</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
-                共 {total} 条记录，第 {page} / {totalPages} 页
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  上一页
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page === totalPages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  下一页
-                </Button>
-              </div>
-            </div>
-          </>
-        )}
+        <AdminDataTable
+          columns={columns}
+          rows={items}
+          rowKey={(record) => record.recordId}
+          loading={loading}
+          emptyText="暂无数据"
+          pagination={{ page, totalPages, total, onPageChange: setPage }}
+        />
 
         <Dialog open={!!editingRecord} onOpenChange={() => setEditingRecord(null)}>
           <DialogContent>
