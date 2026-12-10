@@ -23,14 +23,14 @@ spring:
           filters:
             - StripPrefix=0
             - PrefixPath=/auth-svc
-        # Phase 3.4：工作台远程应用清单（auth-svc 静态配置聚合端点），与 auth-service 同目标不同前缀（game-core 双路由先例）
+        # 工作台远程应用清单：应用目录归 admin-svc（运营/配置侧），auth-svc 只负责身份与票据
         - id: workbench-apps
-          uri: lb://auth-svc
+          uri: lb://admin-svc
           predicates:
             - Path=/api/v1/workbench/**
           filters:
             - StripPrefix=0
-            - PrefixPath=/auth-svc
+            - PrefixPath=/admin-svc
         - id: user-service
           uri: lb://user-svc
           predicates:
@@ -86,6 +86,13 @@ spring:
           filters:
             - StripPrefix=0
             - PrefixPath=/game-core-svc
+        - id: civ-service
+          uri: lb://civ-svc
+          predicates:
+            - Path=/api/v1/civ/**
+          filters:
+            - StripPrefix=0
+            - PrefixPath=/civ-svc
         - id: chat-service
           uri: lb://chat-svc
           predicates:

@@ -1,7 +1,7 @@
-package com.typinggame.auth.controller;
+package com.typinggame.admin.controller;
 
-import com.typinggame.auth.dto.RemoteAppDTO;
-import com.typinggame.auth.service.RemoteAppCatalogService;
+import com.typinggame.admin.dto.RemoteAppDTO;
+import com.typinggame.admin.service.RemoteAppCatalogService;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 工作台远程应用目录（Phase 3.4）：GET /api/v1/workbench/apps，网关经 /api/v1/workbench/** 路由到本服务。
- * 鉴权前提：登录必需（SecurityConfig anyRequest().authenticated() 兜底，未登录 401，匿名被拒绝）；
+ * 工作台远程应用目录：GET /api/v1/workbench/apps，网关经 /api/v1/workbench/** 路由到 admin-svc。
+ * 鉴权前提：登录必需（admin-svc SecurityConfig anyRequest().authenticated() 兜底，未登录 401）；
+ * 与 /api/v1/admin/** 的 ADMIN 门禁不同，普通用户也应看到自己的应用清单，故不走 requireRole。
  * 关键副作用：无（纯读）；授权语义：条目 requiredRoles 为空=登录即可见，非空=须持有其一。
  */
 @RestController

@@ -1,6 +1,6 @@
-package com.typinggame.auth.service;
+package com.typinggame.admin.service;
 
-import com.typinggame.auth.dto.RemoteAppDTO;
+import com.typinggame.admin.dto.RemoteAppDTO;
 import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Collection;
@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * 工作台远程应用目录查询：按登录用户角色过滤静态配置清单。
- * 授权以服务端为准（前端隐藏不等于授权）；条目配置非法时跳过，不影响其余条目。
+ * 归属 admin-svc（应用目录属配置/运营侧，认证服务只对身份负责）；授权以服务端为准。
  */
 public interface RemoteAppCatalogService {
 

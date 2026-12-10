@@ -1,9 +1,9 @@
-package com.typinggame.auth.service.impl;
+package com.typinggame.admin.service.impl;
 
-import com.typinggame.auth.config.RemoteAppProperties;
-import com.typinggame.auth.dto.RemoteAppDTO;
-import com.typinggame.auth.dto.RemoteAppEntryDTO;
-import com.typinggame.auth.service.RemoteAppCatalogService;
+import com.typinggame.admin.config.RemoteAppProperties;
+import com.typinggame.admin.dto.RemoteAppDTO;
+import com.typinggame.admin.dto.RemoteAppEntryDTO;
+import com.typinggame.admin.service.RemoteAppCatalogService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.GrantedAuthority;
@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 远程应用目录实现：auth.remote-apps 静态配置 -> 角色过滤 -> DTO 装配。
+ * 远程应用目录实现：workbench.remote-apps 静态配置 -> 角色过滤 -> DTO 装配。
  * 无 DB 读取，「读失败降级」体现为：单条配置非法（缺 entryUrl/allowedOrigins）时
  * 告警跳过该条目，其余条目照常返回，清单永不因个别条目中断。
  */

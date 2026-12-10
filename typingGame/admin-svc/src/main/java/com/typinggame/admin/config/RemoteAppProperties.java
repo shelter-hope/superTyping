@@ -1,4 +1,4 @@
-package com.typinggame.auth.config;
+package com.typinggame.admin.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -8,16 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 工作台远程应用清单（Phase 3.4）：/api/v1/workbench/apps 端点的数据源。
- * 以 {@code auth.remote-apps.<appId>} 静态配置声明远程应用（iframe 沙箱形态），
- * key 即前端 registry.remote 注册用的应用 id；无 DB 存储，配置即清单。
- * 授权语义：requiredRoles 为空 = 登录即可见；非空 = 须持有其一角色（ADMIN/USER 形式，
- * 服务端统一补 ROLE_ 前缀比较）。用户级应用授权表为后续演进项。
+ * 工作台远程应用清单：/api/v1/workbench/apps 的数据源。
+ * 以 {@code workbench.remote-apps.<appId>} 静态配置声明远程应用（iframe 沙箱形态），
+ * key 即前端 registry.remote 注册的应用 id；无 DB 存储，配置即清单。
+ * 授权语义：requiredRoles 为空 = 登录即可见；非空 = 须持有其一角色（ADMIN/USER 形式）。
  */
 @Configuration
-// 绑定根取 auth：字段 remoteApps relaxed-binding 到 auth.remote-apps，
-// 使配置面保持 auth.remote-apps.<appId> 直挂形式（无需再套一层 apps 键）
-@ConfigurationProperties(prefix = "auth")
+@ConfigurationProperties(prefix = "workbench")
 public class RemoteAppProperties {
 
     /** appId -> 应用条目。保持声明顺序，便于端点输出稳定。 */

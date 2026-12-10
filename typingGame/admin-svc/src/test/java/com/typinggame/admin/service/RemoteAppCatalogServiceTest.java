@@ -1,8 +1,8 @@
-package com.typinggame.auth.service;
+package com.typinggame.admin.service;
 
-import com.typinggame.auth.config.RemoteAppProperties;
-import com.typinggame.auth.dto.RemoteAppDTO;
-import com.typinggame.auth.service.impl.RemoteAppCatalogServiceImpl;
+import com.typinggame.admin.config.RemoteAppProperties;
+import com.typinggame.admin.dto.RemoteAppDTO;
+import com.typinggame.admin.service.impl.RemoteAppCatalogServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

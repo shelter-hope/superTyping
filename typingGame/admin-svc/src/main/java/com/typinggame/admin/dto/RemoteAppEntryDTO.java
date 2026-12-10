@@ -1,4 +1,4 @@
-package com.typinggame.auth.dto;
+package com.typinggame.admin.dto;
 
 import lombok.Data;
 
