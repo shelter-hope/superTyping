@@ -2,6 +2,7 @@ package com.typinggame.game.domain.stats.controller;
 
 import com.typinggame.dto.stats.ErrorComparisonDTO;
 import com.typinggame.dto.stats.KeyConfusionPairDTO;
+import com.typinggame.dto.stats.RoundTrendPointDTO;
 import com.typinggame.dto.stats.TrainingSuggestionDTO;
 import com.typinggame.dto.stats.TrendPointDTO;
 import com.typinggame.dto.stats.TypingBehaviorDTO;
@@ -78,6 +79,19 @@ public class StatsController {
             @RequestParam(value = "timeRange", defaultValue = "week") String timeRange) {
         ensureSelf(userId);
         return ResponseEntity.ok(ResultMessage.success(statsService.getAccuracyTrend(userId, timeRange)));
+    }
+
+    /**
+     * 逐局趋势序列（趋势页「逐局」视图）：按时间范围取最近 limit 局，时间升序。
+     * 鉴权同其他统计接口：仅本人可查；limit 上限由服务层收敛，避免无界查询。
+     */
+    @GetMapping("/round-trend")
+    public ResponseEntity<ResultMessage<List<RoundTrendPointDTO>>> getRoundTrend(
+            @RequestParam("userId") Integer userId,
+            @RequestParam(value = "timeRange", defaultValue = "week") String timeRange,
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        ensureSelf(userId);
+        return ResponseEntity.ok(ResultMessage.success(statsService.getRoundTrend(userId, timeRange, limit)));
     }
 
     @GetMapping("/error-comparison")

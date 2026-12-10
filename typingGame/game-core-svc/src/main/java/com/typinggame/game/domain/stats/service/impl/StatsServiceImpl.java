@@ -1,6 +1,7 @@
 package com.typinggame.game.domain.stats.service.impl;
 
 import com.typinggame.dto.stats.ErrorComparisonDTO;
+import com.typinggame.dto.stats.RoundTrendPointDTO;
 import com.typinggame.dto.stats.TrainingSuggestionDTO;
 import com.typinggame.dto.stats.TrendPointDTO;
 import com.typinggame.dto.stats.TypingBehaviorDTO;
@@ -10,6 +11,7 @@ import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
 import com.typinggame.game.domain.record.repository.GameRecordRepository;
 import com.typinggame.game.domain.stats.service.StatsService;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -33,6 +35,7 @@ import java.util.stream.Collectors;
 public class StatsServiceImpl implements StatsService {
 
     private static final int TREND_PAGE_SIZE = 500;
+    private static final int ROUND_TREND_MAX_LIMIT = 200;
     private static final int TOP_ERROR_N = 15;
     private static final int SUGGESTION_CHARS = 10;
     private static final ZoneId DEFAULT_ZONE = ZoneId.systemDefault();
@@ -127,6 +130,28 @@ public class StatsServiceImpl implements StatsService {
     }
 
     @Override
+    public List<RoundTrendPointDTO> getRoundTrend(Integer userId, String timeRange, int limit) {
+        int capped = Math.max(1, Math.min(limit, ROUND_TREND_MAX_LIMIT));
+        DateRange range = resolveRange(normalizeTimeRange(timeRange));
+        List<GameRecord> records = gameRecordRepository.findByUserIdAndCreateTimeBetween(userId,
+                range.start(), range.end(), PageRequest.of(0, capped, Sort.by(Sort.Direction.DESC, "createTime")));
+        List<RoundTrendPointDTO> points = records.stream()
+                .filter(record -> record.getCreateTime() != null)
+                .map(record -> new RoundTrendPointDTO(
+                        record.getRecordId(),
+                        record.getCreateTime().toInstant().toString(),
+                        record.getGameMode(),
+                        round(toDouble(record.getAvgSpeed()), 1),
+                        round(toDouble(record.getPeakSpeed()), 1),
+                        round(toDouble(record.getAvgAccuracy()), 1),
+                        round(toDouble(record.getPeakAccuracy()), 1),
+                        Math.max(0, nullSafeInt(record.getTotalChars()) - nullSafeInt(record.getCorrectChars()))))
+                .sorted(Comparator.comparing(RoundTrendPointDTO::getPlayedAt))
+                .collect(Collectors.toList());
+        return points;
+    }
+
+    @Override
     public ErrorComparisonDTO getErrorComparison(Integer userId) {
         LocalDate now = LocalDate.now(DEFAULT_ZONE);
         LocalDate thisWeekStart = now.minusDays(6);
@@ -152,14 +177,8 @@ public class StatsServiceImpl implements StatsService {
     }
 
     private List<TrendPointDTO> buildTrendFromRecords(Integer userId, String range) {
-        LocalDate end = LocalDate.now(DEFAULT_ZONE);
-        LocalDate start = switch (range) {
-            case "3days" -> end.minusDays(2);
-            case "month" -> end.minusDays(29);
-            case "year" -> end.minusDays(364);
-            default -> end.minusDays(6);
-        };
-        List<GameRecord> records = gameRecordRepository.findByUserIdAndCreateTimeBetween(userId, atStartOfDay(start), atEndOfDay(end));
+        DateRange window = resolveRange(range);
+        List<GameRecord> records = gameRecordRepository.findByUserIdAndCreateTimeBetween(userId, window.start(), window.end());
         if (records.isEmpty()) return Collections.emptyList();
 
         Map<String, List<GameRecord>> grouped = new LinkedHashMap<>();
@@ -185,6 +204,21 @@ public class StatsServiceImpl implements StatsService {
         )));
         result.sort(Comparator.comparing(TrendPointDTO::getLabel));
         return result;
+    }
+
+    /** 时间范围归一化为闭区间窗口；聚合趋势与逐局序列共用同一口径，避免两个视图边界不一致。 */
+    private DateRange resolveRange(String range) {
+        LocalDate end = LocalDate.now(DEFAULT_ZONE);
+        LocalDate start = switch (range) {
+            case "3days" -> end.minusDays(2);
+            case "month" -> end.minusDays(29);
+            case "year" -> end.minusDays(364);
+            default -> end.minusDays(6);
+        };
+        return new DateRange(atStartOfDay(start), atEndOfDay(end));
+    }
+
+    private record DateRange(Date start, Date end) {
     }
 
     private String normalizeTimeRange(String timeRange) {
