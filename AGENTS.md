@@ -10,13 +10,15 @@
 
 ## Backend structure (typingGame)
 
-- Spec: `typingGame/docs/backend-structure-spec.md`; audit & roadmap: `docs/architecture/backend-structure-audit-and-plan.md`. Full agent rules: `.trae/rules/project-rules.md`.
+- Use the [project rules](.trae/rules/project-rules.md) for shared requirements, checks (§1.2) and exceptions (§23). The [backend spec](typingGame/docs/backend-structure-spec.md) governs backend layout, layering and configuration; the [audit](docs/architecture/backend-structure-audit-and-plan.md) is a roadmap.
 - Layout: `libs/kernel` + `libs/security` (libraries only) and one Maven module per Spring Boot service. No `common` module may come back. Kernel has **no JPA entities**.
-- Each service keeps the same 7 top-level packages: `controller / service(+service.impl) / repository / entity / dto / config / support`; domain sub-packages live under `service` or `support`.
+- Use the seven-layer template where applicable; game-core's domain layout and existing repository exceptions are specified in backend spec §3.3.
 - Controllers return DTOs only (never entities). Cross-service reads go through `support.client` → `/api/v1/internal/**`; the gateway returns 404 for any path containing `/internal/`.
-- Database: one MySQL schema per service (`typing_game_<domain>`), schema created by Flyway `V1__init.sql` on startup, `ddl-auto=validate`. `typingGame/DB/typing_word_game.sql` is the single-file baseline for reference only.
+- Database: `typingGame/DB/00-create-schemas.sql` creates empty schemas; each owning service migrates its tables with Flyway and uses `ddl-auto=validate`.
 
 ## Frontend structure (app-64)
+
+See the [frontend guide](app-64/README.md) for page registration and API examples.
 
 - Pages: `src/pages/` + register routes in `src/workbench/apps/<id>.tsx` / `registry.ts`.
 - HTTP: only `src/services/<domain>.ts` via `db/client` `apiClient`. Do **not** import `@/db/api` (deprecated). No axios/fetch in pages/components/features.
@@ -31,4 +33,4 @@
 
 - Backend: `cd typingGame; mvn -o test` (includes per-service `ArchitectureTest`).
 - Migrations/deploy changes: `typingGame/deploy/verify-migrations.ps1`; running stack smoke: `typingGame/deploy/smoke.ps1` (scripts are UTF-8 **with BOM**, required by Windows PowerShell 5.1).
-- Frontend: `cd app-64; npm test && npm run build`.
+- Frontend: in `app-64/`, run `pnpm test` and `pnpm run build`.

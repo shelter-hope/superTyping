@@ -49,7 +49,7 @@
 
 - `app-64/`：前端 React + Vite 项目。
 - `typingGame/`：后端 Spring Boot 微服务父工程。
-- `typingGame/docs/backend-structure-spec.md`：后端目录 / 分层 / 配置的**唯一权威**规范；本规则与其冲突时以该文件为准。
+- [后端结构规范](../../typingGame/docs/backend-structure-spec.md)：后端目录 / 分层 / 配置的**唯一权威**规范；本规则与其冲突时以该文件为准。[前端 README](../../app-64/README.md) 提供页面和 API 实例；[AGENTS.md](../../AGENTS.md) 是代理工作入口。
 - `typingGame/libs/kernel/`：共享内核库（DTO、枚举、工具、VO、全局异常）；**不含 JPA 实体**。新实体一律建在归属服务的 `entity/`。
 - `typingGame/libs/security/`：认证授权库（JWT 签发校验、认证过滤器、令牌吊销）。
 - `typingGame/libs/`：只放库，不放可启动服务；`typingGame/common/` 已删除，不得恢复。
@@ -61,14 +61,15 @@
 - `typingGame/dict-svc/`：系统 / 自定义词库与词条。
 - `typingGame/ai-svc/`：AI 会话、训练摘要。
 - `typingGame/lab-svc/`：群体智能实验室（算法目录、预设、实验快照）。
+- `typingGame/civ-svc/`：文明树（时代、技术领域、技术节点与学习资料，公开只读）。
 - `typingGame/admin-svc/`：管理后台聚合 / 代理，不承载领域规则。
 
-### 3.2 后端分层约定（7 包，不多不少）
+### 3.2 后端分层约定（7 包模板）
 
-每个服务包根为 `com.typinggame.<svc>`，固定：
+服务包根为 `com.typinggame.<svc>`，按需使用以下层；game-core 的领域分包与只减不增的存量白名单见后端结构规范 §3.3。
 
 - `controller`：HTTP 入参、鉴权上下文、调 Service、**只返回 dto**；禁止注入 repository、禁止返回 entity。
-- `service`（+ `service.impl`）：业务逻辑、事务、跨 Repository 编排；领域子包只允许挂在 `service.*` 下。
+- `service`（+ `service.impl`）：业务逻辑、事务、跨 Repository 编排。
 - `repository`：Spring Data 访问，不写复杂业务判断。
 - `entity`：本服务拥有的 JPA 实体；不得出现在 controller 方法签名中。
 - `dto`：本服务请求 / 响应；跨服务契约放 `libs/kernel` 的 `com.typinggame.dto.*`。
