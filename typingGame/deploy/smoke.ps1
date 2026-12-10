@@ -70,7 +70,8 @@ $services = @(
     @{ Name = 'chat-svc';     Url = 'http://127.0.0.1:8084/chat-svc/actuator/health' },
     @{ Name = 'admin-svc';    Url = 'http://127.0.0.1:8085/admin-svc/actuator/health' },
     @{ Name = 'lab-svc';      Url = 'http://127.0.0.1:8086/lab-svc/actuator/health' },
-    @{ Name = 'dict-svc';     Url = 'http://127.0.0.1:8087/dict-svc/actuator/health' }
+    @{ Name = 'dict-svc';     Url = 'http://127.0.0.1:8087/dict-svc/actuator/health' },
+    @{ Name = 'civ-svc';      Url = 'http://127.0.0.1:8089/civ-svc/actuator/health' }
 )
 
 Write-Host "== 1/3 等待服务健康 ==" -ForegroundColor Cyan

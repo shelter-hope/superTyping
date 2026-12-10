@@ -38,6 +38,7 @@ $services = [ordered]@{
     'admin'    = 'admin-svc'
     'lab'      = 'lab-svc'
     'dict'     = 'dict-svc'
+    'civ'      = 'civ-svc'
 }
 
 function Invoke-Mysql {

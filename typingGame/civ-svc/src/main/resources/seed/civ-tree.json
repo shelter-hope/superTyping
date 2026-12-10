@@ -1,0 +1,4042 @@
+{
+  "version": "civ-tree-v3",
+  "eras": [
+    {
+      "id": "primitive",
+      "name": "原始时代",
+      "startYear": -3300000,
+      "endYear": -10000,
+      "summary": "打制石器、火、语言与协作把生物演化改写成文化演化，技术开始跨代累积。",
+      "color": "#c08b4a",
+      "sortOrder": 1
+    },
+    {
+      "id": "neolithic",
+      "name": "农业时代",
+      "startYear": -10000,
+      "endYear": -3000,
+      "summary": "驯化、定居、陶器与冶金让食物和材料出现剩余，社会组织开始复杂化。",
+      "color": "#b07d3c",
+      "sortOrder": 2
+    },
+    {
+      "id": "ancient",
+      "name": "古典文明",
+      "startYear": -3000,
+      "endYear": 500,
+      "summary": "文字、数学、金属、水利与法典让知识可记录、可征税、可跨代复利。",
+      "color": "#a8743a",
+      "sortOrder": 3
+    },
+    {
+      "id": "medieval",
+      "name": "中世纪",
+      "startYear": 500,
+      "endYear": 1450,
+      "summary": "造纸、印刷、指南针、火药与机械钟沿欧亚网络扩散，为科学革命积累工具。",
+      "color": "#8f7f5a",
+      "sortOrder": 4
+    },
+    {
+      "id": "renaissance",
+      "name": "大航海与科学革命",
+      "startYear": 1450,
+      "endYear": 1750,
+      "summary": "印刷机、望远镜与科学共同体把观察、实验和公开验证变成制度。",
+      "color": "#6f7f8f",
+      "sortOrder": 5
+    },
+    {
+      "id": "industrial",
+      "name": "工业时代",
+      "startYear": 1750,
+      "endYear": 1870,
+      "summary": "蒸汽机、机床、铁路与化学工业把人力替换为功率，生产和交通被重写。",
+      "color": "#3f7f8f",
+      "sortOrder": 6
+    },
+    {
+      "id": "electric",
+      "name": "电气时代",
+      "startYear": 1870,
+      "endYear": 1945,
+      "summary": "电网、电机、电信与内燃机把能量和信息同时网络化，现代生活成形。",
+      "color": "#3f6f9f",
+      "sortOrder": 7
+    },
+    {
+      "id": "information",
+      "name": "信息时代",
+      "startYear": 1945,
+      "endYear": 2010,
+      "summary": "晶体管、计算机与互联网把信息处理成本压到接近零，知识网络全球化。",
+      "color": "#4f6bd8",
+      "sortOrder": 8
+    },
+    {
+      "id": "intelligent",
+      "name": "智能时代",
+      "startYear": 2010,
+      "endYear": 2050,
+      "summary": "机器学习、合成生物、聚变与量子技术让文明开始自动化地生产知识与物质。",
+      "color": "#7b5cd6",
+      "sortOrder": 9
+    },
+    {
+      "id": "interstellar",
+      "name": "星际时代",
+      "startYear": 2050,
+      "endYear": 2200,
+      "summary": "当能量与物质约束被进一步突破，文明的活动尺度从行星扩展到恒星系。",
+      "color": "#c05ba0",
+      "sortOrder": 10
+    }
+  ],
+  "domains": [
+    {
+      "id": "energy",
+      "name": "能量",
+      "description": "火、畜力、化石能源、电力与聚变：文明始终在寻找更高密度的能量流。",
+      "color": "#f08c4a",
+      "sortOrder": 1
+    },
+    {
+      "id": "material",
+      "name": "材料",
+      "description": "石器、青铜、钢铁、半导体与纳米材料：可用物质决定技术上限。",
+      "color": "#b9a06a",
+      "sortOrder": 2
+    },
+    {
+      "id": "life",
+      "name": "生命",
+      "description": "驯化、医学、抗生素、基因工程与合成生物：对生命过程的掌控。",
+      "color": "#5fae72",
+      "sortOrder": 3
+    },
+    {
+      "id": "information",
+      "name": "信息",
+      "description": "语言、文字、印刷、电信、计算机与人工智能：知识的复制与处理。",
+      "color": "#5b8fd6",
+      "sortOrder": 4
+    },
+    {
+      "id": "machine",
+      "name": "机械",
+      "description": "工具、轮子、机器、自动化与机器人：把能量转化为可控运动。",
+      "color": "#9aa0aa",
+      "sortOrder": 5
+    },
+    {
+      "id": "society",
+      "name": "社会",
+      "description": "货币、制度、城市与全球协作：组织大规模陌生人合作的技术。",
+      "color": "#d06a92",
+      "sortOrder": 6
+    },
+    {
+      "id": "space",
+      "name": "空间",
+      "description": "航海、航空、航天与星际航行：不断扩展文明可达的物理边界。",
+      "color": "#8a72d6",
+      "sortOrder": 7
+    },
+    {
+      "id": "fundamental",
+      "name": "基础科学",
+      "description": "数学、物理、化学、生物、工程与计算科学：一切应用技术的共同地基与跨领域黏合剂。",
+      "color": "#4fb8a6",
+      "sortOrder": 8
+    }
+  ],
+  "nodes": [
+    {
+      "id": "stone_tools",
+      "eraId": "primitive",
+      "domainId": "material",
+      "parentId": null,
+      "name": "打制石器",
+      "yearLabel": "约 260 万年前",
+      "yearValue": -2600000,
+      "summary": "人类第一次按预设形状改造自然物，工具成为可传承的体外器官。",
+      "principle": "选择质地均匀的石核，沿特定方向敲击，利用贝壳状断口剥下锋利石片；关键技术是先在大脑中构建目标形态，再反推打击点与力度。",
+      "necessity": "直立行走解放双手，但爪牙与体力远弱于猛兽；处理坚硬食物、切割兽皮的生存压力，会持续选择更锋利的边缘。",
+      "impact": "工具制造把学习从基因遗传转为行为传承，开启文化累积效应。",
+      "materials": [
+        { "title": "《石器时代经济学》", "kind": "book", "note": "马歇尔·萨林斯，理解原始生计与工具组织", "url": "" },
+        { "title": "石器技术（维基百科）", "kind": "doc", "note": "打制技术与人类演化的时间线", "url": "https://zh.wikipedia.org/wiki/石器" }
+      ],
+      "tags": ["工具", "旧石器", "文化演化"],
+      "sortOrder": 1
+    },
+    {
+      "id": "fire",
+      "eraId": "primitive",
+      "domainId": "energy",
+      "parentId": null,
+      "name": "火的使用",
+      "yearLabel": "约 100 万年前",
+      "yearValue": -1000000,
+      "summary": "人类首次稳定驾驭体外能量流，取暖、防御与烹饪同时被解锁。",
+      "principle": "燃烧是燃料与氧气发生放热氧化反应；可控用火的关键是维持燃料、氧气、热量三角，并用灰烬、石圈或洞穴限制热扩散。",
+      "necessity": "消化生食消耗大量能量，而大脑扩张对热量需求极高；能降低消化成本、延长活动时间的技术具有强选择优势。",
+      "impact": "烹饪提高营养吸收效率，缩短咀嚼时间，为大脑增大和社交时间增加创造条件。",
+      "materials": [
+        { "title": "《火的应用与人类演化》", "kind": "paper", "note": "Richard Wrangham 的烹饪假说综述", "url": "" },
+        { "title": "火（维基百科）", "kind": "doc", "note": "燃烧三要素与受控燃烧原理", "url": "https://zh.wikipedia.org/wiki/火" }
+      ],
+      "tags": ["能量", "烹饪", "旧石器"],
+      "sortOrder": 2
+    },
+    {
+      "id": "cooking",
+      "eraId": "primitive",
+      "domainId": "energy",
+      "parentId": "fire",
+      "name": "烹饪与火塘",
+      "yearLabel": "约 80 万年前",
+      "yearValue": -800000,
+      "summary": "把火固定为可重复使用的家庭设施，食物处理从即时消费变成有计划的日常。",
+      "principle": "火塘用石圈蓄热、控制气流并隔离燃料，使火焰长时间低温稳定；加热使淀粉糊化、蛋白质变性，食物更易消化。",
+      "necessity": "迁徙采集需要稳定的热量来源与夜间防御；固定火塘还创造了围坐交流的场景。",
+      "impact": "火塘成为最早的能源基础设施，催生分工、储存与定居前的社交中心。",
+      "materials": [
+        { "title": "《烹饪、火与人类大脑》", "kind": "paper", "note": "关于加热处理与能量收支的研究综述", "url": "" },
+        { "title": "烹饪（维基百科）", "kind": "doc", "note": "烹饪技术与人类饮食演化", "url": "https://zh.wikipedia.org/wiki/烹饪" }
+      ],
+      "tags": ["能量", "饮食", "家庭"],
+      "sortOrder": 3
+    },
+    {
+      "id": "spear",
+      "eraId": "primitive",
+      "domainId": "machine",
+      "parentId": "stone_tools",
+      "name": "木矛与投掷器",
+      "yearLabel": "约 50 万年前",
+      "yearValue": -500000,
+      "summary": "把石刃绑上木杆，人类第一次获得可延伸身体作用距离的复合工具。",
+      "principle": "矛利用杠杆与集中压强穿透目标；投掷器延长力臂，把肌肉做功转化为更高的出手速度与射程。",
+      "necessity": "大型猎物无法近身搏斗，远程杀伤能在降低受伤风险的同时获取高能量食物。",
+      "impact": "复合工具标志「用工具制造工具」，为弓箭、机械武器与工程结构奠定思路。",
+      "materials": [
+        { "title": "《枪炮、病菌与钢铁》", "kind": "book", "note": "技术与人类社会的长期互动", "url": "" },
+        { "title": "矛（维基百科）", "kind": "doc", "note": "矛的演化与投掷器原理", "url": "https://zh.wikipedia.org/wiki/矛" }
+      ],
+      "tags": ["复合工具", "狩猎", "机械"],
+      "sortOrder": 4
+    },
+    {
+      "id": "division_labor",
+      "eraId": "primitive",
+      "domainId": "society",
+      "parentId": null,
+      "name": "分工与协作",
+      "yearLabel": "约 50 万年前",
+      "yearValue": -500000,
+      "summary": "按技能与角色分配任务，让群体产出超过个体能力之和。",
+      "principle": "分工把复杂的狩猎、采集、育儿拆成可重复的子任务，降低学习成本；协作依赖信号、信任与食物分配规则。",
+      "necessity": "人类幼崽成熟期长、单个体力量有限，只有稳定协作才能覆盖风险与照护成本。",
+      "impact": "分工是城市、市场、企业与现代组织的最早原型。",
+      "materials": [
+        { "title": "《人类简史》", "kind": "book", "note": "认知革命与大规模协作", "url": "" },
+        { "title": "分工（维基百科）", "kind": "doc", "note": "劳动分工的社会学与经济学解释", "url": "https://zh.wikipedia.org/wiki/分工" }
+      ],
+      "tags": ["协作", "组织", "社会"],
+      "sortOrder": 5
+    },
+    {
+      "id": "foraging_knowledge",
+      "eraId": "primitive",
+      "domainId": "life",
+      "parentId": null,
+      "name": "采集与药用知识",
+      "yearLabel": "约 30 万年前",
+      "yearValue": -300000,
+      "summary": "对植物、动物与药性的系统性观察，形成最早的经验生物学。",
+      "principle": "通过试错与代际口传，建立可食用、有毒、药用与季节性的分类知识；知识以歌谣、故事和禁忌形式编码。",
+      "necessity": "在陌生环境中识别食物与毒物直接决定生存；伤病处理需要可重复的植物疗法。",
+      "impact": "经验分类学是农业、医学与博物学的共同源头。",
+      "materials": [
+        { "title": "《民族植物学》", "kind": "book", "note": "传统植物知识与药用实践", "url": "" },
+        { "title": "民族植物学（维基百科）", "kind": "doc", "note": "传统生态知识与药物发现", "url": "https://zh.wikipedia.org/wiki/民族植物学" }
+      ],
+      "tags": ["经验科学", "医学", "分类"],
+      "sortOrder": 6
+    },
+    {
+      "id": "clothing",
+      "eraId": "primitive",
+      "domainId": "material",
+      "parentId": "stone_tools",
+      "name": "衣物与缝纫",
+      "yearLabel": "约 17 万年前",
+      "yearValue": -170000,
+      "summary": "用兽皮与植物纤维包裹身体，人类得以迁出热带并度过寒冷季节。",
+      "principle": "纤维与皮革通过编织、缝合形成隔热层；衣物利用静止空气的低导热性减少体热散失。",
+      "necessity": "走出非洲需要应对低温与强紫外线，衣物把生理适应转化为可携带的环境改造。",
+      "impact": "纺织与服装成为最早的材料工程，并推动骨针、纤维处理与装饰技术。",
+      "materials": [
+        { "title": "《服装的起源》", "kind": "book", "note": "衣物、纤维与人类迁徙", "url": "" },
+        { "title": "服装史（维基百科）", "kind": "doc", "note": "从兽皮到纺织品的演化", "url": "https://zh.wikipedia.org/wiki/服装史" }
+      ],
+      "tags": ["材料", "纺织", "迁徙"],
+      "sortOrder": 7
+    },
+    {
+      "id": "language",
+      "eraId": "primitive",
+      "domainId": "information",
+      "parentId": null,
+      "name": "语言",
+      "yearLabel": "约 10 万年前",
+      "yearValue": -100000,
+      "summary": "用离散符号组合表达无限含义，信息第一次可以低成本地在个体间复制。",
+      "principle": "语言以有限音素构成词，再以语法规则递归组合成句；核心是符号指代与组合性，使听者能从已知元素推断新含义。",
+      "necessity": "复杂协作需要传递不在场的信息，如过去、计划与虚构；群体扩大后，能精确协调的群体获得竞争优势。",
+      "impact": "语言使知识可累积、可争论、可教学，是文字、科学与社会制度的基础设施。",
+      "materials": [
+        { "title": "《语言本能》", "kind": "book", "note": "史蒂芬·平克，语言作为生物能力", "url": "" },
+        { "title": "语言的起源（维基百科）", "kind": "doc", "note": "主要假说与证据概览", "url": "https://zh.wikipedia.org/wiki/语言的起源" }
+      ],
+      "tags": ["信息", "符号", "协作"],
+      "sortOrder": 8
+    },
+    {
+      "id": "bow",
+      "eraId": "primitive",
+      "domainId": "machine",
+      "parentId": "spear",
+      "name": "弓箭",
+      "yearLabel": "约 6 万年前",
+      "yearValue": -60000,
+      "summary": "用弹性储能代替纯肌肉发力，人类首次把能量预先储存再瞬时释放。",
+      "principle": "拉弓时弓臂弯曲储存弹性势能，撒放时势能转为箭矢动能；箭羽稳定飞行，箭簇集中压强。",
+      "necessity": "远程狩猎与防御需要更高精度和更远射程，同时减少与猎物的直接接触。",
+      "impact": "弹性储能思想延伸到弩、抛石机、钟表发条与弹簧机构。",
+      "materials": [
+        { "title": "《弓箭与人类史》", "kind": "book", "note": "投射武器与技术演化", "url": "" },
+        { "title": "弓（维基百科）", "kind": "doc", "note": "弓的力学与历史", "url": "https://zh.wikipedia.org/wiki/弓" }
+      ],
+      "tags": ["储能", "狩猎", "机械"],
+      "sortOrder": 9
+    },
+    {
+      "id": "boat",
+      "eraId": "primitive",
+      "domainId": "space",
+      "parentId": "stone_tools",
+      "name": "筏与独木舟",
+      "yearLabel": "约 4 万年前",
+      "yearValue": -40000,
+      "summary": "人类第一次脱离陆地路径，用水路把迁徙与贸易扩展到跨海尺度。",
+      "principle": "浮体排开水的重量产生浮力；独木舟用整木挖空获得低重心与结构强度，筏则用多浮体分散载荷。",
+      "necessity": "海岸与岛屿资源需要跨水到达；水路运输的单位能耗远低于陆路背负。",
+      "impact": "造船与航海传统由此发端，最终支撑全球贸易与海洋文明。",
+      "materials": [
+        { "title": "《海洋与文明》", "kind": "book", "note": "航海技术如何塑造文明", "url": "" },
+        { "title": "独木舟（维基百科）", "kind": "doc", "note": "早期水上交通工具", "url": "https://zh.wikipedia.org/wiki/独木舟" }
+      ],
+      "tags": ["交通", "浮力", "迁徙"],
+      "sortOrder": 10
+    },
+    {
+      "id": "trade_exchange",
+      "eraId": "primitive",
+      "domainId": "society",
+      "parentId": "division_labor",
+      "name": "礼物交换与原始贸易",
+      "yearLabel": "约 4 万年前",
+      "yearValue": -40000,
+      "summary": "用互惠交换把不同群体的资源与技能连接成更大的网络。",
+      "principle": "礼物交换以延迟回报建立信任，等价物从贝壳、盐、黑曜石逐步演化；交换网络同时传播技术与观念。",
+      "necessity": "单一群体无法获得全部资源，互惠交换能降低生存风险并扩大配偶与盟友范围。",
+      "impact": "贸易网络是货币、市场与跨文明技术扩散的前身。",
+      "materials": [
+        { "title": "《礼物》", "kind": "book", "note": "马塞尔·莫斯，互惠交换的社会学经典", "url": "" },
+        { "title": "贸易史（维基百科）", "kind": "doc", "note": "交换与早期贸易网络", "url": "https://zh.wikipedia.org/wiki/贸易史" }
+      ],
+      "tags": ["交换", "网络", "信任"],
+      "sortOrder": 11
+    },
+    {
+      "id": "domestication",
+      "eraId": "primitive",
+      "domainId": "life",
+      "parentId": "foraging_knowledge",
+      "name": "动植物驯化",
+      "yearLabel": "约 1.5 万年前",
+      "yearValue": -15000,
+      "summary": "人类开始主动选择物种性状，把生态关系改造成可管理的生产系统。",
+      "principle": "对可遗传性状进行多代选择，使作物落粒性降低、动物攻击性下降；驯化本质是人类主导的定向选择。",
+      "necessity": "气候变化与人口增长使采集供给不稳定，可储存、可繁殖的生物资源更具韧性。",
+      "impact": "驯化把食物从采集对象变成生产资料，直接导向农业与定居。",
+      "materials": [
+        { "title": "《枪炮、病菌与钢铁》", "kind": "book", "note": "驯化与文明差异的生态解释", "url": "" },
+        { "title": "驯化（维基百科）", "kind": "doc", "note": "植物与动物驯化的机制", "url": "https://zh.wikipedia.org/wiki/驯化" }
+      ],
+      "tags": ["选择", "农业起源", "生物"],
+      "sortOrder": 12
+    },
+    {
+      "id": "agriculture",
+      "eraId": "neolithic",
+      "domainId": "life",
+      "parentId": "domestication",
+      "name": "农业",
+      "yearLabel": "约 9000 年前",
+      "yearValue": -9000,
+      "summary": "把驯化物种组织成可重复的年度生产循环，食物首次出现稳定剩余。",
+      "principle": "通过耕作、播种、灌溉与收获管理土壤养分和水分；轮作与休耕维持地力，剩余粮食支持非农人口。",
+      "necessity": "人口密度上升后，采集无法稳定供养聚落；农业能以更少的土地承载更多人口。",
+      "impact": "剩余产品催生城市、文字、税收与专业分工，是文明复杂化的物质前提。",
+      "materials": [
+        { "title": "《农业的起源》", "kind": "book", "note": "新石器转型的考古与生态解释", "url": "" },
+        { "title": "农业史（维基百科）", "kind": "doc", "note": "作物、耕作与定居的演化", "url": "https://zh.wikipedia.org/wiki/农业史" }
+      ],
+      "tags": ["食物系统", "剩余", "定居"],
+      "sortOrder": 13
+    },
+    {
+      "id": "village",
+      "eraId": "neolithic",
+      "domainId": "society",
+      "parentId": "trade_exchange",
+      "name": "定居聚落",
+      "yearLabel": "约 9000 年前",
+      "yearValue": -9000,
+      "summary": "固定居所把分散的群体变成可积累财产、可建设公共设施的社区。",
+      "principle": "定居降低迁徙成本，使房屋、粮仓、水井等长期设施值得投入；空间邻近提高信息与协作频率。",
+      "necessity": "农业需要持续照料田地与储存粮食，游居无法保护剩余产品。",
+      "impact": "聚落是城市、国家与公共基础设施的原型。",
+      "materials": [
+        { "title": "《城市的历史》", "kind": "book", "note": "从聚落到城市的演化", "url": "" },
+        { "title": "新石器革命（维基百科）", "kind": "doc", "note": "定居、农业与社会复杂化", "url": "https://zh.wikipedia.org/wiki/新石器革命" }
+      ],
+      "tags": ["定居", "社区", "基础设施"],
+      "sortOrder": 14
+    },
+    {
+      "id": "pottery",
+      "eraId": "neolithic",
+      "domainId": "material",
+      "parentId": "fire",
+      "name": "陶器",
+      "yearLabel": "约 8000 年前",
+      "yearValue": -8000,
+      "summary": "人类第一次通过高温化学变化，把松软黏土变成可塑形、可储水的硬质容器。",
+      "principle": "黏土中的层状硅酸盐在高温下脱水、烧结并部分玻璃化，形成不可逆的陶瓷结构；轮制与窑温控制决定强度与致密度。",
+      "necessity": "储存粮食、水和种子需要防渗容器，定居与农业都依赖长期储备。",
+      "impact": "陶器支撑储存、烹饪与贸易，也是冶金、玻璃与水泥的高温工艺先导。",
+      "materials": [
+        { "title": "《陶器与文明》", "kind": "book", "note": "陶瓷技术与社会生活", "url": "" },
+        { "title": "陶器（维基百科）", "kind": "doc", "note": "制陶工艺与烧结原理", "url": "https://zh.wikipedia.org/wiki/陶器" }
+      ],
+      "tags": ["陶瓷", "烧结", "储存"],
+      "sortOrder": 15
+    },
+    {
+      "id": "polished_stone",
+      "eraId": "neolithic",
+      "domainId": "material",
+      "parentId": "stone_tools",
+      "name": "磨制石器",
+      "yearLabel": "约 8000 年前",
+      "yearValue": -8000,
+      "summary": "用研磨替代敲击，工具获得更精确的形状、更韧的刃口和更长的寿命。",
+      "principle": "借助砂与水持续研磨，逐步去除材料并控制角度；磨制减少内部微裂纹，使刃口更耐用。",
+      "necessity": "农业需要砍伐、翻土与收割的专用工具，打制石器的形状与强度不足。",
+      "impact": "精密加工思想延伸至玉器、金属刃磨与现代机床。",
+      "materials": [
+        { "title": "《新石器时代技术》", "kind": "book", "note": "磨制、钻孔与农具制造", "url": "" },
+        { "title": "磨制石器（维基百科）", "kind": "doc", "note": "新石器工具技术", "url": "https://zh.wikipedia.org/wiki/磨制石器" }
+      ],
+      "tags": ["精密加工", "农具", "材料"],
+      "sortOrder": 16
+    },
+    {
+      "id": "weaving",
+      "eraId": "neolithic",
+      "domainId": "material",
+      "parentId": "clothing",
+      "name": "编织与纺织",
+      "yearLabel": "约 8000 年前",
+      "yearValue": -8000,
+      "summary": "把短纤维纺成连续纱线，再用经纬交织制造大面积柔性材料。",
+      "principle": "纺锤加捻使纤维抱合增强，织机通过经纬交叠形成稳定结构；织物性能由纤维、捻度与织法共同决定。",
+      "necessity": "衣物、绳索、渔网与容器都需要比兽皮更轻、更透气的材料。",
+      "impact": "纺织是最早的规模化手工业，后来成为工业革命的第一个突破口。",
+      "materials": [
+        { "title": "《纺织史》", "kind": "book", "note": "纤维、织机与手工业", "url": "" },
+        { "title": "纺织（维基百科）", "kind": "doc", "note": "纺纱与织造原理", "url": "https://zh.wikipedia.org/wiki/纺织" }
+      ],
+      "tags": ["纤维", "织机", "手工业"],
+      "sortOrder": 17
+    },
+    {
+      "id": "counting",
+      "eraId": "neolithic",
+      "domainId": "information",
+      "parentId": "language",
+      "name": "计数与陶筹",
+      "yearLabel": "约 8000 年前",
+      "yearValue": -8000,
+      "summary": "用实物符号记录数量与债务，信息第一次脱离人脑独立存储。",
+      "principle": "以陶筹形状对应牲畜、谷物等类别，以数量重复表示多少；封泥与刻痕把交易固化为可核查记录。",
+      "necessity": "剩余产品与远程交换需要记账，口传记忆无法可靠处理跨期债务。",
+      "impact": "计数符号直接演化出数字与文字，是会计、数学与官僚制的起点。",
+      "materials": [
+        { "title": "《文字之前》", "kind": "book", "note": "计数、陶筹与文字起源", "url": "" },
+        { "title": "计数（维基百科）", "kind": "doc", "note": "计数系统与记数技术", "url": "https://zh.wikipedia.org/wiki/计数" }
+      ],
+      "tags": ["记录", "数学", "会计"],
+      "sortOrder": 18
+    },
+    {
+      "id": "brick",
+      "eraId": "neolithic",
+      "domainId": "material",
+      "parentId": "pottery",
+      "name": "土坯砖与建筑",
+      "yearLabel": "约 7000 年前",
+      "yearValue": -7000,
+      "summary": "把泥土制成标准砌块，建筑从自然材料堆叠变成可设计、可复制的工程。",
+      "principle": "黏土掺入稻草减少收缩开裂，晾干或烧结后获得抗压强度；砌筑与砂浆把小块组合成承重墙体。",
+      "necessity": "木材与石材受地域限制，砖能利用遍地黏土快速建造耐久居所与公共建筑。",
+      "impact": "标准化砌块是建筑模数化与城市化的基础。",
+      "materials": [
+        { "title": "《建筑十书》", "kind": "book", "note": "维特鲁威，古典建筑材料与构造", "url": "" },
+        { "title": "砖（维基百科）", "kind": "doc", "note": "土坯砖与烧结砖", "url": "https://zh.wikipedia.org/wiki/砖" }
+      ],
+      "tags": ["建筑", "标准化", "材料"],
+      "sortOrder": 19
+    },
+    {
+      "id": "property",
+      "eraId": "neolithic",
+      "domainId": "society",
+      "parentId": "village",
+      "name": "剩余产品与私有制",
+      "yearLabel": "约 7000 年前",
+      "yearValue": -7000,
+      "summary": "可储存的剩余让土地、粮仓与工具产生归属，社会开始出现阶层与继承。",
+      "principle": "储藏与定居使资源可被排他占有；产权通过界标、习俗与武力执行，剩余分配决定权力结构。",
+      "necessity": "农业剩余需要长期保存与分配，缺乏规则会导致冲突并削弱群体协作。",
+      "impact": "私有制是市场、税收、法律与国家形成的制度前提。",
+      "materials": [
+        { "title": "《私有制的起源》", "kind": "book", "note": "产权、剩余与不平等", "url": "" },
+        { "title": "私有制（维基百科）", "kind": "doc", "note": "产权制度的历史与类型", "url": "https://zh.wikipedia.org/wiki/私有制" }
+      ],
+      "tags": ["产权", "阶层", "制度"],
+      "sortOrder": 20
+    },
+    {
+      "id": "kiln",
+      "eraId": "neolithic",
+      "domainId": "energy",
+      "parentId": "pottery",
+      "name": "陶窑与鼓风",
+      "yearLabel": "约 6000 年前",
+      "yearValue": -6000,
+      "summary": "用封闭窑室和强制送风把燃烧温度推到 1000°C 以上，开启高温工艺时代。",
+      "principle": "窑壁保温减少散热，鼓风提高氧气供给与燃烧速率；烟道设计控制气流，使温度均匀并可调。",
+      "necessity": "陶器烧结与矿石熔炼都需要远超篝火的温度，开放燃烧无法稳定达到。",
+      "impact": "高温技术直接通向冶金、玻璃、水泥与陶瓷工业。",
+      "materials": [
+        { "title": "《技术与文明》", "kind": "book", "note": "高温工艺与材料史", "url": "" },
+        { "title": "窑（维基百科）", "kind": "doc", "note": "窑炉结构与燃烧控制", "url": "https://zh.wikipedia.org/wiki/窑" }
+      ],
+      "tags": ["高温", "燃烧", "工艺"],
+      "sortOrder": 21
+    },
+    {
+      "id": "animal_power",
+      "eraId": "neolithic",
+      "domainId": "energy",
+      "parentId": "domestication",
+      "name": "畜力利用",
+      "yearLabel": "约 6000 年前",
+      "yearValue": -6000,
+      "summary": "把动物的肌肉力量接入农业与运输，单个人力可驱动的能量规模成倍提升。",
+      "principle": "通过挽具、缰绳与犁具把牲畜的牵引力转化为耕作或运输功；挽具设计决定力量传递效率。",
+      "necessity": "翻土、搬运与远程运输的体力需求超过人力极限，驯化动物提供了可再生的动力源。",
+      "impact": "畜力支撑了农业扩张与陆路贸易，直到蒸汽机才被大规模替代。",
+      "materials": [
+        { "title": "《能源与文明》", "kind": "book", "note": "从畜力到化石能源", "url": "" },
+        { "title": "畜力（维基百科）", "kind": "doc", "note": "役畜与农业动力", "url": "https://zh.wikipedia.org/wiki/畜力" }
+      ],
+      "tags": ["动力", "农业", "运输"],
+      "sortOrder": 22
+    },
+    {
+      "id": "irrigation",
+      "eraId": "neolithic",
+      "domainId": "machine",
+      "parentId": "agriculture",
+      "name": "灌溉与水利",
+      "yearLabel": "约 6000 年前",
+      "yearValue": -6000,
+      "summary": "用渠道、堤坝与提水装置把水从河流搬到田地，农业突破降水限制。",
+      "principle": "利用重力与水位差引导水流，渠道控制流量与流向；提水器械把低处水提升到高处田地。",
+      "necessity": "干旱区与河流泛滥区需要稳定供水，靠天吃饭无法支撑密集人口。",
+      "impact": "水利工程催生大规模劳动力组织与中央集权，是早期国家形成的重要动力。",
+      "materials": [
+        { "title": "《水利文明》", "kind": "book", "note": "灌溉与早期国家", "url": "" },
+        { "title": "灌溉（维基百科）", "kind": "doc", "note": "灌溉系统与技术史", "url": "https://zh.wikipedia.org/wiki/灌溉" }
+      ],
+      "tags": ["水利", "农业", "组织"],
+      "sortOrder": 23
+    },
+    {
+      "id": "plow",
+      "eraId": "neolithic",
+      "domainId": "machine",
+      "parentId": "agriculture",
+      "name": "犁",
+      "yearLabel": "约 6000 年前",
+      "yearValue": -6000,
+      "summary": "用楔形刃具连续翻土，把点状播种升级为可规模化的大田农业。",
+      "principle": "犁铧切入土壤并沿沟翻起土块，松土同时埋入杂草与残茬；牵引力由人力或畜力提供。",
+      "necessity": "人口增长要求扩大耕地，手工锄耕效率低且难以翻动硬土。",
+      "impact": "犁推动重犁、马耕与农业机械化，是粮食产量长期增长的核心工具。",
+      "materials": [
+        { "title": "《农业技术史》", "kind": "book", "note": "犁与耕作方式的演化", "url": "" },
+        { "title": "犁（维基百科）", "kind": "doc", "note": "犁的结构与耕作原理", "url": "https://zh.wikipedia.org/wiki/犁" }
+      ],
+      "tags": ["农业", "工具", "畜力"],
+      "sortOrder": 24
+    },
+    {
+      "id": "calendar",
+      "eraId": "neolithic",
+      "domainId": "information",
+      "parentId": "counting",
+      "name": "历法",
+      "yearLabel": "约 5000 年前",
+      "yearValue": -5000,
+      "summary": "把日月星辰的周期编码成可预测的时间表，农业与祭祀第一次可以提前安排。",
+      "principle": "观测太阳年、月相与恒星升落，用闰月或闰日协调天文周期与历法年；历法把连续时间切分为可计数的单位。",
+      "necessity": "播种、收获与洪水季节需要精确预测，错过窗口会导致歉收。",
+      "impact": "历法是天文、数学与官僚管理的共同起点，也是时间标准化的源头。",
+      "materials": [
+        { "title": "《时间的历史》", "kind": "book", "note": "历法、钟表与时间观念", "url": "" },
+        { "title": "历法（维基百科）", "kind": "doc", "note": "历法类型与天文基础", "url": "https://zh.wikipedia.org/wiki/历法" }
+      ],
+      "tags": ["时间", "天文", "预测"],
+      "sortOrder": 25
+    },
+    {
+      "id": "copper",
+      "eraId": "neolithic",
+      "domainId": "material",
+      "parentId": "kiln",
+      "name": "冶铜",
+      "yearLabel": "约 5000 年前",
+      "yearValue": -5000,
+      "summary": "人类第一次从矿石中提取金属，材料可以熔化、铸造成型并反复回收。",
+      "principle": "含铜矿石在高温还原气氛中还原出金属铜；铜熔点约 1085°C，可铸造也可锻打加工。",
+      "necessity": "石器无法兼顾锋利与韧性，金属工具在农业、木工与武器上具有明显优势。",
+      "impact": "冶金开启金属时代，并带动采矿、高温炉、铸造与远程矿产贸易。",
+      "materials": [
+        { "title": "《冶金史》", "kind": "book", "note": "从铜到钢的技术演进", "url": "" },
+        { "title": "铜（维基百科）", "kind": "doc", "note": "铜的冶炼与合金", "url": "https://zh.wikipedia.org/wiki/铜" }
+      ],
+      "tags": ["冶金", "铸造", "金属"],
+      "sortOrder": 26
+    },
+    {
+      "id": "wheel",
+      "eraId": "neolithic",
+      "domainId": "machine",
+      "parentId": "polished_stone",
+      "name": "轮子",
+      "yearLabel": "约 3500 年前",
+      "yearValue": -3500,
+      "summary": "把滑动摩擦改为滚动摩擦，运输与机械传动第一次获得低损耗的旋转运动。",
+      "principle": "轮轴把载荷转化为轮缘的滚动，摩擦阻力大幅下降；轮毂、辐条与车轴共同承受径向与侧向力。",
+      "necessity": "大宗货物与长途运输需要更高效率，单纯拖拽消耗大量人力畜力。",
+      "impact": "轮子是车辆、齿轮、飞轮与一切旋转机械的基础。",
+      "materials": [
+        { "title": "《轮子：一部技术史》", "kind": "book", "note": "轮轴与运输革命", "url": "" },
+        { "title": "轮子（维基百科）", "kind": "doc", "note": "轮子的发明与传播", "url": "https://zh.wikipedia.org/wiki/轮子" }
+      ],
+      "tags": ["滚动", "运输", "传动"],
+      "sortOrder": 27
+    },
+    {
+      "id": "writing",
+      "eraId": "ancient",
+      "domainId": "information",
+      "parentId": "counting",
+      "name": "文字",
+      "yearLabel": "约公元前 3300 年",
+      "yearValue": -3300,
+      "summary": "用视觉符号完整记录语言，知识第一次可以跨越说话者与时代。",
+      "principle": "把语音或语义映射为固定符号，以语法顺序组合成可复原的句子；泥板、纸草与刻石提供持久介质。",
+      "necessity": "税收、契约与法律超出记忆容量，跨代传授技术也需要可核查的记录。",
+      "impact": "文字让知识可积累、可检索、可批判，是科学、历史与官僚制的前提。",
+      "materials": [
+        { "title": "《文字的故事》", "kind": "book", "note": "从楔形文字到字母表", "url": "" },
+        { "title": "文字史（维基百科）", "kind": "doc", "note": "书写系统的起源与演化", "url": "https://zh.wikipedia.org/wiki/文字史" }
+      ],
+      "tags": ["书写", "记录", "知识"],
+      "sortOrder": 28
+    },
+    {
+      "id": "city",
+      "eraId": "ancient",
+      "domainId": "society",
+      "parentId": "property",
+      "name": "城市",
+      "yearLabel": "约公元前 3000 年",
+      "yearValue": -3000,
+      "summary": "人口、市场与权力在固定空间高度聚集，陌生人协作第一次成为常态。",
+      "principle": "农业剩余供养非农人口，城墙、道路与市场降低交易与防御成本；密度提高信息传播与创新速度。",
+      "necessity": "手工业、行政与宗教需要集中的人口和设施，分散村落无法支撑复杂分工。",
+      "impact": "城市成为创新、贸易与制度实验的引擎，也是公共卫生与基础设施问题的源头。",
+      "materials": [
+        { "title": "《城市发展史》", "kind": "book", "note": "刘易斯·芒福德，城市与文明", "url": "" },
+        { "title": "城市（维基百科）", "kind": "doc", "note": "城市起源与功能", "url": "https://zh.wikipedia.org/wiki/城市" }
+      ],
+      "tags": ["聚集", "分工", "制度"],
+      "sortOrder": 29
+    },
+    {
+      "id": "bronze",
+      "eraId": "ancient",
+      "domainId": "material",
+      "parentId": "copper",
+      "name": "青铜",
+      "yearLabel": "约公元前 3000 年",
+      "yearValue": -3000,
+      "summary": "铜锡合金把金属的硬度、韧性与铸造性同时提升，工具与武器进入合金时代。",
+      "principle": "锡降低铜的熔点并细化晶粒，形成更硬且可铸的合金；配比与冷却速度决定性能。",
+      "necessity": "纯铜太软，无法制作耐用刃具；锡矿稀缺推动远程贸易与早期全球化网络。",
+      "impact": "青铜支撑城市、战争与礼器生产，并催生专业矿工、工匠与贸易路线。",
+      "materials": [
+        { "title": "《青铜时代》", "kind": "book", "note": "合金、贸易与早期国家", "url": "" },
+        { "title": "青铜（维基百科）", "kind": "doc", "note": "铜锡合金的成分与工艺", "url": "https://zh.wikipedia.org/wiki/青铜" }
+      ],
+      "tags": ["合金", "铸造", "贸易"],
+      "sortOrder": 30
+    },
+    {
+      "id": "sailing",
+      "eraId": "ancient",
+      "domainId": "space",
+      "parentId": "boat",
+      "name": "帆船",
+      "yearLabel": "约公元前 3200 年",
+      "yearValue": -3200,
+      "summary": "把风能转化为推进力，水上运输摆脱人力划桨的规模限制。",
+      "principle": "帆面把风压转为推力，龙骨与舵控制航向；侧风航行依靠帆形与船体侧向阻力实现。",
+      "necessity": "河流与海岸贸易需要低成本、大载重的运输方式，划桨无法支撑远距离货运。",
+      "impact": "帆船支撑地中海、印度洋与后来的大西洋贸易，是全球化运输的第一代基础设施。",
+      "materials": [
+        { "title": "《海洋与文明》", "kind": "book", "note": "帆船与海洋贸易网络", "url": "" },
+        { "title": "帆船（维基百科）", "kind": "doc", "note": "帆装与航海原理", "url": "https://zh.wikipedia.org/wiki/帆船" }
+      ],
+      "tags": ["风能", "运输", "航海"],
+      "sortOrder": 31
+    },
+    {
+      "id": "mathematics",
+      "eraId": "ancient",
+      "domainId": "fundamental",
+      "parentId": "writing",
+      "name": "数学",
+      "yearLabel": "约公元前 3000 年",
+      "yearValue": -3000,
+      "summary": "用抽象符号研究数量、形状与关系，使预测和工程计算成为可能。",
+      "principle": "从计数与测量中抽象出数、运算与几何关系，再用公理和证明保证结论可复用；位值制大幅简化计算。",
+      "necessity": "税收、建筑、天文与土地丈量需要精确计算，经验估算无法支撑大型工程。",
+      "impact": "数学成为所有定量科学的语言，也是密码学、计算机与物理学的底座。",
+      "materials": [
+        { "title": "《数学史》", "kind": "book", "note": "从计数到微积分", "url": "" },
+        { "title": "数学史（维基百科）", "kind": "doc", "note": "主要文明与数学分支", "url": "https://zh.wikipedia.org/wiki/数学史" }
+      ],
+      "tags": ["抽象", "计算", "证明"],
+      "sortOrder": 32
+    },
+    {
+      "id": "glass",
+      "eraId": "ancient",
+      "domainId": "material",
+      "parentId": "kiln",
+      "name": "玻璃",
+      "yearLabel": "约公元前 2500 年",
+      "yearValue": -2500,
+      "summary": "高温熔融硅砂并快速冷却，得到透明、可塑形且化学稳定的非晶材料。",
+      "principle": "二氧化硅在助熔剂作用下降低熔点，熔体快速冷却来不及结晶，形成透明非晶结构；吹制与模压决定形状。",
+      "necessity": "容器、窗户与装饰需要透明且防渗的材料，陶器与金属无法兼顾。",
+      "impact": "玻璃后来成为望远镜、显微镜、光纤与屏幕的核心材料。",
+      "materials": [
+        { "title": "《玻璃：材料的故事》", "kind": "book", "note": "玻璃工艺与科学应用", "url": "" },
+        { "title": "玻璃（维基百科）", "kind": "doc", "note": "玻璃成分与制造", "url": "https://zh.wikipedia.org/wiki/玻璃" }
+      ],
+      "tags": ["非晶", "透明", "光学"],
+      "sortOrder": 33
+    },
+    {
+      "id": "library",
+      "eraId": "ancient",
+      "domainId": "information",
+      "parentId": "writing",
+      "name": "图书馆与档案",
+      "yearLabel": "约公元前 2500 年",
+      "yearValue": -2500,
+      "summary": "把分散的记录集中分类保存，知识第一次拥有可检索的外部记忆。",
+      "principle": "按主题、年代或来源编目，用架位与索引降低检索成本；抄写与保管制度保证内容延续。",
+      "necessity": "文书数量增长后，个人记忆与零散存放无法支撑行政、法律与学术查询。",
+      "impact": "图书馆是大学、科学与现代数据库的原型。",
+      "materials": [
+        { "title": "《图书馆史》", "kind": "book", "note": "从泥板档案到公共图书馆", "url": "" },
+        { "title": "图书馆（维基百科）", "kind": "doc", "note": "图书馆与知识组织", "url": "https://zh.wikipedia.org/wiki/图书馆" }
+      ],
+      "tags": ["知识组织", "档案", "检索"],
+      "sortOrder": 34
+    },
+    {
+      "id": "astronomy",
+      "eraId": "ancient",
+      "domainId": "information",
+      "parentId": "calendar",
+      "name": "天文观测",
+      "yearLabel": "约公元前 2000 年",
+      "yearValue": -2000,
+      "summary": "系统记录天体位置与周期，人类开始用可验证的模型预测未来。",
+      "principle": "用日晷、浑仪与星表测量太阳、月亮和行星位置；周期模型把观测数据压缩为可预测的规则。",
+      "necessity": "历法、航海与宗教仪式都依赖对天象的准确预测。",
+      "impact": "天文观测积累的数据最终支撑牛顿力学与现代宇宙学。",
+      "materials": [
+        { "title": "《天文学史》", "kind": "book", "note": "从古代星表到现代宇宙学", "url": "" },
+        { "title": "天文学史（维基百科）", "kind": "doc", "note": "观测工具与理论演进", "url": "https://zh.wikipedia.org/wiki/天文学史" }
+      ],
+      "tags": ["观测", "预测", "模型"],
+      "sortOrder": 35
+    },
+    {
+      "id": "bureaucracy",
+      "eraId": "ancient",
+      "domainId": "society",
+      "parentId": "city",
+      "name": "税收与官僚制",
+      "yearLabel": "约公元前 2000 年",
+      "yearValue": -2000,
+      "summary": "用分层官员、档案与标准化流程管理大规模人口和资源。",
+      "principle": "把统治任务拆分为税、法、工程与军事部门，以文书和层级传递指令；标准化度量与考核降低执行偏差。",
+      "necessity": "城市与水利工程超出部落式治理能力，需要可持续的征税与动员机制。",
+      "impact": "官僚制是国家能力的基础，也是现代企业与公共管理的原型。",
+      "materials": [
+        { "title": "《国家的视角》", "kind": "book", "note": "标准化、税收与国家治理", "url": "" },
+        { "title": "官僚制（维基百科）", "kind": "doc", "note": "官僚组织的特征与历史", "url": "https://zh.wikipedia.org/wiki/官僚制" }
+      ],
+      "tags": ["治理", "标准化", "国家"],
+      "sortOrder": 36
+    },
+    {
+      "id": "chariot",
+      "eraId": "ancient",
+      "domainId": "machine",
+      "parentId": "wheel",
+      "name": "战车与马车",
+      "yearLabel": "约公元前 2000 年",
+      "yearValue": -2000,
+      "summary": "轮轴、车厢与畜力结合成高速载具，运输与战争机动性同时跃升。",
+      "principle": "辐条轮减轻重量，车轴与轴承降低摩擦；马匹牵引提供远超步行的速度与载荷。",
+      "necessity": "远程贸易、军事投送与行政通信需要快速移动，人力搬运效率过低。",
+      "impact": "车辆技术延伸出驿道、物流与后来的铁路和汽车。",
+      "materials": [
+        { "title": "《轮子与帝国》", "kind": "book", "note": "车辆、道路与权力", "url": "" },
+        { "title": "战车（维基百科）", "kind": "doc", "note": "古代战车与马具", "url": "https://zh.wikipedia.org/wiki/战车" }
+      ],
+      "tags": ["车辆", "畜力", "交通"],
+      "sortOrder": 37
+    },
+    {
+      "id": "road",
+      "eraId": "ancient",
+      "domainId": "space",
+      "parentId": "chariot",
+      "name": "驿道与道路网",
+      "yearLabel": "约公元前 2000 年",
+      "yearValue": -2000,
+      "summary": "用硬化路面和驿站把城市连成可预测行程的交通网络。",
+      "principle": "路基排水、碎石压实与铺面降低滚阻和泥泞影响；驿站提供换马、补给与信息传递节点。",
+      "necessity": "贸易、军队与政令需要稳定通行，自然土路受天气影响无法定时。",
+      "impact": "道路网是帝国治理、市场一体化与现代公路系统的前身。",
+      "materials": [
+        { "title": "《道路史》", "kind": "book", "note": "从驿道到高速公路", "url": "" },
+        { "title": "道路（维基百科）", "kind": "doc", "note": "道路结构与交通网络", "url": "https://zh.wikipedia.org/wiki/道路" }
+      ],
+      "tags": ["交通网", "物流", "治理"],
+      "sortOrder": 38
+    },
+    {
+      "id": "medicine",
+      "eraId": "ancient",
+      "domainId": "life",
+      "parentId": "foraging_knowledge",
+      "name": "古典医学",
+      "yearLabel": "约公元前 2000 年",
+      "yearValue": -2000,
+      "summary": "把草药、外科与体液理论整理成可教学的医学体系。",
+      "principle": "以症状分类疾病，用植物药、针灸、放血与手术干预；理论体系提供诊断与传承框架。",
+      "necessity": "城市人口密集使疾病传播加剧，社会需要专职治疗者与可重复的疗法。",
+      "impact": "古典医学积累的药物与解剖知识，成为现代医学的经验基础。",
+      "materials": [
+        { "title": "《医学史》", "kind": "book", "note": "从古代医学到循证医学", "url": "" },
+        { "title": "医学史（维基百科）", "kind": "doc", "note": "主要医学传统", "url": "https://zh.wikipedia.org/wiki/医学史" }
+      ],
+      "tags": ["医学", "草药", "诊断"],
+      "sortOrder": 39
+    },
+    {
+      "id": "law",
+      "eraId": "ancient",
+      "domainId": "society",
+      "parentId": "city",
+      "name": "法律与法典",
+      "yearLabel": "约公元前 1750 年",
+      "yearValue": -1750,
+      "summary": "把纠纷裁决写成公开规则，陌生人社会第一次拥有可预期的行为边界。",
+      "principle": "以成文条款定义权利、义务与惩罚，通过法官与档案执行；公开性降低解释随意性。",
+      "necessity": "贸易与城市生活产生大量跨群体纠纷，血亲复仇无法维持大规模合作。",
+      "impact": "法典是产权、契约、公司与现代法治的制度基础。",
+      "materials": [
+        { "title": "《法律的故事》", "kind": "book", "note": "成文法与文明秩序", "url": "" },
+        { "title": "汉谟拉比法典（维基百科）", "kind": "doc", "note": "早期成文法的代表", "url": "https://zh.wikipedia.org/wiki/汉谟拉比法典" }
+      ],
+      "tags": ["规则", "契约", "秩序"],
+      "sortOrder": 40
+    },
+    {
+      "id": "iron",
+      "eraId": "ancient",
+      "domainId": "material",
+      "parentId": "bronze",
+      "name": "冶铁与铁器",
+      "yearLabel": "约公元前 1200 年",
+      "yearValue": -1200,
+      "summary": "铁矿石储量远高于铜锡，铁器把金属工具从奢侈品变成大众生产资料。",
+      "principle": "高温还原铁矿石得到海绵铁，再经渗碳与锻打调整碳含量；淬火与回火控制硬度与韧性。",
+      "necessity": "青铜依赖稀缺锡矿，成本高且供应链脆弱；铁能支撑大规模农具与武器生产。",
+      "impact": "铁器提高农业与建筑效率，推动人口增长与帝国扩张。",
+      "materials": [
+        { "title": "《钢铁是怎样炼成的：材料史》", "kind": "book", "note": "铁与钢的技术演进", "url": "" },
+        { "title": "铁（维基百科）", "kind": "doc", "note": "冶铁与铁器时代", "url": "https://zh.wikipedia.org/wiki/铁" }
+      ],
+      "tags": ["冶金", "铁器", "农业"],
+      "sortOrder": 41
+    },
+    {
+      "id": "currency",
+      "eraId": "ancient",
+      "domainId": "society",
+      "parentId": "trade_exchange",
+      "name": "货币",
+      "yearLabel": "约公元前 600 年",
+      "yearValue": -600,
+      "summary": "用标准化、可分割的交换媒介替代以物易物，交易信任从熟人扩展到陌生人。",
+      "principle": "贵金属按重量与成色标准化，铸币标记降低检验成本；货币同时充当计价、交换与储藏手段。",
+      "necessity": "市场扩大后，物物交换的双重巧合难以匹配，远程贸易需要便携的价值载体。",
+      "impact": "货币催生价格、信贷、税收与金融市场。",
+      "materials": [
+        { "title": "《货币史》", "kind": "book", "note": "从铸币到数字货币", "url": "" },
+        { "title": "货币（维基百科）", "kind": "doc", "note": "货币职能与历史", "url": "https://zh.wikipedia.org/wiki/货币" }
+      ],
+      "tags": ["交换", "价值", "市场"],
+      "sortOrder": 42
+    },
+    {
+      "id": "banking",
+      "eraId": "ancient",
+      "domainId": "society",
+      "parentId": "currency",
+      "name": "银行雏形",
+      "yearLabel": "约公元前 500 年",
+      "yearValue": -500,
+      "summary": "保管、借贷与汇兑分离，资金开始跨时间与跨地点流动。",
+      "principle": "存款人把货币存入钱庄，钱庄以部分准备金放贷；汇票把异地支付转为凭证结算，减少金属运输。",
+      "necessity": "长途贸易携带大量金属风险高，农业与商业也需要跨季节融资。",
+      "impact": "银行体系支撑投资、贸易扩张与后来的资本市场。",
+      "materials": [
+        { "title": "《金融史》", "kind": "book", "note": "银行、信贷与金融革命", "url": "" },
+        { "title": "银行（维基百科）", "kind": "doc", "note": "银行职能与历史", "url": "https://zh.wikipedia.org/wiki/银行" }
+      ],
+      "tags": ["信贷", "汇兑", "金融"],
+      "sortOrder": 43
+    },
+    {
+      "id": "lever_pulley",
+      "eraId": "ancient",
+      "domainId": "machine",
+      "parentId": "wheel",
+      "name": "杠杆、滑轮与螺旋",
+      "yearLabel": "约公元前 300 年",
+      "yearValue": -300,
+      "summary": "用简单机械放大力量或改变方向，人类开始系统性地设计力的传递。",
+      "principle": "杠杆以力臂比放大输出力，滑轮改变力的方向，螺旋把旋转转为直线运动；三者都遵循功守恒。",
+      "necessity": "建筑、造船与攻城需要移动远超人力极限的重物。",
+      "impact": "简单机械理论是工程学与机械设计的起点。",
+      "materials": [
+        { "title": "《机械原理史》", "kind": "book", "note": "简单机械与工程传统", "url": "" },
+        { "title": "简单机械（维基百科）", "kind": "doc", "note": "杠杆、滑轮与斜面", "url": "https://zh.wikipedia.org/wiki/简单机械" }
+      ],
+      "tags": ["力学", "工程", "放大"],
+      "sortOrder": 44
+    },
+    {
+      "id": "gear",
+      "eraId": "ancient",
+      "domainId": "machine",
+      "parentId": "lever_pulley",
+      "name": "齿轮传动",
+      "yearLabel": "约公元前 300 年",
+      "yearValue": -300,
+      "summary": "用啮合齿传递旋转与扭矩，机械获得精确的速比与方向控制。",
+      "principle": "齿数比决定转速与扭矩比；渐开线齿形保证啮合平稳，轴与轴承约束运动。",
+      "necessity": "水车、钟表与机床需要稳定传动，绳索与摩擦轮无法保证精确同步。",
+      "impact": "齿轮是钟表、工业机械、汽车与机器人关节的核心元件。",
+      "materials": [
+        { "title": "《齿轮与机械设计》", "kind": "book", "note": "传动原理与工程应用", "url": "" },
+        { "title": "齿轮（维基百科）", "kind": "doc", "note": "齿轮类型与传动比", "url": "https://zh.wikipedia.org/wiki/齿轮" }
+      ],
+      "tags": ["传动", "速比", "机械"],
+      "sortOrder": 45
+    },
+    {
+      "id": "waterwheel",
+      "eraId": "ancient",
+      "domainId": "energy",
+      "parentId": "wheel",
+      "name": "水车与水磨",
+      "yearLabel": "约公元前 300 年",
+      "yearValue": -300,
+      "summary": "把水流的动能转为旋转动力，人类首次获得不依赖肌肉的持续机械能。",
+      "principle": "水轮受水流冲击或重力下落驱动，经轴与齿轮带动磨盘、锻锤或提水装置；落差与流量决定功率。",
+      "necessity": "磨粉、提水与锻打需要持续动力，畜力与人力成本高且受限。",
+      "impact": "水车是工厂与水力发电的前身，推动中世纪机械文明。",
+      "materials": [
+        { "title": "《能源与文明》", "kind": "book", "note": "水力、风力与工业动力", "url": "" },
+        { "title": "水车（维基百科）", "kind": "doc", "note": "水轮类型与水力机械", "url": "https://zh.wikipedia.org/wiki/水车" }
+      ],
+      "tags": ["水力", "动力", "磨坊"],
+      "sortOrder": 46
+    },
+    {
+      "id": "anatomy",
+      "eraId": "ancient",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "解剖学",
+      "yearLabel": "约公元前 300 年",
+      "yearValue": -300,
+      "summary": "通过系统解剖认识身体结构，医学从症状经验走向结构知识。",
+      "principle": "按系统观察骨骼、肌肉、血管与器官的位置关系，用图示和命名建立可传授的身体地图。",
+      "necessity": "外科手术与疾病诊断需要准确的结构知识，纯经验疗法风险极高。",
+      "impact": "解剖学是外科、生理学与现代医学教育的基础。",
+      "materials": [
+        { "title": "《人体解剖学》", "kind": "book", "note": "结构解剖与医学应用", "url": "" },
+        { "title": "解剖学（维基百科）", "kind": "doc", "note": "解剖学史与方法", "url": "https://zh.wikipedia.org/wiki/解剖学" }
+      ],
+      "tags": ["结构", "医学", "图示"],
+      "sortOrder": 47
+    },
+    {
+      "id": "surgery",
+      "eraId": "ancient",
+      "domainId": "life",
+      "parentId": "anatomy",
+      "name": "外科手术",
+      "yearLabel": "约公元前 200 年",
+      "yearValue": -200,
+      "summary": "用器械直接干预身体结构，治疗从药物扩展到可操作的物理修复。",
+      "principle": "在解剖知识指导下切开、止血、缝合与固定；感染控制与镇痛决定手术成功率。",
+      "necessity": "创伤、结石与骨折无法仅靠药物处理，战争与劳动伤害推动外科需求。",
+      "impact": "外科技术通向麻醉、无菌术、移植与显微外科。",
+      "materials": [
+        { "title": "《外科史》", "kind": "book", "note": "从古代手术到现代外科", "url": "" },
+        { "title": "外科学（维基百科）", "kind": "doc", "note": "外科基本技术与历史", "url": "https://zh.wikipedia.org/wiki/外科学" }
+      ],
+      "tags": ["手术", "解剖", "医疗"],
+      "sortOrder": 48
+    },
+    {
+      "id": "paper",
+      "eraId": "ancient",
+      "domainId": "material",
+      "parentId": "weaving",
+      "name": "造纸术",
+      "yearLabel": "公元 105 年",
+      "yearValue": 105,
+      "summary": "把植物纤维打浆抄造成薄片，知识载体变得轻便、廉价且可大规模复制。",
+      "principle": "纤维在水中分散后抄造成网，脱水干燥时氢键结合形成薄片；打浆程度与纤维长度决定强度与吸墨性。",
+      "necessity": "竹简、泥板与羊皮纸笨重或昂贵，限制书籍与行政文书的普及。",
+      "impact": "纸张降低知识传播成本，直接支撑印刷术、教育与现代官僚制。",
+      "materials": [
+        { "title": "《中国造纸史》", "kind": "book", "note": "造纸工艺与传播", "url": "" },
+        { "title": "造纸术（维基百科）", "kind": "doc", "note": "造纸工艺与历史", "url": "https://zh.wikipedia.org/wiki/造纸术" }
+      ],
+      "tags": ["纤维", "知识载体", "传播"],
+      "sortOrder": 49
+    },
+    {
+      "id": "horseshoe_stirrup",
+      "eraId": "medieval",
+      "domainId": "machine",
+      "parentId": "chariot",
+      "name": "马蹄铁与马镫",
+      "yearLabel": "约公元 500 年",
+      "yearValue": 500,
+      "summary": "两项小发明让马匹的牵引与骑乘效率大幅提升，重塑农业与战争。",
+      "principle": "马蹄铁保护蹄部并改善抓地，马镫把骑手与马体连接为稳定平台，使冲击力可传递到全身。",
+      "necessity": "硬质路面与长途骑乘损伤马蹄，骑手无支撑难以稳定使用武器。",
+      "impact": "马具改进支撑重犁农业、骑兵与欧亚大陆的陆路交通。",
+      "materials": [
+        { "title": "《马、轮与语言》", "kind": "book", "note": "马具与欧亚交流", "url": "" },
+        { "title": "马镫（维基百科）", "kind": "doc", "note": "马镫的起源与影响", "url": "https://zh.wikipedia.org/wiki/马镫" }
+      ],
+      "tags": ["马具", "农业", "战争"],
+      "sortOrder": 50
+    },
+    {
+      "id": "cast_iron",
+      "eraId": "medieval",
+      "domainId": "material",
+      "parentId": "iron",
+      "name": "铸铁",
+      "yearLabel": "约公元 600 年",
+      "yearValue": 600,
+      "summary": "把铁水浇入模具批量生产复杂形状，金属件从锻打定制走向标准化铸造。",
+      "principle": "高碳铁水流动性好，可填充模具；冷却速度与碳含量决定石墨形态，进而影响强度与脆性。",
+      "necessity": "农具、锅具与武器需求量大，逐件锻打成本高且形状受限。",
+      "impact": "铸铁支撑火炮、机械与城市管道，是工业革命的重要材料基础。",
+      "materials": [
+        { "title": "《铸造史》", "kind": "book", "note": "铸铁与铸造工艺", "url": "" },
+        { "title": "铸铁（维基百科）", "kind": "doc", "note": "铸铁类型与性能", "url": "https://zh.wikipedia.org/wiki/铸铁" }
+      ],
+      "tags": ["铸造", "标准化", "金属"],
+      "sortOrder": 51
+    },
+    {
+      "id": "porcelain",
+      "eraId": "medieval",
+      "domainId": "material",
+      "parentId": "pottery",
+      "name": "瓷器",
+      "yearLabel": "约公元 600 年",
+      "yearValue": 600,
+      "summary": "高岭土在更高温度下烧结玻化，得到致密、洁白、半透明的陶瓷。",
+      "principle": "高岭土与长石、石英配比，在 1200°C 以上形成莫来石与玻璃相；低吸水率与高机械强度来自致密烧结。",
+      "necessity": "饮茶、饮食与出口贸易需要更坚固、更卫生且美观的器皿。",
+      "impact": "瓷器成为早期全球贸易商品，也推动高温窑炉与材料配比科学。",
+      "materials": [
+        { "title": "《中国陶瓷史》", "kind": "book", "note": "瓷器工艺与贸易", "url": "" },
+        { "title": "瓷器（维基百科）", "kind": "doc", "note": "瓷器成分与烧制", "url": "https://zh.wikipedia.org/wiki/瓷器" }
+      ],
+      "tags": ["陶瓷", "高温", "贸易"],
+      "sortOrder": 52
+    },
+    {
+      "id": "paper_spread",
+      "eraId": "medieval",
+      "domainId": "material",
+      "parentId": "paper",
+      "name": "造纸术西传",
+      "yearLabel": "公元 751 年",
+      "yearValue": 751,
+      "summary": "造纸技术沿丝绸之路传入伊斯兰世界与欧洲，知识载体的成本在全球范围下降。",
+      "principle": "技术随工匠、原料与需求迁移；本地亚麻、棉麻纤维替代竹麻，形成区域化造纸体系。",
+      "necessity": "宗教、行政与商业文书需求增长，羊皮纸无法满足规模化书写。",
+      "impact": "纸张普及为欧洲文艺复兴与印刷革命提供物质条件。",
+      "materials": [
+        { "title": "《造纸术的全球传播》", "kind": "paper", "note": "技术迁移与知识网络", "url": "" },
+        { "title": "造纸术（维基百科）", "kind": "doc", "note": "造纸术的传播路径", "url": "https://zh.wikipedia.org/wiki/造纸术" }
+      ],
+      "tags": ["技术传播", "知识", "贸易"],
+      "sortOrder": 53
+    },
+    {
+      "id": "heavy_plow",
+      "eraId": "medieval",
+      "domainId": "machine",
+      "parentId": "plow",
+      "name": "重犁与三圃制",
+      "yearLabel": "约公元 800 年",
+      "yearValue": 800,
+      "summary": "带轮重犁翻动黏重土壤，配合轮作制度显著提高欧洲农业产出。",
+      "principle": "犁刀切开草皮，犁壁翻转土块并埋入杂草；三圃轮作让土地休养并分散歉收风险。",
+      "necessity": "北欧与西欧土壤黏重，轻犁无法有效翻土；人口增长要求更高单位产量。",
+      "impact": "农业剩余增长支撑城市复兴、手工业与人口扩张。",
+      "materials": [
+        { "title": "《中世纪农业革命》", "kind": "book", "note": "重犁、轮作与人口", "url": "" },
+        { "title": "三圃制（维基百科）", "kind": "doc", "note": "轮作制度与农业效率", "url": "https://zh.wikipedia.org/wiki/三圃制" }
+      ],
+      "tags": ["农业", "轮作", "人口"],
+      "sortOrder": 54
+    },
+    {
+      "id": "arabic_numerals",
+      "eraId": "medieval",
+      "domainId": "information",
+      "parentId": "mathematics",
+      "name": "阿拉伯数字与代数",
+      "yearLabel": "约公元 820 年",
+      "yearValue": 820,
+      "summary": "位值记数法与代数符号让计算从算盘操作变成可书写的抽象推理。",
+      "principle": "十进位值制用位置表示数量级，零符号消除空位歧义；代数用符号表示未知量并移项求解。",
+      "necessity": "贸易、天文与遗产分配需要高效计算，罗马数字与几何方法难以处理复杂方程。",
+      "impact": "位值制与代数成为现代数学、会计与计算机算术的基础。",
+      "materials": [
+        { "title": "《数学：确定性的丧失》", "kind": "book", "note": "符号系统与数学发展", "url": "" },
+        { "title": "阿拉伯数字（维基百科）", "kind": "doc", "note": "位值制与传播", "url": "https://zh.wikipedia.org/wiki/阿拉伯数字" }
+      ],
+      "tags": ["位值制", "代数", "符号"],
+      "sortOrder": 55
+    },
+    {
+      "id": "gunpowder",
+      "eraId": "medieval",
+      "domainId": "energy",
+      "parentId": "fire",
+      "name": "火药",
+      "yearLabel": "约公元 850 年",
+      "yearValue": 850,
+      "summary": "硝石、硫磺与木炭的混合物把化学能瞬间释放为气体和热，开启爆炸动力时代。",
+      "principle": "硝石提供氧化剂，使燃烧在缺氧环境也能高速进行；气体急速膨胀产生压力，可推动弹丸或做功。",
+      "necessity": "战争与采矿需要远超机械储能的力量，火药提供了可携带的高密度化学能。",
+      "impact": "火药改变战争、采矿与工程，并推动化学与爆炸力学研究。",
+      "materials": [
+        { "title": "《火药与文明》", "kind": "book", "note": "火药的技术与社会影响", "url": "" },
+        { "title": "火药（维基百科）", "kind": "doc", "note": "火药成分与历史", "url": "https://zh.wikipedia.org/wiki/火药" }
+      ],
+      "tags": ["化学能", "爆炸", "战争"],
+      "sortOrder": 56
+    },
+    {
+      "id": "arabic_medicine",
+      "eraId": "medieval",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "伊斯兰医学",
+      "yearLabel": "约公元 900 年",
+      "yearValue": 900,
+      "summary": "系统整理希腊、波斯与印度医学，建立医院、药典与临床记录传统。",
+      "principle": "以解剖、药物与临床观察为核心，用百科式医书整合多源知识；医院提供分科诊疗与教学。",
+      "necessity": "跨地区贸易与城市人口需要统一的诊断、用药与医疗组织标准。",
+      "impact": "伊斯兰医学保存并扩展古典知识，为欧洲医学复兴提供教材。",
+      "materials": [
+        { "title": "《伊斯兰医学史》", "kind": "book", "note": "医院、药典与知识传播", "url": "" },
+        { "title": "伊斯兰医学（维基百科）", "kind": "doc", "note": "医学传统与贡献", "url": "https://zh.wikipedia.org/wiki/伊斯兰医学" }
+      ],
+      "tags": ["医学", "医院", "药典"],
+      "sortOrder": 57
+    },
+    {
+      "id": "windmill",
+      "eraId": "medieval",
+      "domainId": "energy",
+      "parentId": "waterwheel",
+      "name": "风车",
+      "yearLabel": "约公元 950 年",
+      "yearValue": 950,
+      "summary": "把风能转为旋转动力，磨粉与提水不再受河流位置限制。",
+      "principle": "风轮叶片捕获风压产生扭矩，尾杆或自动调向机构使风轮迎风；传动轴带动磨盘或泵。",
+      "necessity": "干旱平原缺乏稳定水流，磨粉与排水需要可分布的持续动力。",
+      "impact": "风车扩大机械化磨坊的适用范围，其叶片与传动思想通向现代风机。",
+      "materials": [
+        { "title": "《风能史》", "kind": "book", "note": "风车、风机与能源利用", "url": "" },
+        { "title": "风车（维基百科）", "kind": "doc", "note": "风车结构与原理", "url": "https://zh.wikipedia.org/wiki/风车" }
+      ],
+      "tags": ["风能", "磨坊", "动力"],
+      "sortOrder": 58
+    },
+    {
+      "id": "hospital",
+      "eraId": "medieval",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "医院",
+      "yearLabel": "约公元 1000 年",
+      "yearValue": 1000,
+      "summary": "把诊疗、护理与教学集中到专门机构，医疗从个体行为变成可组织的系统。",
+      "principle": "按病区收治、由医生与护理人员分工，药房与记录支持连续观察；隔离制度控制传染病。",
+      "necessity": "城市贫困人口与传染病需要集中照护，家庭无法承担专业治疗与隔离。",
+      "impact": "医院成为临床研究、医学教育与公共卫生体系的核心节点。",
+      "materials": [
+        { "title": "《医院史》", "kind": "book", "note": "医疗机构的演化", "url": "" },
+        { "title": "医院（维基百科）", "kind": "doc", "note": "医院类型与历史", "url": "https://zh.wikipedia.org/wiki/医院" }
+      ],
+      "tags": ["医疗组织", "护理", "隔离"],
+      "sortOrder": 59
+    },
+    {
+      "id": "variolation",
+      "eraId": "medieval",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "人痘接种",
+      "yearLabel": "约公元 1000 年",
+      "yearValue": 1000,
+      "summary": "用弱化病原触发免疫记忆，人类第一次主动训练自身防御系统。",
+      "principle": "接种少量天花疱液或痘痂，使免疫系统在低风险暴露下产生抗体与记忆细胞。",
+      "necessity": "天花反复流行且致死率高，治疗手段有限，预防比事后治疗更具成本效益。",
+      "impact": "人痘接种直接启发牛痘疫苗与现代免疫学。",
+      "materials": [
+        { "title": "《免疫的演化》", "kind": "book", "note": "疫苗与免疫系统", "url": "" },
+        { "title": "人痘接种（维基百科）", "kind": "doc", "note": "早期免疫实践", "url": "https://zh.wikipedia.org/wiki/人痘接种" }
+      ],
+      "tags": ["免疫", "预防", "医学"],
+      "sortOrder": 60
+    },
+    {
+      "id": "movable_type",
+      "eraId": "medieval",
+      "domainId": "information",
+      "parentId": "paper",
+      "name": "活字印刷",
+      "yearLabel": "约公元 1040 年",
+      "yearValue": 1040,
+      "summary": "把字符做成可重复排列的独立单元，印刷从整版雕刻变为可编辑生产。",
+      "principle": "单字字模可反复使用，排版后压印到纸张；活字材料与油墨决定清晰度与耐用性。",
+      "necessity": "书籍与文书需求增长，雕版印刷每页都要重刻，成本高且修改困难。",
+      "impact": "活字印刷大幅降低复制成本，推动知识普及与科学革命。",
+      "materials": [
+        { "title": "《印刷术的发明》", "kind": "book", "note": "活字、油墨与传播", "url": "" },
+        { "title": "活字印刷术（维基百科）", "kind": "doc", "note": "活字技术与历史", "url": "https://zh.wikipedia.org/wiki/活字印刷术" }
+      ],
+      "tags": ["复制", "排版", "知识"],
+      "sortOrder": 61
+    },
+    {
+      "id": "compass",
+      "eraId": "medieval",
+      "domainId": "information",
+      "parentId": "astronomy",
+      "name": "指南针",
+      "yearLabel": "约公元 1044 年",
+      "yearValue": 1044,
+      "summary": "利用地磁场提供不依赖天象的方向基准，航海在阴天也能保持航向。",
+      "principle": "磁化指针在地磁场中受扭矩作用指向磁南北；磁偏角与安装方式影响精度。",
+      "necessity": "远洋航行常遇阴雨与陌生海域，日月星辰导航在恶劣天气失效。",
+      "impact": "指南针支撑大航海时代，并推动地磁学与导航仪器发展。",
+      "materials": [
+        { "title": "《指南针与航海》", "kind": "book", "note": "磁导航与全球探索", "url": "" },
+        { "title": "指南针（维基百科）", "kind": "doc", "note": "磁罗盘原理与历史", "url": "https://zh.wikipedia.org/wiki/指南针" }
+      ],
+      "tags": ["磁学", "导航", "航海"],
+      "sortOrder": 62
+    },
+    {
+      "id": "guild",
+      "eraId": "medieval",
+      "domainId": "society",
+      "parentId": "city",
+      "name": "行会",
+      "yearLabel": "约公元 1100 年",
+      "yearValue": 1100,
+      "summary": "同业工匠以组织方式控制质量、价格与学徒培养，手工业形成行业自治。",
+      "principle": "行会制定工艺标准、准入资格与价格规则，通过师徒制传递隐性知识并限制竞争。",
+      "necessity": "城市市场需要质量信任与技能传承，单打独斗的工匠难以建立品牌与标准。",
+      "impact": "行会孕育标准化、职业培训与知识产权保护的雏形。",
+      "materials": [
+        { "title": "《中世纪行会》", "kind": "book", "note": "手工业组织与城市经济", "url": "" },
+        { "title": "行会（维基百科）", "kind": "doc", "note": "行会制度与功能", "url": "https://zh.wikipedia.org/wiki/行会" }
+      ],
+      "tags": ["标准", "学徒制", "行业"],
+      "sortOrder": 63
+    },
+    {
+      "id": "university",
+      "eraId": "medieval",
+      "domainId": "society",
+      "parentId": "library",
+      "name": "大学",
+      "yearLabel": "约公元 1088 年",
+      "yearValue": 1088,
+      "summary": "以固定课程、学位与自治团体组织高等教育，知识生产开始制度化。",
+      "principle": "教师与学生组成法人团体，课程覆盖文法、逻辑、医学、法律与神学；学位认证学习成果。",
+      "necessity": "城市与教会需要法律、医学与管理人才，零散师徒制无法规模培养。",
+      "impact": "大学成为科学共同体、专业职业与研究机构的母体。",
+      "materials": [
+        { "title": "《大学的兴起》", "kind": "book", "note": "中世纪大学与知识制度", "url": "" },
+        { "title": "大学（维基百科）", "kind": "doc", "note": "大学制度史", "url": "https://zh.wikipedia.org/wiki/大学" }
+      ],
+      "tags": ["教育", "学位", "知识制度"],
+      "sortOrder": 64
+    },
+    {
+      "id": "banking_credit",
+      "eraId": "medieval",
+      "domainId": "society",
+      "parentId": "banking",
+      "name": "银行与信用",
+      "yearLabel": "约公元 1200 年",
+      "yearValue": 1200,
+      "summary": "存款、贷款、汇票与信用网络让资本跨区域流动，商业规模突破现金约束。",
+      "principle": "银行以信用创造存款，通过利率覆盖风险与期限错配；汇票与清算网络减少金属货币运输。",
+      "necessity": "远程贸易与城市手工业需要融资，金属货币供给受矿产限制。",
+      "impact": "信用体系支撑公司、保险与证券市场的出现。",
+      "materials": [
+        { "title": "《金融的逻辑》", "kind": "book", "note": "信用、银行与金融体系", "url": "" },
+        { "title": "信用（维基百科）", "kind": "doc", "note": "信用与金融中介", "url": "https://zh.wikipedia.org/wiki/信用" }
+      ],
+      "tags": ["信用", "金融", "贸易"],
+      "sortOrder": 65
+    },
+    {
+      "id": "blast_furnace",
+      "eraId": "medieval",
+      "domainId": "material",
+      "parentId": "cast_iron",
+      "name": "高炉",
+      "yearLabel": "约公元 1200 年",
+      "yearValue": 1200,
+      "summary": "连续加料、鼓风与出铁的高温竖炉，让铁水生产从间歇作业变成连续工业流程。",
+      "principle": "炉料从顶部加入，热风从底部鼓入，矿石在下降过程中被还原并熔化；炉渣与铁水因密度分层排出。",
+      "necessity": "铁器需求增长，块炼铁产量低且质量不稳定；连续冶炼能大幅提升效率。",
+      "impact": "高炉是钢铁工业的核心装备，也是现代冶金与高温反应工程的起点。",
+      "materials": [
+        { "title": "《钢铁冶金史》", "kind": "book", "note": "高炉与炼铁技术", "url": "" },
+        { "title": "高炉（维基百科）", "kind": "doc", "note": "高炉结构与冶炼原理", "url": "https://zh.wikipedia.org/wiki/高炉" }
+      ],
+      "tags": ["冶金", "连续生产", "高温"],
+      "sortOrder": 66
+    },
+    {
+      "id": "mechanical_clock",
+      "eraId": "medieval",
+      "domainId": "information",
+      "parentId": "gear",
+      "name": "机械钟",
+      "yearLabel": "约公元 1280 年",
+      "yearValue": 1280,
+      "summary": "用擒纵机构把连续动力切成等时间隔，时间第一次被机器精确计量。",
+      "principle": "重锤或弹簧驱动齿轮组，擒纵轮与摆杆周期性释放能量，形成稳定振荡；齿轮比把振荡换算为时分秒。",
+      "necessity": "宗教仪式、航海与城市生活需要统一时间，水钟与日晷受天气和地点限制。",
+      "impact": "机械钟推动精密制造、标准化时间与现代科学实验。",
+      "materials": [
+        { "title": "《时间的历史》", "kind": "book", "note": "钟表与时间观念", "url": "" },
+        { "title": "机械钟（维基百科）", "kind": "doc", "note": "擒纵机构与钟表史", "url": "https://zh.wikipedia.org/wiki/机械钟" }
+      ],
+      "tags": ["计时", "精密机械", "标准化"],
+      "sortOrder": 67
+    },
+    {
+      "id": "ocean_navigation",
+      "eraId": "medieval",
+      "domainId": "space",
+      "parentId": "compass",
+      "name": "远洋航海",
+      "yearLabel": "约公元 1400 年",
+      "yearValue": 1400,
+      "summary": "罗盘、星盘、海图与远洋船结合，人类第一次能够跨越大洋并返回。",
+      "principle": "用磁罗盘定航向、天文观测定纬度、航位推算与海图规划航线；船体与帆装适应远洋风浪。",
+      "necessity": "香料、丝绸与贵金属贸易需要绕过陆路中间商，远洋直达具有巨大经济收益。",
+      "impact": "远洋航海开启全球贸易、殖民与物种大交换，世界市场开始形成。",
+      "materials": [
+        { "title": "《大航海时代》", "kind": "book", "note": "航海技术全球扩张", "url": "" },
+        { "title": "航海史（维基百科）", "kind": "doc", "note": "导航技术与远洋探索", "url": "https://zh.wikipedia.org/wiki/航海史" }
+      ],
+      "tags": ["航海", "全球贸易", "导航"],
+      "sortOrder": 68
+    },
+    {
+      "id": "optical_glass",
+      "eraId": "renaissance",
+      "domainId": "material",
+      "parentId": "glass",
+      "name": "光学玻璃与磨镜",
+      "yearLabel": "约 1450 年",
+      "yearValue": 1450,
+      "summary": "高纯度玻璃与精密研磨让人类第一次能主动弯曲光线，为望远镜与显微镜铺路。",
+      "principle": "通过控制玻璃成分减少气泡与色散，再用磨盘逐级研磨出球面曲率；曲率半径决定焦距，表面精度需达到光波长量级。",
+      "necessity": "远视与近视矫正需求推动镜片制造，而航海与天文观测需要更强的聚光与放大能力。",
+      "impact": "光学镜片把肉眼不可见的尺度与距离带入观测范围，直接催生近代天文学与微生物学。",
+      "materials": [
+        { "title": "《光学史》", "kind": "book", "note": "透镜、望远镜与显微镜的技术演进", "url": "" },
+        { "title": "透镜（维基百科）", "kind": "doc", "note": "折射原理与镜片研磨", "url": "https://zh.wikipedia.org/wiki/透镜" }
+      ],
+      "tags": ["光学", "玻璃", "精密加工"],
+      "sortOrder": 69
+    },
+    {
+      "id": "printing_press",
+      "eraId": "renaissance",
+      "domainId": "information",
+      "parentId": "movable_type",
+      "name": "金属活字印刷机",
+      "yearLabel": "1450 年",
+      "yearValue": 1450,
+      "summary": "螺旋压印机与金属活字结合，使书籍复制成本骤降，知识第一次具备工业级复制能力。",
+      "principle": "用铅锡合金铸造可重复使用的活字，排版后用螺旋压杆把涂墨字面均匀压到纸上；压印保证墨层转移一致，活字保证字符可重组。",
+      "necessity": "手抄复制速度慢且易出错，大学、宗教与商业对文本的需求远超抄写产能。",
+      "impact": "印刷机让知识传播速度与规模呈数量级提升，直接推动宗教改革、科学革命与民族语言标准化。",
+      "materials": [
+        { "title": "《印刷机的诞生》", "kind": "book", "note": "古腾堡与知识传播革命", "url": "" },
+        { "title": "活字印刷（维基百科）", "kind": "doc", "note": "活字与压印机技术", "url": "https://zh.wikipedia.org/wiki/活字印刷术" }
+      ],
+      "tags": ["印刷", "知识复制", "媒介"],
+      "sortOrder": 70
+    },
+    {
+      "id": "cartography",
+      "eraId": "renaissance",
+      "domainId": "space",
+      "parentId": "ocean_navigation",
+      "name": "海图与地图投影",
+      "yearLabel": "约 1450 年",
+      "yearValue": 1450,
+      "summary": "把球面地球压缩到平面纸上的数学方法，使远洋航线可以被规划、复现与共享。",
+      "principle": "墨卡托投影用等角映射保持航向角不变，使恒向线在图上成为直线；代价是高纬度面积严重放大。",
+      "necessity": "远洋航行需要可比较的方位与距离，口传航线无法支撑跨代、跨船队的规模化探索。",
+      "impact": "标准化海图让航海知识可累积，成为地理大发现与全球贸易的基础设施。",
+      "materials": [
+        { "title": "《地图的历史》", "kind": "book", "note": "投影数学与航海制图", "url": "" },
+        { "title": "墨卡托投影（维基百科）", "kind": "doc", "note": "等角投影原理与变形", "url": "https://zh.wikipedia.org/wiki/麦卡托投影法" }
+      ],
+      "tags": ["制图", "投影", "航海"],
+      "sortOrder": 71
+    },
+    {
+      "id": "patent_law",
+      "eraId": "renaissance",
+      "domainId": "society",
+      "parentId": "law",
+      "name": "专利制度",
+      "yearLabel": "1474 年",
+      "yearValue": 1474,
+      "summary": "以有限期垄断换取技术公开，把发明从个人秘密变成可交易、可累积的社会资产。",
+      "principle": "国家授予发明人一定年限的排他权，条件是充分公开技术方案；公开文本进入公共知识库，到期后任何人都可使用。",
+      "necessity": "技术一旦公开就易被模仿，缺乏回报预期会抑制长期研发投入；行会保密则阻碍知识扩散。",
+      "impact": "专利制度建立研发投入与收益的制度闭环，成为现代创新体系与工业化的核心激励装置。",
+      "materials": [
+        { "title": "《专利制度经济学》", "kind": "book", "note": "知识产权与创新激励", "url": "" },
+        { "title": "专利（维基百科）", "kind": "doc", "note": "专利制度起源与运作", "url": "https://zh.wikipedia.org/wiki/专利" }
+      ],
+      "tags": ["制度", "创新激励", "知识产权"],
+      "sortOrder": 72
+    },
+    {
+      "id": "lathe",
+      "eraId": "renaissance",
+      "domainId": "machine",
+      "parentId": "gear",
+      "name": "精密车床",
+      "yearLabel": "约 1480 年",
+      "yearValue": 1480,
+      "summary": "让工件旋转、刀具进给的机床，使圆柱、螺纹与轴件可以被精确复制。",
+      "principle": "主轴带动工件旋转，刀架沿导轨做直线进给，二者运动合成螺旋或圆柱面；导轨精度与主轴刚性决定加工精度。",
+      "necessity": "钟表、火器与机械装置需要大量高精度回转件，手工打磨无法保证互换性与一致性。",
+      "impact": "车床是「制造机器的机器」，为工业革命中的机床体系与标准化零件生产奠基。",
+      "materials": [
+        { "title": "《机床发展史》", "kind": "book", "note": "从木工车床到精密机床", "url": "" },
+        { "title": "车床（维基百科）", "kind": "doc", "note": "车削原理与机床结构", "url": "https://zh.wikipedia.org/wiki/车床" }
+      ],
+      "tags": ["机床", "精密加工", "标准化"],
+      "sortOrder": 73
+    },
+    {
+      "id": "anatomy_revolution",
+      "eraId": "renaissance",
+      "domainId": "life",
+      "parentId": "anatomy",
+      "name": "解剖学革命",
+      "yearLabel": "1543 年",
+      "yearValue": 1543,
+      "summary": "以亲自解剖替代权威转述，人体结构第一次建立在可复现的观察之上。",
+      "principle": "系统解剖、绘图与对照验证，用标准化记录纠正古代医学的传抄错误；结构知识通过图谱跨地域传播。",
+      "necessity": "外科手术与疾病诊断长期受错误解剖知识误导，医疗需求迫使医学回到实证观察。",
+      "impact": "解剖学革命确立「观察—记录—验证」的医学方法，成为现代生理学与外科学的地基。",
+      "materials": [
+        { "title": "《人体的构造》", "kind": "book", "note": "维萨里，近代解剖学奠基之作", "url": "" },
+        { "title": "安德烈亚斯·维萨里（维基百科）", "kind": "doc", "note": "解剖学革命与医学实证化", "url": "https://zh.wikipedia.org/wiki/安德烈亚斯·维萨里" }
+      ],
+      "tags": ["解剖", "实证医学", "观察"],
+      "sortOrder": 74
+    },
+    {
+      "id": "telescope",
+      "eraId": "renaissance",
+      "domainId": "information",
+      "parentId": "optical_glass",
+      "name": "望远镜",
+      "yearLabel": "1608 年",
+      "yearValue": 1608,
+      "summary": "用透镜组合放大远处天体，把宇宙尺度纳入人类可观测范围。",
+      "principle": "物镜收集远处光线成像，目镜作为放大镜观察该实像；放大倍率约等于物镜焦距除以目镜焦距，口径决定集光能力与分辨率。",
+      "necessity": "肉眼分辨率有限，天文观测需要更强集光与更高角分辨率来验证行星运动与恒星视差。",
+      "impact": "望远镜直接支撑日心说、开普勒定律与牛顿力学，把观测证据引入宇宙论争论。",
+      "materials": [
+        { "title": "《望远镜四百年》", "kind": "book", "note": "天文观测与技术演进", "url": "" },
+        { "title": "望远镜（维基百科）", "kind": "doc", "note": "折射与反射望远镜原理", "url": "https://zh.wikipedia.org/wiki/望远镜" }
+      ],
+      "tags": ["天文", "光学", "观测"],
+      "sortOrder": 75
+    },
+    {
+      "id": "scientific_journal",
+      "eraId": "renaissance",
+      "domainId": "information",
+      "parentId": "printing_press",
+      "name": "科学期刊与同行评议",
+      "yearLabel": "1665 年",
+      "yearValue": 1665,
+      "summary": "把个人发现转化为可检索、可质疑、可复现的公共知识条目。",
+      "principle": "以定期出版物承载论文，通过优先权登记、引用网络与同行评议筛选可信知识；评审把质量控制嵌入传播流程。",
+      "necessity": "书信交流无法支撑跨地域的科学共同体，错误结论也缺乏公开纠错机制。",
+      "impact": "科学期刊建立知识复利机制，使科学研究从个体技艺变成可协作、可积累的社会系统。",
+      "materials": [
+        { "title": "《科学共同体的形成》", "kind": "book", "note": "期刊、评议与知识生产制度", "url": "" },
+        { "title": "学术期刊（维基百科）", "kind": "doc", "note": "同行评议与科学传播", "url": "https://zh.wikipedia.org/wiki/学术期刊" }
+      ],
+      "tags": ["科学制度", "同行评议", "知识网络"],
+      "sortOrder": 76
+    },
+    {
+      "id": "microscope",
+      "eraId": "renaissance",
+      "domainId": "information",
+      "parentId": "optical_glass",
+      "name": "显微镜",
+      "yearLabel": "约 1670 年",
+      "yearValue": 1670,
+      "summary": "把观察尺度推进到细胞与微生物层级，生命科学第一次看见自己的基本单元。",
+      "principle": "短焦距物镜在标本附近形成放大实像，目镜再次放大；数值孔径与照明决定分辨率，受衍射极限约束。",
+      "necessity": "疾病、发酵与生殖机制无法用肉眼解释，需要进入微观尺度寻找因果。",
+      "impact": "显微镜发现细胞与微生物，奠定细胞学说、细菌学与现代生物医学。",
+      "materials": [
+        { "title": "《显微术》", "kind": "book", "note": "列文虎克与微观世界的发现", "url": "" },
+        { "title": "显微镜（维基百科）", "kind": "doc", "note": "光学显微原理与分辨率", "url": "https://zh.wikipedia.org/wiki/显微镜" }
+      ],
+      "tags": ["微观", "细胞", "生物医学"],
+      "sortOrder": 77
+    },
+    {
+      "id": "blood_circulation",
+      "eraId": "renaissance",
+      "domainId": "life",
+      "parentId": "anatomy_revolution",
+      "name": "血液循环理论",
+      "yearLabel": "1628 年",
+      "yearValue": 1628,
+      "summary": "用定量推算证明血液在体内闭环流动，生理学从猜测走向机制解释。",
+      "principle": "心脏作为泵推动血液经动脉、毛细血管与静脉循环；通过测量心输出量与血容量矛盾，反证血液必然循环而非不断生成。",
+      "necessity": "放血、外科与药物作用都依赖对体液流动的理解，错误模型导致治疗长期无效甚至有害。",
+      "impact": "循环理论确立器官系统的功能解释范式，为输血、麻醉与心血管医学奠基。",
+      "materials": [
+        { "title": "《心血运动论》", "kind": "book", "note": "哈维，近代生理学奠基之作", "url": "" },
+        { "title": "血液循环（维基百科）", "kind": "doc", "note": "循环系统与生理学革命", "url": "https://zh.wikipedia.org/wiki/循环系统" }
+      ],
+      "tags": ["生理学", "定量推理", "医学"],
+      "sortOrder": 78
+    },
+    {
+      "id": "pendulum_clock",
+      "eraId": "renaissance",
+      "domainId": "machine",
+      "parentId": "mechanical_clock",
+      "name": "摆钟与精密计时",
+      "yearLabel": "1656 年",
+      "yearValue": 1656,
+      "summary": "用摆的等时性把计时误差从分钟级压到秒级，时间第一次成为可精确测量的量。",
+      "principle": "单摆周期只依赖摆长与重力加速度，与振幅近似无关；擒纵机构把连续摆动转换成等间隔的齿轮步进。",
+      "necessity": "天文观测、航海经度测定与物理实验都要求远高于日晷与水钟的时间分辨率。",
+      "impact": "精密计时使经度测定、力学实验与工业节拍成为可能，是现代计量体系的前身。",
+      "materials": [
+        { "title": "《时间的历史》", "kind": "book", "note": "计时技术与现代时间观", "url": "" },
+        { "title": "摆钟（维基百科）", "kind": "doc", "note": "单摆等时性与擒纵机构", "url": "https://zh.wikipedia.org/wiki/摆钟" }
+      ],
+      "tags": ["计时", "精密机械", "计量"],
+      "sortOrder": 79
+    },
+    {
+      "id": "steam_pump",
+      "eraId": "renaissance",
+      "domainId": "energy",
+      "parentId": "lever_pulley",
+      "name": "蒸汽提水泵",
+      "yearLabel": "1698 年",
+      "yearValue": 1698,
+      "summary": "首次把燃料化学能稳定转化为机械功，用于排出矿井积水，开启热机时代。",
+      "principle": "在气缸内冷凝蒸汽形成负压，依靠大气压推动活塞做功；阀门切换实现吸气—冷凝—排水的循环。",
+      "necessity": "深层煤矿渗水严重，人力与畜力排水成本高且受限，急需持续、大功率的动力源。",
+      "impact": "蒸汽泵证明热可以转化为持续机械功，直接演化出蒸汽机与整个工业动力体系。",
+      "materials": [
+        { "title": "《热机史》", "kind": "book", "note": "从大气机到蒸汽机", "url": "" },
+        { "title": "蒸汽机（维基百科）", "kind": "doc", "note": "早期蒸汽泵与热功转换", "url": "https://zh.wikipedia.org/wiki/蒸汽机" }
+      ],
+      "tags": ["热机", "动力", "矿业"],
+      "sortOrder": 80
+    },
+    {
+      "id": "joint_stock",
+      "eraId": "renaissance",
+      "domainId": "society",
+      "parentId": "banking_credit",
+      "name": "股份公司",
+      "yearLabel": "1602 年",
+      "yearValue": 1602,
+      "summary": "把分散资本聚合为长期经营实体，用有限责任分摊远洋贸易的高风险。",
+      "principle": "发行可转让股份汇集资本，股东以出资额为限承担责任，利润按股分配；董事会与经理层分离所有权与经营权。",
+      "necessity": "远洋贸易单次投入巨大、周期长、失败率高，个体商人无力承担，也难长期锁定资本。",
+      "impact": "股份公司创造大规模、长周期协作的组织技术，成为铁路、工厂与现代企业的模板。",
+      "materials": [
+        { "title": "《公司的历史》", "kind": "book", "note": "股份公司与资本主义组织", "url": "" },
+        { "title": "股份公司（维基百科）", "kind": "doc", "note": "有限责任与公司治理", "url": "https://zh.wikipedia.org/wiki/股份公司" }
+      ],
+      "tags": ["组织", "资本", "制度"],
+      "sortOrder": 81
+    },
+    {
+      "id": "stock_exchange",
+      "eraId": "renaissance",
+      "domainId": "society",
+      "parentId": "joint_stock",
+      "name": "证券交易所",
+      "yearLabel": "1602 年",
+      "yearValue": 1602,
+      "summary": "为股权提供连续定价与流动性，使资本可以快速进出并形成市场价格信号。",
+      "principle": "集中撮合买卖订单，用公开竞价形成价格；清算与交割制度保证交易可信，流动性降低投资风险溢价。",
+      "necessity": "股份公司需要股东能退出，否则资本被永久锁死，投资意愿受限。",
+      "impact": "证券市场把社会储蓄导向生产性投资，成为工业化融资与资源配置的核心机制。",
+      "materials": [
+        { "title": "《金融史》", "kind": "book", "note": "证券交易所与资本市场演化", "url": "" },
+        { "title": "证券交易所（维基百科）", "kind": "doc", "note": "撮合、定价与清算机制", "url": "https://zh.wikipedia.org/wiki/证券交易所" }
+      ],
+      "tags": ["金融", "市场", "资本"],
+      "sortOrder": 82
+    },
+    {
+      "id": "global_navigation",
+      "eraId": "renaissance",
+      "domainId": "space",
+      "parentId": "ocean_navigation",
+      "name": "经度测定与全球航线",
+      "yearLabel": "1735 年",
+      "yearValue": 1735,
+      "summary": "用精密航海钟解决经度难题，远洋航行从沿岸摸索变成可计算的全球航线。",
+      "principle": "经度等于当地时间与基准港时间的差值乘以角速度；高精度航海钟在颠簸与温变中保持走时，使时间差可测。",
+      "necessity": "船只因无法确定经度而频繁触礁迷航，全球贸易与殖民需要可靠的跨洋定位。",
+      "impact": "经度问题解决后，全球航线网络与精确海图成为可能，世界真正连成一体。",
+      "materials": [
+        { "title": "《经度》", "kind": "book", "note": "哈里森钟与经度测定竞赛", "url": "" },
+        { "title": "经度（维基百科）", "kind": "doc", "note": "经度测定原理与航海钟", "url": "https://zh.wikipedia.org/wiki/经度" }
+      ],
+      "tags": ["导航", "计量", "全球化"],
+      "sortOrder": 83
+    },
+    {
+      "id": "coke_iron",
+      "eraId": "industrial",
+      "domainId": "material",
+      "parentId": "blast_furnace",
+      "name": "焦炭炼铁",
+      "yearLabel": "1709 年",
+      "yearValue": 1709,
+      "summary": "用煤炼焦替代木炭冶炼，解除钢铁工业对森林资源的硬约束。",
+      "principle": "煤在缺氧条件下干馏成焦炭，去除硫与挥发分后在高炉中燃烧，提供高温与还原气氛，把铁矿石还原为生铁。",
+      "necessity": "木炭冶炼导致大规模森林砍伐，燃料供给无法支撑铁路、机械与建筑对铁的爆发式需求。",
+      "impact": "焦炭炼铁使钢铁产量与规模跃升，成为铁路、桥梁与机器制造的物质前提。",
+      "materials": [
+        { "title": "《钢铁史》", "kind": "book", "note": "燃料革命与钢铁工业", "url": "" },
+        { "title": "焦炭（维基百科）", "kind": "doc", "note": "焦炭制备与高炉冶炼", "url": "https://zh.wikipedia.org/wiki/焦炭" }
+      ],
+      "tags": ["冶金", "燃料", "钢铁"],
+      "sortOrder": 84
+    },
+    {
+      "id": "coal_mining",
+      "eraId": "industrial",
+      "domainId": "energy",
+      "parentId": "fire",
+      "name": "深层采煤",
+      "yearLabel": "约 1700 年",
+      "yearValue": 1700,
+      "summary": "矿井、通风、排水与提升系统让地下化石能源可规模化开采。",
+      "principle": "竖井与巷道构成地下网络，通风系统稀释瓦斯，蒸汽泵排水，绞车提升煤炭；支护控制顶板压力防止塌方。",
+      "necessity": "地表木材与水力逐渐不足，工业对高能量密度燃料的需求迫使开采向深层延伸。",
+      "impact": "煤炭成为工业化的主能量流，也带来矿井安全、劳工与碳排放等长期问题。",
+      "materials": [
+        { "title": "《煤炭史》", "kind": "book", "note": "采煤技术与工业能源", "url": "" },
+        { "title": "采煤（维基百科）", "kind": "doc", "note": "矿井系统与开采方法", "url": "https://zh.wikipedia.org/wiki/采煤" }
+      ],
+      "tags": ["化石能源", "矿业", "工业"],
+      "sortOrder": 85
+    },
+    {
+      "id": "textile_machinery",
+      "eraId": "industrial",
+      "domainId": "machine",
+      "parentId": "lathe",
+      "name": "纺织机械",
+      "yearLabel": "1764 年",
+      "yearValue": 1764,
+      "summary": "珍妮机、水力纺纱机与动力织布机把纺织从家庭手工变成工厂生产。",
+      "principle": "多锭纺纱把牵伸、加捻、卷绕分解为连续机械动作；动力织机用凸轮与连杆协调开口、引纬、打纬。",
+      "necessity": "棉布需求爆发而手工纺纱产能有限，纺纱成为整个纺织链的瓶颈。",
+      "impact": "纺织机械化是工业革命的第一条产业链，示范了机器替代手工的完整路径。",
+      "materials": [
+        { "title": "《工业革命中的纺织技术》", "kind": "book", "note": "纺纱与织布机械化", "url": "" },
+        { "title": "珍妮纺纱机（维基百科）", "kind": "doc", "note": "多锭纺纱与工厂制度", "url": "https://zh.wikipedia.org/wiki/珍妮纺纱机" }
+      ],
+      "tags": ["机械", "纺织", "工厂"],
+      "sortOrder": 86
+    },
+    {
+      "id": "steam_engine",
+      "eraId": "industrial",
+      "domainId": "energy",
+      "parentId": "steam_pump",
+      "name": "瓦特蒸汽机",
+      "yearLabel": "1712 年",
+      "yearValue": 1712,
+      "summary": "独立冷凝器与旋转输出让蒸汽动力走出矿井，成为通用工业动力源。",
+      "principle": "把冷凝过程移出气缸，避免反复加热缸体造成巨大热损失；配汽阀与调速器实现连续往复运动，并通过曲柄输出旋转动力。",
+      "necessity": "早期蒸汽机效率极低且只能用于排水，工业需要可驱动机械、可移动、可规模化的动力。",
+      "impact": "蒸汽机把能量从地理约束中解放，推动工厂、铁路与轮船，是工业革命的中心技术。",
+      "materials": [
+        { "title": "《蒸汽机与工业革命》", "kind": "book", "note": "热效率改进与动力革命", "url": "" },
+        { "title": "瓦特蒸汽机（维基百科）", "kind": "doc", "note": "独立冷凝器与调速器", "url": "https://zh.wikipedia.org/wiki/瓦特蒸汽机" }
+      ],
+      "tags": ["热机", "动力", "工业革命"],
+      "sortOrder": 87
+    },
+    {
+      "id": "factory_system",
+      "eraId": "industrial",
+      "domainId": "society",
+      "parentId": "joint_stock",
+      "name": "工厂制度",
+      "yearLabel": "1771 年",
+      "yearValue": 1771,
+      "summary": "把机器、资本与劳动力集中到同一地点，按统一节拍组织生产。",
+      "principle": "以固定资本设备为核心，工人围绕机器流程分工；工时、工序与质量由管理层标准化，形成可计算的生产节拍。",
+      "necessity": "水力与蒸汽动力设备昂贵且集中，家庭作坊无法承担，也无法协调大规模协作。",
+      "impact": "工厂制度重塑劳动组织、城市结构与劳动关系，是现代企业管理与工业社会的原型。",
+      "materials": [
+        { "title": "《工厂制度的兴起》", "kind": "book", "note": "生产组织与工业社会", "url": "" },
+        { "title": "工厂制度（维基百科）", "kind": "doc", "note": "集中生产与劳动分工", "url": "https://zh.wikipedia.org/wiki/工厂制度" }
+      ],
+      "tags": ["组织", "管理", "工业化"],
+      "sortOrder": 88
+    },
+    {
+      "id": "chemical_industry",
+      "eraId": "industrial",
+      "domainId": "material",
+      "parentId": "glass",
+      "name": "化学工业与合成染料",
+      "yearLabel": "1746 年",
+      "yearValue": 1746,
+      "summary": "以可复现的化学反应批量生产酸、碱、染料与药品，材料开始被分子级设计。",
+      "principle": "铅室法与接触法生产硫酸，煤焦油分离出苯系中间体，再经硝化、还原等反应合成染料；反应条件与纯化决定收率。",
+      "necessity": "纺织业需要大量稳定染料与助剂，天然染料产量与色牢度都无法满足工业规模。",
+      "impact": "化学工业把材料创新从经验配方转为可设计的分子工程，衍生出制药、塑料与化肥。",
+      "materials": [
+        { "title": "《化学工业史》", "kind": "book", "note": "从酸碱到合成染料", "url": "" },
+        { "title": "合成染料（维基百科）", "kind": "doc", "note": "煤焦油化学与染料工业", "url": "https://zh.wikipedia.org/wiki/染料" }
+      ],
+      "tags": ["化工", "合成", "分子设计"],
+      "sortOrder": 89
+    },
+    {
+      "id": "vaccine",
+      "eraId": "industrial",
+      "domainId": "life",
+      "parentId": "variolation",
+      "name": "疫苗与免疫接种",
+      "yearLabel": "1796 年",
+      "yearValue": 1796,
+      "summary": "用弱化病原体训练免疫系统，把致命传染病变成可预防的风险。",
+      "principle": "接种减毒或灭活病原体，诱导免疫系统产生抗体与记忆细胞；再次感染时记忆细胞快速应答，阻止发病或减轻症状。",
+      "necessity": "天花等传染病周期性大规模致死，人痘接种虽有效但存在感染风险，需要更安全的方法。",
+      "impact": "疫苗使人类首次能主动预防传染病，最终消灭天花，并成为公共卫生体系的支柱。",
+      "materials": [
+        { "title": "《疫苗学》", "kind": "book", "note": "免疫原理与疫苗开发", "url": "" },
+        { "title": "疫苗（维基百科）", "kind": "doc", "note": "免疫记忆与接种机制", "url": "https://zh.wikipedia.org/wiki/疫苗" }
+      ],
+      "tags": ["免疫", "公共卫生", "预防医学"],
+      "sortOrder": 90
+    },
+    {
+      "id": "machine_tool",
+      "eraId": "industrial",
+      "domainId": "machine",
+      "parentId": "lathe",
+      "name": "金属切削机床",
+      "yearLabel": "1775 年",
+      "yearValue": 1775,
+      "summary": "以刚性机身、导轨与可换刀具批量加工金属零件，实现零件互换性。",
+      "principle": "刀具以固定角度与深度切削金属，机床结构刚性抑制振动；导轨与丝杠保证尺寸精度，量具把精度标准化。",
+      "necessity": "蒸汽机与纺织机械需要大量高精度缸体、轴与齿轮，手工锉配无法满足产量与一致性。",
+      "impact": "机床体系让「用机器造机器」成为常态，是工业化自我复制能力的核心。",
+      "materials": [
+        { "title": "《机床与工业革命》", "kind": "book", "note": "互换性与精密制造", "url": "" },
+        { "title": "机床（维基百科）", "kind": "doc", "note": "切削加工与精度控制", "url": "https://zh.wikipedia.org/wiki/机床" }
+      ],
+      "tags": ["制造", "精密", "互换性"],
+      "sortOrder": 91
+    },
+    {
+      "id": "railway",
+      "eraId": "industrial",
+      "domainId": "space",
+      "parentId": "steam_engine",
+      "name": "铁路与蒸汽机车",
+      "yearLabel": "1804 年",
+      "yearValue": 1804,
+      "summary": "钢轨与蒸汽机车结合，把陆路运输速度与运量提升一个数量级。",
+      "principle": "钢轮在钢轨上滚动摩擦远小于路面摩擦，蒸汽机车提供持续牵引力；轨距标准化使车辆可跨线路运行。",
+      "necessity": "工业品与煤炭运输受马车运力与道路条件限制，成本高、速度慢、受天气影响大。",
+      "impact": "铁路压缩时空距离，统一国内市场、推动标准时间与城市化，是工业社会的交通骨架。",
+      "materials": [
+        { "title": "《铁路与工业革命》", "kind": "book", "note": "运输革命与经济整合", "url": "" },
+        { "title": "铁路运输（维基百科）", "kind": "doc", "note": "轮轨系统与蒸汽机车", "url": "https://zh.wikipedia.org/wiki/铁路运输" }
+      ],
+      "tags": ["交通", "运输", "标准化"],
+      "sortOrder": 92
+    },
+    {
+      "id": "steamship",
+      "eraId": "industrial",
+      "domainId": "space",
+      "parentId": "sailing",
+      "name": "蒸汽轮船",
+      "yearLabel": "1807 年",
+      "yearValue": 1807,
+      "summary": "把蒸汽动力装上船，使航行摆脱风向与洋流，航运开始按时刻表运行。",
+      "principle": "蒸汽机驱动明轮或螺旋桨产生推力，船体阻力与推进效率决定航速；燃料舱容量决定续航半径。",
+      "necessity": "帆船依赖季风，航期不可预测，远洋贸易与邮政需要稳定可靠的运输时间。",
+      "impact": "蒸汽轮船降低海运成本、缩短航期，加速全球市场与移民流动。",
+      "materials": [
+        { "title": "《轮船史》", "kind": "book", "note": "从明轮到螺旋桨", "url": "" },
+        { "title": "汽船（维基百科）", "kind": "doc", "note": "蒸汽推进与航运革命", "url": "https://zh.wikipedia.org/wiki/汽船" }
+      ],
+      "tags": ["航运", "动力", "全球贸易"],
+      "sortOrder": 93
+    },
+    {
+      "id": "photography",
+      "eraId": "industrial",
+      "domainId": "information",
+      "parentId": "chemical_industry",
+      "name": "摄影术",
+      "yearLabel": "1826 年",
+      "yearValue": 1826,
+      "summary": "用光化学反应把现实影像固定下来，信息记录从文字扩展到可复制的视觉。",
+      "principle": "卤化银见光分解形成潜影，显影液把潜影放大为可见银粒，定影去除未曝光卤化银；曝光时间与光圈决定成像。",
+      "necessity": "绘画记录昂贵且主观，科学观察、新闻与档案需要客观、可批量复制的影像证据。",
+      "impact": "摄影改变新闻、艺术、科学与记忆方式，是电影、电视与图像社会的技术起点。",
+      "materials": [
+        { "title": "《摄影史》", "kind": "book", "note": "从银版到胶片", "url": "" },
+        { "title": "摄影（维基百科）", "kind": "doc", "note": "光化学成像原理", "url": "https://zh.wikipedia.org/wiki/摄影" }
+      ],
+      "tags": ["影像", "光化学", "记录"],
+      "sortOrder": 94
+    },
+    {
+      "id": "cement",
+      "eraId": "industrial",
+      "domainId": "material",
+      "parentId": "brick",
+      "name": "波特兰水泥与混凝土",
+      "yearLabel": "1824 年",
+      "yearValue": 1824,
+      "summary": "水硬性胶凝材料让建筑可以浇筑成任意形状，城市开始向高空与地下扩张。",
+      "principle": "石灰石与黏土高温煅烧生成熟料，磨细后与水反应水化硬化；骨料与钢筋复合形成抗压抗拉兼备的混凝土。",
+      "necessity": "砖石结构自重高、施工慢，工业城市需要大跨度、高层与耐久的建筑与基础设施。",
+      "impact": "水泥混凝土成为现代城市、桥梁、水坝与港口的基础材料，重塑地表形态。",
+      "materials": [
+        { "title": "《混凝土建筑史》", "kind": "book", "note": "水泥化学与现代建筑", "url": "" },
+        { "title": "波特兰水泥（维基百科）", "kind": "doc", "note": "水化硬化与混凝土", "url": "https://zh.wikipedia.org/wiki/波特兰水泥" }
+      ],
+      "tags": ["建筑材料", "混凝土", "城市化"],
+      "sortOrder": 95
+    },
+    {
+      "id": "electricity",
+      "eraId": "industrial",
+      "domainId": "energy",
+      "parentId": "copper",
+      "name": "电学与电磁感应",
+      "yearLabel": "1800 年",
+      "yearValue": 1800,
+      "summary": "从伏打电堆到电磁感应，人类掌握了一种可远距离传输、可精确控制的新能量形态。",
+      "principle": "变化的磁场在导体中感应出电动势，机械能可转化为电能；电流在导体中产生磁场，电能又可转化为机械能。",
+      "necessity": "蒸汽动力难以远距离分配且污染集中，工业与城市需要更清洁、更易分配的能源载体。",
+      "impact": "电磁理论直接催生发电机、电动机、电报与电网，开启电气化时代。",
+      "materials": [
+        { "title": "《电学发展史》", "kind": "book", "note": "从静电到电磁感应", "url": "" },
+        { "title": "电磁感应（维基百科）", "kind": "doc", "note": "法拉第定律与发电机原理", "url": "https://zh.wikipedia.org/wiki/电磁感应" }
+      ],
+      "tags": ["电磁", "能量转换", "电气化"],
+      "sortOrder": 96
+    },
+    {
+      "id": "telegraph",
+      "eraId": "industrial",
+      "domainId": "information",
+      "parentId": "electricity",
+      "name": "电报",
+      "yearLabel": "1837 年",
+      "yearValue": 1837,
+      "summary": "用电流编码传递信息，通信速度首次超越物理运输速度。",
+      "principle": "以通断电流编码字符（如摩尔斯码），信号沿导线以接近光速传播，中继站放大衰减信号实现长距离传输。",
+      "necessity": "铁路与远洋贸易需要实时调度与跨地域信息，邮递速度成为经济与军事瓶颈。",
+      "impact": "电报创造全球即时通信网络，重塑新闻、金融、外交与战争指挥。",
+      "materials": [
+        { "title": "《电报与全球化》", "kind": "book", "note": "电信网络与世界市场", "url": "" },
+        { "title": "电报（维基百科）", "kind": "doc", "note": "编码、传输与中继", "url": "https://zh.wikipedia.org/wiki/电报" }
+      ],
+      "tags": ["通信", "编码", "网络"],
+      "sortOrder": 97
+    },
+    {
+      "id": "anesthesia",
+      "eraId": "industrial",
+      "domainId": "life",
+      "parentId": "surgery",
+      "name": "麻醉术",
+      "yearLabel": "1846 年",
+      "yearValue": 1846,
+      "summary": "用药物暂时阻断痛觉，使外科手术从快速粗暴转向精细可控。",
+      "principle": "吸入乙醚等麻醉剂抑制中枢神经兴奋传递，产生可逆的意识与痛觉丧失；需控制剂量与气道管理维持生命体征。",
+      "necessity": "无麻醉手术带来剧烈疼痛与休克风险，医生被迫追求速度而非精度，手术范围受限。",
+      "impact": "麻醉使长时间、深部与精细手术成为可能，是现代外科、产科与重症医学的前提。",
+      "materials": [
+        { "title": "《麻醉的历史》", "kind": "book", "note": "乙醚麻醉与现代外科", "url": "" },
+        { "title": "麻醉（维基百科）", "kind": "doc", "note": "麻醉药物与生命监护", "url": "https://zh.wikipedia.org/wiki/麻醉" }
+      ],
+      "tags": ["外科", "药物", "医学"],
+      "sortOrder": 98
+    },
+    {
+      "id": "standard_time",
+      "eraId": "industrial",
+      "domainId": "society",
+      "parentId": "railway",
+      "name": "标准时间与时区",
+      "yearLabel": "1847 年",
+      "yearValue": 1847,
+      "summary": "把地方太阳时统一为全球时区，为铁路调度与跨地域协作提供共同时间坐标。",
+      "principle": "按经度每 15 度划分一个时区，以本初子午线为基准统一时刻；铁路时刻表与电报授时使标准时间具备约束力。",
+      "necessity": "各地地方时不一致导致铁路相撞与调度混乱，跨城通信与金融交易也需共同时间基准。",
+      "impact": "标准时间成为现代社会的基础设施，支撑交通、通信、金融与全球协作。",
+      "materials": [
+        { "title": "《时间的标准化》", "kind": "book", "note": "铁路、时区与现代时间制度", "url": "" },
+        { "title": "时区（维基百科）", "kind": "doc", "note": "标准时间与全球协调", "url": "https://zh.wikipedia.org/wiki/时区" }
+      ],
+      "tags": ["标准", "制度", "全球化"],
+      "sortOrder": 99
+    },
+    {
+      "id": "bessemer_steel",
+      "eraId": "industrial",
+      "domainId": "material",
+      "parentId": "coke_iron",
+      "name": "转炉炼钢",
+      "yearLabel": "1856 年",
+      "yearValue": 1856,
+      "summary": "向铁水吹入空气去除碳杂质，使钢从稀缺材料变成可大规模生产的基础材料。",
+      "principle": "氧气与铁水中的碳、硅、锰反应放热并生成炉渣，脱碳后得到钢；控制吹炼时间与合金添加决定钢的强度与韧性。",
+      "necessity": "铁路、桥梁与机械需要强度远高于铸铁的材料，而传统渗碳炼钢产量低、成本高。",
+      "impact": "廉价钢材支撑铁路、摩天大楼、船舶与机械的规模化，是现代工业文明的骨架材料。",
+      "materials": [
+        { "title": "《钢铁冶金学》", "kind": "book", "note": "转炉炼钢与合金设计", "url": "" },
+        { "title": "转炉炼钢（维基百科）", "kind": "doc", "note": "脱碳反应与钢铁工业", "url": "https://zh.wikipedia.org/wiki/转炉炼钢" }
+      ],
+      "tags": ["钢铁", "冶金", "规模化"],
+      "sortOrder": 100
+    },
+    {
+      "id": "internal_combustion",
+      "eraId": "industrial",
+      "domainId": "machine",
+      "parentId": "steam_engine",
+      "name": "内燃机",
+      "yearLabel": "1860 年",
+      "yearValue": 1860,
+      "summary": "让燃料在气缸内直接燃烧做功，获得更高热效率与更小的动力单元。",
+      "principle": "吸入空气与燃料混合气，压缩后点火燃烧，高温高压燃气推动活塞做功；四冲程循环把进气、压缩、做功、排气分离。",
+      "necessity": "蒸汽机体积大、启动慢、需持续供煤供水，无法用于小型车辆与分散场景。",
+      "impact": "内燃机催生汽车、飞机与工程机械，把机动性带给个体，也带来石油依赖与排放问题。",
+      "materials": [
+        { "title": "《内燃机原理》", "kind": "book", "note": "热力循环与燃烧控制", "url": "" },
+        { "title": "内燃机（维基百科）", "kind": "doc", "note": "四冲程循环与效率", "url": "https://zh.wikipedia.org/wiki/内燃机" }
+      ],
+      "tags": ["动力", "热机", "交通"],
+      "sortOrder": 101
+    },
+    {
+      "id": "germ_theory",
+      "eraId": "industrial",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "病菌学说与消毒",
+      "yearLabel": "1861 年",
+      "yearValue": 1861,
+      "summary": "证明微生物是疾病与腐败的成因，医学从经验治疗转向病因控制。",
+      "principle": "微生物在适宜营养与环境条件下繁殖并产生致病作用；通过灭菌、消毒与隔离切断传播链，可显著降低感染率。",
+      "necessity": "产褥热与术后感染在医院大规模致死，当时的主流解释无法指导有效干预。",
+      "impact": "病菌学说建立公共卫生、无菌手术与食品安全体系，使人均寿命大幅提升。",
+      "materials": [
+        { "title": "《病菌学说》", "kind": "book", "note": "巴斯德、科赫与医学革命", "url": "" },
+        { "title": "病菌学说（维基百科）", "kind": "doc", "note": "微生物致病与消毒", "url": "https://zh.wikipedia.org/wiki/病菌学说" }
+      ],
+      "tags": ["微生物", "公共卫生", "医学"],
+      "sortOrder": 102
+    },
+    {
+      "id": "assembly_line",
+      "eraId": "industrial",
+      "domainId": "machine",
+      "parentId": "machine_tool",
+      "name": "流水线与标准化生产",
+      "yearLabel": "1870 年",
+      "yearValue": 1870,
+      "summary": "把装配拆成固定工位上的重复动作，用节拍换效率，开启大规模制造。",
+      "principle": "工序按装配顺序线性排列，物料以固定节拍流动；零件互换性与工装夹具保证每个工位动作一致，减少调整与搬运。",
+      "necessity": "手工装配依赖熟练工整体完成，产量低、质量波动大，无法满足大众市场的价格与规模要求。",
+      "impact": "流水线把生产效率提升到新量级，奠定汽车、家电与消费电子的大规模制造范式。",
+      "materials": [
+        { "title": "《福特制与大规模生产》", "kind": "book", "note": "流水线、标准化与消费社会", "url": "" },
+        { "title": "装配线（维基百科）", "kind": "doc", "note": "工序分解与生产节拍", "url": "https://zh.wikipedia.org/wiki/装配线" }
+      ],
+      "tags": ["制造", "标准化", "效率"],
+      "sortOrder": 103
+    },
+    {
+      "id": "electric_motor",
+      "eraId": "electric",
+      "domainId": "energy",
+      "parentId": "electricity",
+      "name": "电动机",
+      "yearLabel": "1873 年",
+      "yearValue": 1873,
+      "summary": "把电能直接转换为连续旋转动力，工厂从此可以分布式布置动力。",
+      "principle": "定子产生旋转磁场，转子导体切割磁力线感应电流并受安培力驱动；变频与极对数决定转速，闭环控制实现精确调速。",
+      "necessity": "蒸汽机通过皮带与传动轴集中供力，布局僵化、损耗大，生产设备需要独立、可控的动力单元。",
+      "impact": "电动机使动力可任意分割与精确控制，是自动化、家电与电动交通的共同基础。",
+      "materials": [
+        { "title": "《电机学》", "kind": "book", "note": "旋转磁场与电机控制", "url": "" },
+        { "title": "电动机（维基百科）", "kind": "doc", "note": "电磁驱动与调速原理", "url": "https://zh.wikipedia.org/wiki/电动机" }
+      ],
+      "tags": ["电机", "电气化", "动力"],
+      "sortOrder": 104
+    },
+    {
+      "id": "telephone",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "telegraph",
+      "name": "电话",
+      "yearLabel": "1876 年",
+      "yearValue": 1876,
+      "summary": "把声音直接转换为电信号双向传输，通信从编码字符扩展到实时语音。",
+      "principle": "话筒中声波推动振膜改变碳粒电阻或产生感应电流，信号沿线路传输后由听筒还原为振动；交换机构建端到端连接。",
+      "necessity": "电报需要编码与专人操作，商业与家庭需要低门槛、实时的远程沟通。",
+      "impact": "电话把即时通信带入日常生活，催生交换网络、呼叫中心与现代电信产业。",
+      "materials": [
+        { "title": "《电话史》", "kind": "book", "note": "语音通信与交换网络", "url": "" },
+        { "title": "电话（维基百科）", "kind": "doc", "note": "声电转换与电话网络", "url": "https://zh.wikipedia.org/wiki/电话" }
+      ],
+      "tags": ["通信", "语音", "网络"],
+      "sortOrder": 105
+    },
+    {
+      "id": "incandescent_lamp",
+      "eraId": "electric",
+      "domainId": "energy",
+      "parentId": "electricity",
+      "name": "白炽灯",
+      "yearLabel": "1879 年",
+      "yearValue": 1879,
+      "summary": "用电流加热灯丝发光，把照明从火焰变为可控、清洁、可电网化的服务。",
+      "principle": "高电阻灯丝通过电流产生焦耳热，温度升至约 2700K 时发出可见光；真空或惰性气体抑制氧化，延长寿命。",
+      "necessity": "煤气灯与油灯昏暗、易燃、污染室内空气，城市与工厂需要安全稳定的照明。",
+      "impact": "电灯让照明成为电网的第一项大众服务，重塑城市夜间生活与劳动生产率。",
+      "materials": [
+        { "title": "《照明史》", "kind": "book", "note": "从火焰到电光源", "url": "" },
+        { "title": "白炽灯（维基百科）", "kind": "doc", "note": "热辐射发光与灯丝材料", "url": "https://zh.wikipedia.org/wiki/白炽灯" }
+      ],
+      "tags": ["照明", "电力", "城市"],
+      "sortOrder": 106
+    },
+    {
+      "id": "power_grid",
+      "eraId": "electric",
+      "domainId": "energy",
+      "parentId": "incandescent_lamp",
+      "name": "交流电网",
+      "yearLabel": "1882 年",
+      "yearValue": 1882,
+      "summary": "用变压器升压输电、降压用电，把电力从本地工厂扩展到城市与区域网络。",
+      "principle": "交流电可通过变压器高效改变电压，高压输电降低线路损耗；频率与相位统一后，多电源可并网运行。",
+      "necessity": "直流供电半径短、损耗大，分散发电无法支撑城市级负荷与工业用电。",
+      "impact": "电网成为现代社会最大的基础设施之一，使能量生产与消费在时空上分离。",
+      "materials": [
+        { "title": "《电力系统分析》", "kind": "book", "note": "输电、变压与并网", "url": "" },
+        { "title": "交流电（维基百科）", "kind": "doc", "note": "交流输电与电网原理", "url": "https://zh.wikipedia.org/wiki/交流电" }
+      ],
+      "tags": ["电网", "基础设施", "电气化"],
+      "sortOrder": 107
+    },
+    {
+      "id": "welfare_state",
+      "eraId": "electric",
+      "domainId": "society",
+      "parentId": "standard_time",
+      "name": "社会保障制度",
+      "yearLabel": "1883 年",
+      "yearValue": 1883,
+      "summary": "以社会保险与公共服务分担疾病、失业与养老风险，把工业风险社会化。",
+      "principle": "通过强制缴费与财政转移支付建立风险池，用大数定律把个体不可承受的损失摊薄为可预期的社会成本。",
+      "necessity": "工业化使工伤、失业与老龄化风险集中，家庭与行会保障无法覆盖大规模城市劳动人口。",
+      "impact": "社会保障稳定消费与社会秩序，成为现代国家治理与人力资本投资的核心制度。",
+      "materials": [
+        { "title": "《福利国家的政治经济学》", "kind": "book", "note": "社会保险与再分配", "url": "" },
+        { "title": "福利国家（维基百科）", "kind": "doc", "note": "社会保障制度演化", "url": "https://zh.wikipedia.org/wiki/福利国家" }
+      ],
+      "tags": ["制度", "保险", "社会治理"],
+      "sortOrder": 108
+    },
+    {
+      "id": "automobile",
+      "eraId": "electric",
+      "domainId": "space",
+      "parentId": "internal_combustion",
+      "name": "汽车",
+      "yearLabel": "1886 年",
+      "yearValue": 1886,
+      "summary": "把内燃机、转向、制动与车身集成为个人交通工具，出行从轨道时刻表解放。",
+      "principle": "内燃机经变速器把扭矩传到车轮，转向机构改变前轮角度，制动系统通过摩擦耗散动能；悬架隔离路面冲击。",
+      "necessity": "铁路只能覆盖固定线路，城市扩张与郊区化需要门到门的灵活交通。",
+      "impact": "汽车重塑城市形态、产业链与能源结构，成为 20 世纪最重要的消费与基础设施技术。",
+      "materials": [
+        { "title": "《汽车史》", "kind": "book", "note": "内燃机汽车与大规模制造", "url": "" },
+        { "title": "汽车（维基百科）", "kind": "doc", "note": "动力、传动与底盘系统", "url": "https://zh.wikipedia.org/wiki/汽车" }
+      ],
+      "tags": ["交通", "内燃机", "城市化"],
+      "sortOrder": 109
+    },
+    {
+      "id": "radio",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "telegraph",
+      "name": "无线电通信",
+      "yearLabel": "1895 年",
+      "yearValue": 1895,
+      "summary": "用电磁波在自由空间传输信息，通信第一次摆脱导线束缚。",
+      "principle": "高频电流在天线产生交变电磁场并向空间辐射，接收天线感应微弱电流后经调谐、放大与解调还原信息；频率决定传播特性。",
+      "necessity": "有线电报无法连接移动目标与跨海船只，军事、航海与广播需要无线传播。",
+      "impact": "无线电催生广播、雷达、电视与移动通信，是无线信息社会的起点。",
+      "materials": [
+        { "title": "《无线电技术史》", "kind": "book", "note": "电磁波与无线通信", "url": "" },
+        { "title": "无线电（维基百科）", "kind": "doc", "note": "调制、天线与传播", "url": "https://zh.wikipedia.org/wiki/无线电" }
+      ],
+      "tags": ["无线通信", "电磁波", "广播"],
+      "sortOrder": 110
+    },
+    {
+      "id": "xray",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "electricity",
+      "name": "X 射线成像",
+      "yearLabel": "1895 年",
+      "yearValue": 1895,
+      "summary": "用高能电磁波透视人体与材料，医学诊断第一次能无创看到内部结构。",
+      "principle": "高速电子撞击金属靶产生轫致辐射，X 射线穿透物质时按密度与原子序数差异被吸收，胶片或探测器记录透射强度形成影像。",
+      "necessity": "骨折、异物与肺部病变无法通过体表检查定位，外科与诊断需要内部结构信息。",
+      "impact": "X 射线开创医学影像与无损检测，后续衍生 CT、安检与材料分析。",
+      "materials": [
+        { "title": "《医学影像学》", "kind": "book", "note": "X 射线成像与辐射防护", "url": "" },
+        { "title": "X射线（维基百科）", "kind": "doc", "note": "产生机制与成像原理", "url": "https://zh.wikipedia.org/wiki/X射线" }
+      ],
+      "tags": ["影像", "医学诊断", "无损检测"],
+      "sortOrder": 111
+    },
+    {
+      "id": "modern_surgery",
+      "eraId": "electric",
+      "domainId": "life",
+      "parentId": "anesthesia",
+      "name": "现代外科与无菌手术",
+      "yearLabel": "1900 年",
+      "yearValue": 1900,
+      "summary": "麻醉、消毒、止血与输血结合，使开腹、开颅等高风险手术成为常规治疗。",
+      "principle": "无菌操作阻断术中感染，麻醉控制疼痛与应激，止血钳与缝合控制失血，输血维持循环容量；四项共同扩展手术安全边界。",
+      "necessity": "感染与失血是早期手术的主要死因，不解决则外科无法进入体腔与深部器官。",
+      "impact": "现代外科成为可修复创伤、切除肿瘤与器官移植的临床学科。",
+      "materials": [
+        { "title": "《外科学》", "kind": "book", "note": "无菌术、麻醉与围手术期管理", "url": "" },
+        { "title": "外科手术（维基百科）", "kind": "doc", "note": "无菌操作与手术技术演进", "url": "https://zh.wikipedia.org/wiki/外科手术" }
+      ],
+      "tags": ["外科", "无菌", "临床医学"],
+      "sortOrder": 112
+    },
+    {
+      "id": "airplane",
+      "eraId": "electric",
+      "domainId": "space",
+      "parentId": "internal_combustion",
+      "name": "动力飞机",
+      "yearLabel": "1903 年",
+      "yearValue": 1903,
+      "summary": "用可控机翼与轻量内燃机实现持续动力飞行，人类进入三维交通时代。",
+      "principle": "机翼上下表面气流速度差产生升力，发动机提供推力克服阻力；俯仰、滚转与偏航三轴操纵维持姿态与航向。",
+      "necessity": "气球与滑翔机无法自主控制航向与续航，军事侦察与远程运输需要可操控的动力飞行器。",
+      "impact": "飞机压缩全球时空距离，重塑战争、贸易、旅游与全球化。",
+      "materials": [
+        { "title": "《飞行原理》", "kind": "book", "note": "升力、阻力与飞行控制", "url": "" },
+        { "title": "飞机（维基百科）", "kind": "doc", "note": "空气动力学与飞行操纵", "url": "https://zh.wikipedia.org/wiki/飞机" }
+      ],
+      "tags": ["航空", "空气动力学", "交通"],
+      "sortOrder": 113
+    },
+    {
+      "id": "vacuum_tube",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "electricity",
+      "name": "真空电子管",
+      "yearLabel": "1904 年",
+      "yearValue": 1904,
+      "summary": "用真空中电子流实现放大与开关，电子学从无源器件进入有源时代。",
+      "principle": "阴极加热发射电子，栅极电压控制到达阳极的电子数量，实现信号放大；真空环境避免电子与气体分子碰撞散射。",
+      "necessity": "无线电与长途电话信号衰减严重，需要能放大微弱信号的器件。",
+      "impact": "电子管支撑广播、雷达、早期计算机与电子仪器，直到被晶体管取代。",
+      "materials": [
+        { "title": "《电子管技术》", "kind": "book", "note": "真空管原理与电路", "url": "" },
+        { "title": "真空管（维基百科）", "kind": "doc", "note": "热电子发射与信号放大", "url": "https://zh.wikipedia.org/wiki/真空管" }
+      ],
+      "tags": ["电子学", "放大", "有源器件"],
+      "sortOrder": 114
+    },
+    {
+      "id": "insulin",
+      "eraId": "electric",
+      "domainId": "life",
+      "parentId": "medicine",
+      "name": "胰岛素与激素治疗",
+      "yearLabel": "1921 年",
+      "yearValue": 1921,
+      "summary": "提取并注射胰岛素控制血糖，糖尿病从绝症变为可长期管理的慢性病。",
+      "principle": "胰岛素与细胞膜受体结合，促进葡萄糖转运与糖原合成，降低血糖；外源补充替代胰岛功能不足。",
+      "necessity": "1 型糖尿病因胰岛素缺乏导致酮症酸中毒，此前无有效治疗手段。",
+      "impact": "激素替代疗法证明可以用体外物质精确干预生理调控，开启内分泌学与生物制药。",
+      "materials": [
+        { "title": "《胰岛素的故事》", "kind": "book", "note": "激素发现与糖尿病治疗", "url": "" },
+        { "title": "胰岛素（维基百科）", "kind": "doc", "note": "血糖调节与替代治疗", "url": "https://zh.wikipedia.org/wiki/胰岛素" }
+      ],
+      "tags": ["内分泌", "生物制药", "慢病管理"],
+      "sortOrder": 115
+    },
+    {
+      "id": "rocket",
+      "eraId": "electric",
+      "domainId": "space",
+      "parentId": "gunpowder",
+      "name": "液体燃料火箭",
+      "yearLabel": "1926 年",
+      "yearValue": 1926,
+      "summary": "用自身携带的氧化剂与燃料产生推力，飞行器第一次能在大气层外工作。",
+      "principle": "燃料与氧化剂在燃烧室混合燃烧，高速燃气经喷管膨胀加速排出，按动量守恒产生反作用推力；火箭方程决定速度增量。",
+      "necessity": "飞机依赖空气助燃与机翼升力，无法进入真空；太空探索需要不依赖外部介质的推进方式。",
+      "impact": "火箭是进入太空的唯一实用通道，直接支撑卫星、载人航天与深空探测。",
+      "materials": [
+        { "title": "《火箭推进原理》", "kind": "book", "note": "喷管理论与火箭方程", "url": "" },
+        { "title": "火箭（维基百科）", "kind": "doc", "note": "反作用推进与液体火箭", "url": "https://zh.wikipedia.org/wiki/火箭" }
+      ],
+      "tags": ["航天", "推进", "太空"],
+      "sortOrder": 116
+    },
+    {
+      "id": "television",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "radio",
+      "name": "电视",
+      "yearLabel": "1927 年",
+      "yearValue": 1927,
+      "summary": "把动态影像与声音编码为电信号广播，大众传播进入视听时代。",
+      "principle": "摄像管把光图像转为电信号，扫描形成时序视频；广播以射频载波传输，接收机同步扫描并在显像管还原图像。",
+      "necessity": "广播只能传递声音，新闻、教育与娱乐需要远距离传送动态视觉信息。",
+      "impact": "电视成为 20 世纪最强的大众媒介，重塑政治、广告、体育与家庭生活。",
+      "materials": [
+        { "title": "《电视技术史》", "kind": "book", "note": "扫描成像与广播标准", "url": "" },
+        { "title": "电视（维基百科）", "kind": "doc", "note": "视频扫描与广播传输", "url": "https://zh.wikipedia.org/wiki/电视" }
+      ],
+      "tags": ["媒介", "影像", "广播"],
+      "sortOrder": 117
+    },
+    {
+      "id": "antibiotics",
+      "eraId": "electric",
+      "domainId": "life",
+      "parentId": "germ_theory",
+      "name": "抗生素",
+      "yearLabel": "1928 年",
+      "yearValue": 1928,
+      "summary": "用微生物代谢产物选择性杀死细菌，感染从主要死因变成可治疗疾病。",
+      "principle": "青霉素抑制细菌细胞壁合成，对无细胞壁的人体细胞影响小；窄谱与广谱抗生素针对不同代谢靶点，需控制疗程避免耐药。",
+      "necessity": "伤口感染、肺炎与产褥热造成大量死亡，磺胺类药物之前缺乏系统性抗菌手段。",
+      "impact": "抗生素大幅提升人均寿命，支撑现代外科、化疗与器官移植，同时带来耐药性挑战。",
+      "materials": [
+        { "title": "《抗生素的发现》", "kind": "book", "note": "青霉素与现代感染治疗", "url": "" },
+        { "title": "抗生素（维基百科）", "kind": "doc", "note": "抗菌机制与耐药性", "url": "https://zh.wikipedia.org/wiki/抗生素" }
+      ],
+      "tags": ["药物", "感染", "公共卫生"],
+      "sortOrder": 118
+    },
+    {
+      "id": "radar",
+      "eraId": "electric",
+      "domainId": "information",
+      "parentId": "radio",
+      "name": "雷达",
+      "yearLabel": "1935 年",
+      "yearValue": 1935,
+      "summary": "用无线电回波探测目标距离与方位，感知能力突破视觉与天气限制。",
+      "principle": "发射脉冲电磁波，接收目标反射回波，用往返时间计算距离，用天线指向确定方位；多普勒频移可测速度。",
+      "necessity": "防空、航海与气象需要夜间和恶劣天气下的远距离目标探测。",
+      "impact": "雷达成为军事预警、航空管制与气象监测的核心传感器，并推动微波与信号处理技术。",
+      "materials": [
+        { "title": "《雷达原理》", "kind": "book", "note": "脉冲测距与天线扫描", "url": "" },
+        { "title": "雷达（维基百科）", "kind": "doc", "note": "回波测距与目标检测", "url": "https://zh.wikipedia.org/wiki/雷达" }
+      ],
+      "tags": ["传感", "微波", "探测"],
+      "sortOrder": 119
+    },
+    {
+      "id": "jet_engine",
+      "eraId": "electric",
+      "domainId": "machine",
+      "parentId": "internal_combustion",
+      "name": "喷气发动机",
+      "yearLabel": "1937 年",
+      "yearValue": 1937,
+      "summary": "用连续燃烧产生高速射流反推，飞行速度突破螺旋桨限制。",
+      "principle": "压气机压缩空气，燃烧室喷油燃烧，涡轮提取部分能量驱动压气机，剩余高温燃气经喷管高速排出产生推力；涵道比影响效率与噪声。",
+      "necessity": "螺旋桨在高空高速下效率骤降，远程高速飞行需要新的推进方式。",
+      "impact": "喷气发动机使跨洲飞行成为常态，支撑全球航空业与现代战争形态。",
+      "materials": [
+        { "title": "《喷气发动机原理》", "kind": "book", "note": "布雷顿循环与涡轮结构", "url": "" },
+        { "title": "喷气发动机（维基百科）", "kind": "doc", "note": "涡轮喷气与涵道风扇", "url": "https://zh.wikipedia.org/wiki/喷气发动机" }
+      ],
+      "tags": ["航空", "推进", "热机"],
+      "sortOrder": 120
+    },
+    {
+      "id": "nuclear_fission",
+      "eraId": "electric",
+      "domainId": "energy",
+      "parentId": "electricity",
+      "name": "核裂变与核能",
+      "yearLabel": "1938 年",
+      "yearValue": 1938,
+      "summary": "释放原子核内束缚能，单位质量燃料的能量密度比化学燃烧高百万倍。",
+      "principle": "重核吸收中子后分裂为轻核，质量亏损按质能方程转化为能量并释放更多中子；链式反应由控制棒与慢化剂调节。",
+      "necessity": "化石燃料能量密度有限且污染严重，工业与军事需要更高密度的能量来源。",
+      "impact": "核能提供大规模低碳电力，也带来核武器、核废料与核安全治理难题。",
+      "materials": [
+        { "title": "《核工程原理》", "kind": "book", "note": "裂变链式反应与反应堆", "url": "" },
+        { "title": "核裂变（维基百科）", "kind": "doc", "note": "裂变机制与链式反应", "url": "https://zh.wikipedia.org/wiki/核裂变" }
+      ],
+      "tags": ["核能", "能量密度", "反应堆"],
+      "sortOrder": 121
+    },
+    {
+      "id": "helicopter",
+      "eraId": "electric",
+      "domainId": "space",
+      "parentId": "airplane",
+      "name": "直升机",
+      "yearLabel": "1939 年",
+      "yearValue": 1939,
+      "summary": "用旋翼同时产生升力与操纵力，飞行器获得垂直起降与悬停能力。",
+      "principle": "旋翼旋转产生升力，周期变距使桨叶在不同方位产生不对称升力从而前飞；尾桨或共轴反转抵消反扭矩。",
+      "necessity": "固定翼飞机依赖跑道与高速飞行，救援、运输与复杂地形作业需要垂直起降。",
+      "impact": "直升机扩展航空可达性，广泛用于救援、医疗、巡逻与工程吊装。",
+      "materials": [
+        { "title": "《直升机空气动力学》", "kind": "book", "note": "旋翼升力与操纵", "url": "" },
+        { "title": "直升机（维基百科）", "kind": "doc", "note": "旋翼系统与飞行控制", "url": "https://zh.wikipedia.org/wiki/直升机" }
+      ],
+      "tags": ["航空", "垂直起降", "旋翼"],
+      "sortOrder": 122
+    },
+    {
+      "id": "united_nations",
+      "eraId": "electric",
+      "domainId": "society",
+      "parentId": "law",
+      "name": "联合国与国际组织",
+      "yearLabel": "1945 年",
+      "yearValue": 1945,
+      "summary": "以常设国际组织协调主权国家，把战争风险部分转化为谈判与规则约束。",
+      "principle": "通过安理会、大会与专门机构建立议事、表决与执行机制；国际法、条约与维和行动提供冲突降级工具。",
+      "necessity": "两次世界大战证明缺乏常设协调机制的大国竞争极易失控，全球问题需要跨国治理。",
+      "impact": "国际组织成为全球公共品供给与冲突管理的基础设施，尽管约束力仍受大国政治制约。",
+      "materials": [
+        { "title": "《国际组织导论》", "kind": "book", "note": "联合国体系与全球治理", "url": "" },
+        { "title": "联合国（维基百科）", "kind": "doc", "note": "组织架构与全球治理", "url": "https://zh.wikipedia.org/wiki/联合国" }
+      ],
+      "tags": ["全球治理", "国际法", "制度"],
+      "sortOrder": 123
+    },
+    {
+      "id": "computer",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "vacuum_tube",
+      "name": "电子计算机",
+      "yearLabel": "1946 年",
+      "yearValue": 1946,
+      "summary": "用电子开关执行可编程指令序列，计算从机械与人力转为通用自动化。",
+      "principle": "以电子管或继电器实现逻辑门，按存储程序结构读取指令、译码、执行并写回；时钟同步使运算可级联。",
+      "necessity": "弹道计算、密码破译与科学仿真的人工计算速度远不能满足需求。",
+      "impact": "通用计算机把计算变成可编程的基础设施，是信息时代所有技术的母机。",
+      "materials": [
+        { "title": "《计算机发展史》", "kind": "book", "note": "从 ENIAC 到存储程序", "url": "" },
+        { "title": "计算机（维基百科）", "kind": "doc", "note": "存储程序与逻辑门", "url": "https://zh.wikipedia.org/wiki/计算机" }
+      ],
+      "tags": ["计算", "可编程", "电子"],
+      "sortOrder": 124
+    },
+    {
+      "id": "transistor",
+      "eraId": "information",
+      "domainId": "material",
+      "parentId": "vacuum_tube",
+      "name": "晶体管",
+      "yearLabel": "1947 年",
+      "yearValue": 1947,
+      "summary": "用半导体结替代真空管，电子开关变得微小、低功耗、可靠且可批量制造。",
+      "principle": "在掺杂半导体中形成 PN 结，基极电流或栅极电压控制沟道载流子浓度，实现放大与开关；固态结构无需灯丝与真空。",
+      "necessity": "电子管体积大、耗电高、易烧毁，限制计算机与电子设备的规模与可靠性。",
+      "impact": "晶体管开启固态电子学，是所有芯片、计算机与通信设备的共同基础。",
+      "materials": [
+        { "title": "《半导体物理学》", "kind": "book", "note": "PN 结与晶体管原理", "url": "" },
+        { "title": "晶体管（维基百科）", "kind": "doc", "note": "双极与场效应晶体管", "url": "https://zh.wikipedia.org/wiki/晶体管" }
+      ],
+      "tags": ["半导体", "电子学", "开关"],
+      "sortOrder": 125
+    },
+    {
+      "id": "information_theory",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "telephone",
+      "name": "信息论",
+      "yearLabel": "1948 年",
+      "yearValue": 1948,
+      "summary": "用熵量化信息、用信道容量界定传输极限，通信从经验工程变成可计算科学。",
+      "principle": "信息熵度量不确定性，编码把符号映射为比特；香农定理给出在噪声信道下可靠传输的上限，纠错码逼近该极限。",
+      "necessity": "电话、电报与雷达系统各自为政，缺乏统一指标衡量效率与可靠性。",
+      "impact": "信息论为数字通信、压缩、加密与存储提供理论边界与设计方法。",
+      "materials": [
+        { "title": "《通信的数学理论》", "kind": "paper", "note": "香农，信息论奠基论文", "url": "" },
+        { "title": "信息论（维基百科）", "kind": "doc", "note": "熵、编码与信道容量", "url": "https://zh.wikipedia.org/wiki/信息论" }
+      ],
+      "tags": ["信息", "编码", "理论"],
+      "sortOrder": 126
+    },
+    {
+      "id": "cnc",
+      "eraId": "information",
+      "domainId": "machine",
+      "parentId": "machine_tool",
+      "name": "数控机床",
+      "yearLabel": "1952 年",
+      "yearValue": 1952,
+      "summary": "用数字指令控制刀具轨迹，加工精度与复杂度摆脱熟练工人手感。",
+      "principle": "把零件几何离散为刀位点，由控制器插补生成伺服指令，驱动各轴联动；闭环反馈修正位置误差。",
+      "necessity": "航空航天零件形状复杂、精度要求高，手动操作难以稳定复现。",
+      "impact": "数控使柔性制造、精密零件与工业机器人成为可能，是智能制造的前身。",
+      "materials": [
+        { "title": "《数控技术》", "kind": "book", "note": "插补、伺服与多轴联动", "url": "" },
+        { "title": "数控机床（维基百科）", "kind": "doc", "note": "数字控制与加工精度", "url": "https://zh.wikipedia.org/wiki/数控机床" }
+      ],
+      "tags": ["制造", "数字化", "精密"],
+      "sortOrder": 127
+    },
+    {
+      "id": "dna_structure",
+      "eraId": "information",
+      "domainId": "life",
+      "parentId": "microscope",
+      "name": "DNA 双螺旋结构",
+      "yearLabel": "1953 年",
+      "yearValue": 1953,
+      "summary": "发现遗传信息的物理载体与复制机制，生命科学进入分子时代。",
+      "principle": "两条反向平行的多核苷酸链以碱基互补配对（A-T、G-C）形成双螺旋；碱基序列编码蛋白质，半保留复制保证遗传稳定。",
+      "necessity": "遗传规律已知但物质基础不明，医学、育种与演化研究都缺少分子解释。",
+      "impact": "DNA 结构奠定分子生物学，直接通往基因工程、基因组学与精准医学。",
+      "materials": [
+        { "title": "《双螺旋》", "kind": "book", "note": "沃森，DNA 结构发现历程", "url": "" },
+        { "title": "DNA（维基百科）", "kind": "doc", "note": "双螺旋结构与复制", "url": "https://zh.wikipedia.org/wiki/脱氧核糖核酸" }
+      ],
+      "tags": ["分子生物学", "遗传", "结构"],
+      "sortOrder": 128
+    },
+    {
+      "id": "nuclear_power",
+      "eraId": "information",
+      "domainId": "energy",
+      "parentId": "nuclear_fission",
+      "name": "核电站",
+      "yearLabel": "1954 年",
+      "yearValue": 1954,
+      "summary": "把受控链式反应的热量转化为蒸汽发电，核能从武器走向民用能源。",
+      "principle": "反应堆内慢中子维持链式裂变，冷却剂带出热量产生蒸汽驱动汽轮机；控制棒与硼水调节反应性，多重屏障隔离放射性。",
+      "necessity": "电力需求持续增长而化石燃料污染与运输成本高，需要高密度、低碳的基荷电源。",
+      "impact": "核电提供稳定低碳电力，同时带来废料处置、事故风险与核扩散治理问题。",
+      "materials": [
+        { "title": "《核反应堆工程》", "kind": "book", "note": "堆芯、冷却与安全系统", "url": "" },
+        { "title": "核电站（维基百科）", "kind": "doc", "note": "核能发电与安全屏障", "url": "https://zh.wikipedia.org/wiki/核电站" }
+      ],
+      "tags": ["核能", "发电", "低碳"],
+      "sortOrder": 129
+    },
+    {
+      "id": "photovoltaic",
+      "eraId": "information",
+      "domainId": "energy",
+      "parentId": "transistor",
+      "name": "光伏电池",
+      "yearLabel": "1954 年",
+      "yearValue": 1954,
+      "summary": "用半导体 PN 结把光直接转为电，能源获取从集中式燃烧转向分布式收集。",
+      "principle": "光子激发半导体产生电子—空穴对，PN 结内建电场分离载流子形成光生电流；转换效率受带隙与复合损失限制。",
+      "necessity": "卫星与偏远地区需要无燃料、无运动的电源，化石能源的碳排放也迫使寻找清洁替代。",
+      "impact": "光伏使电力生产可下沉到屋顶与荒漠，推动能源系统去中心化与平价化。",
+      "materials": [
+        { "title": "《光伏原理》", "kind": "book", "note": "半导体光电转换与电池结构", "url": "" },
+        { "title": "太阳能电池（维基百科）", "kind": "doc", "note": "光生伏特效应与效率", "url": "https://zh.wikipedia.org/wiki/太阳能电池" }
+      ],
+      "tags": ["清洁能源", "半导体", "分布式"],
+      "sortOrder": 130
+    },
+    {
+      "id": "satellite",
+      "eraId": "information",
+      "domainId": "space",
+      "parentId": "rocket",
+      "name": "人造卫星",
+      "yearLabel": "1957 年",
+      "yearValue": 1957,
+      "summary": "把载荷送入环绕地球的轨道，通信、导航、气象与侦察获得全球视角。",
+      "principle": "航天器达到第一宇宙速度后，重力提供向心力维持轨道；轨道高度与倾角决定覆盖范围、重访周期与寿命。",
+      "necessity": "地面站与飞机覆盖范围有限，全球通信、定位与对地观测需要高空持续平台。",
+      "impact": "卫星把地球变成可实时观测与连接的整体，是全球化通信与遥感的基础设施。",
+      "materials": [
+        { "title": "《航天器轨道力学》", "kind": "book", "note": "轨道设计与卫星应用", "url": "" },
+        { "title": "人造卫星（维基百科）", "kind": "doc", "note": "轨道、载荷与应用", "url": "https://zh.wikipedia.org/wiki/人造卫星" }
+      ],
+      "tags": ["航天", "轨道", "全球覆盖"],
+      "sortOrder": 131
+    },
+    {
+      "id": "neural_network",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "computer",
+      "name": "人工神经网络",
+      "yearLabel": "1957 年",
+      "yearValue": 1957,
+      "summary": "用可调权重的神经元层近似输入到输出的映射，机器学习获得可训练的参数化模型。",
+      "principle": "神经元对加权输入求和后经非线性激活输出，多层堆叠可逼近复杂函数；通过梯度下降与反向传播调整权重以降低误差。",
+      "necessity": "规则系统难以处理感知、语音与模式识别等模糊问题，需要从数据中自动学习特征。",
+      "impact": "神经网络经历多次起伏后成为深度学习基础，支撑现代人工智能。",
+      "materials": [
+        { "title": "《神经网络与深度学习》", "kind": "book", "note": "感知机、反向传播与表示学习", "url": "" },
+        { "title": "人工神经网络（维基百科）", "kind": "doc", "note": "神经元模型与训练", "url": "https://zh.wikipedia.org/wiki/人工神经网络" }
+      ],
+      "tags": ["机器学习", "参数化模型", "AI"],
+      "sortOrder": 132
+    },
+    {
+      "id": "integrated_circuit",
+      "eraId": "information",
+      "domainId": "material",
+      "parentId": "transistor",
+      "name": "集成电路",
+      "yearLabel": "1958 年",
+      "yearValue": 1958,
+      "summary": "把大量晶体管与连线集成在同一硅片上，电子系统的成本与体积开始指数下降。",
+      "principle": "通过光刻、扩散、薄膜沉积与刻蚀在硅片上制造晶体管与互连；特征尺寸缩小使同样面积容纳更多器件并降低单门成本。",
+      "necessity": "分立元件组装导致计算机体积庞大、故障率高，复杂系统需要更高集成度与可靠性。",
+      "impact": "集成电路使摩尔定律成立，是计算机、通信与消费电子的共同引擎。",
+      "materials": [
+        { "title": "《集成电路制造技术》", "kind": "book", "note": "光刻、掺杂与互连工艺", "url": "" },
+        { "title": "集成电路（维基百科）", "kind": "doc", "note": "芯片制造与集成度", "url": "https://zh.wikipedia.org/wiki/集成电路" }
+      ],
+      "tags": ["芯片", "半导体", "摩尔定律"],
+      "sortOrder": 133
+    },
+    {
+      "id": "laser",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "vacuum_tube",
+      "name": "激光",
+      "yearLabel": "1960 年",
+      "yearValue": 1960,
+      "summary": "用受激辐射产生高度相干、可聚焦的单色光，光成为精密加工与通信的工具。",
+      "principle": "泵浦使介质实现粒子数反转，光子诱发同频受激辐射，谐振腔选模放大形成相干光束；单色性、方向性与亮度远超普通光源。",
+      "necessity": "普通光发散、频谱宽，无法用于高精度测距、切割与长距离通信。",
+      "impact": "激光支撑光纤通信、精密加工、医疗手术、测距与核聚变点火。",
+      "materials": [
+        { "title": "《激光原理》", "kind": "book", "note": "受激辐射与谐振腔", "url": "" },
+        { "title": "激光（维基百科）", "kind": "doc", "note": "相干光产生与应用", "url": "https://zh.wikipedia.org/wiki/激光" }
+      ],
+      "tags": ["光学", "相干光", "精密加工"],
+      "sortOrder": 134
+    },
+    {
+      "id": "industrial_robot",
+      "eraId": "information",
+      "domainId": "machine",
+      "parentId": "cnc",
+      "name": "工业机器人",
+      "yearLabel": "1961 年",
+      "yearValue": 1961,
+      "summary": "用可编程多关节机械臂替代重复、危险工位，生产自动化从流水线走向柔性。",
+      "principle": "多关节串联结构由伺服电机驱动，控制器按轨迹规划协调各轴；末端执行器与力/视觉传感实现抓取与装配。",
+      "necessity": "焊接、喷涂与搬运环境危险且动作重复，人工成本上升与质量一致性要求推动替代。",
+      "impact": "工业机器人提升制造精度与产能，并向协作、移动与具身智能演进。",
+      "materials": [
+        { "title": "《机器人学导论》", "kind": "book", "note": "运动学、动力学与控制", "url": "" },
+        { "title": "工业机器人（维基百科）", "kind": "doc", "note": "机械臂结构与编程", "url": "https://zh.wikipedia.org/wiki/工业机器人" }
+      ],
+      "tags": ["自动化", "机器人", "制造"],
+      "sortOrder": 135
+    },
+    {
+      "id": "internet",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "computer",
+      "name": "互联网",
+      "yearLabel": "1969 年",
+      "yearValue": 1969,
+      "summary": "用分组交换把异构计算机互联，通信网络从中心交换转向去中心化冗余。",
+      "principle": "数据被切分为带地址的分组，由路由器逐跳转发；分组交换按需占用带宽，冗余路径提高容错能力。",
+      "necessity": "集中式网络易被单点摧毁，科研与军事需要可生存、可扩展的计算机互联。",
+      "impact": "互联网成为全球信息基础设施，重塑经济、媒体、社交与知识生产。",
+      "materials": [
+        { "title": "《互联网简史》", "kind": "book", "note": "分组交换与网络演进", "url": "" },
+        { "title": "互联网（维基百科）", "kind": "doc", "note": "分组交换与网络架构", "url": "https://zh.wikipedia.org/wiki/互联网" }
+      ],
+      "tags": ["网络", "分组交换", "去中心化"],
+      "sortOrder": 136
+    },
+    {
+      "id": "moon_landing",
+      "eraId": "information",
+      "domainId": "space",
+      "parentId": "satellite",
+      "name": "载人登月",
+      "yearLabel": "1969 年",
+      "yearValue": 1969,
+      "summary": "把人类送上另一个天体并安全返回，证明复杂系统工程可以突破行星引力井。",
+      "principle": "多级火箭提供逃逸速度，登月舱在月球低重力下动力下降与上升，地面测控与导航计算机完成轨道交会对接。",
+      "necessity": "冷战竞争与科学探索驱动，验证载人深空飞行、生命保障与远程控制能力。",
+      "impact": "登月推动材料、计算机、通信与系统工程跃升，成为航天工程的组织范式。",
+      "materials": [
+        { "title": "《阿波罗计划》", "kind": "book", "note": "登月工程与系统集成", "url": "" },
+        { "title": "阿波罗11号（维基百科）", "kind": "doc", "note": "登月任务与技术", "url": "https://zh.wikipedia.org/wiki/阿波罗11号" }
+      ],
+      "tags": ["航天", "系统工程", "深空"],
+      "sortOrder": 137
+    },
+    {
+      "id": "optical_fiber",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "laser",
+      "name": "光纤通信",
+      "yearLabel": "1970 年",
+      "yearValue": 1970,
+      "summary": "用玻璃纤维约束光信号传输，通信带宽与抗干扰能力远超铜缆。",
+      "principle": "纤芯折射率高于包层，光在界面发生全反射被约束在纤芯内传播；低损耗窗口与光放大器延长中继距离。",
+      "necessity": "铜缆带宽有限、衰减大且易受电磁干扰，数据流量增长需要更高容量的骨干网。",
+      "impact": "光纤构成全球互联网骨干，支撑视频、云计算与跨洲数据流动。",
+      "materials": [
+        { "title": "《光纤通信》", "kind": "book", "note": "全反射传输与光网络", "url": "" },
+        { "title": "光纤通信（维基百科）", "kind": "doc", "note": "光纤结构与传输原理", "url": "https://zh.wikipedia.org/wiki/光纤通信" }
+      ],
+      "tags": ["通信", "光学", "带宽"],
+      "sortOrder": 138
+    },
+    {
+      "id": "microprocessor",
+      "eraId": "information",
+      "domainId": "material",
+      "parentId": "integrated_circuit",
+      "name": "微处理器",
+      "yearLabel": "1971 年",
+      "yearValue": 1971,
+      "summary": "把完整 CPU 集成到单芯片，计算能力成为可嵌入任何设备的廉价部件。",
+      "principle": "在单硅片上集成运算器、控制器与寄存器，按指令集取指译码执行；时钟频率与流水线提升吞吐，功耗受制程限制。",
+      "necessity": "通用计算机体积大、价格高，工业控制与消费设备需要低成本、可嵌入的计算单元。",
+      "impact": "微处理器使个人电脑、手机与嵌入式系统普及，计算从机房扩散到万物。",
+      "materials": [
+        { "title": "《微处理器体系结构》", "kind": "book", "note": "指令集、流水线与芯片设计", "url": "" },
+        { "title": "微处理器（维基百科）", "kind": "doc", "note": "单芯片 CPU 与指令执行", "url": "https://zh.wikipedia.org/wiki/微处理器" }
+      ],
+      "tags": ["芯片", "计算", "嵌入式"],
+      "sortOrder": 139
+    },
+    {
+      "id": "mobile_phone",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "radio",
+      "name": "移动电话与蜂窝网络",
+      "yearLabel": "1973 年",
+      "yearValue": 1973,
+      "summary": "用蜂窝基站复用频谱，让语音通信摆脱固定线路并随人移动。",
+      "principle": "把区域划分为蜂窝小区，相邻小区使用不同频段、相隔小区复用频率；移动时切换基站保持连接。",
+      "necessity": "固定电话无法覆盖移动场景，汽车、急救与商务需要随身通信。",
+      "impact": "蜂窝网络使电话个人化，并为移动互联网与智能手机奠定网络基础。",
+      "materials": [
+        { "title": "《移动通信原理》", "kind": "book", "note": "蜂窝复用与切换", "url": "" },
+        { "title": "蜂窝网络（维基百科）", "kind": "doc", "note": "频率复用与移动通信", "url": "https://zh.wikipedia.org/wiki/蜂窝网络" }
+      ],
+      "tags": ["移动通信", "蜂窝", "个人化"],
+      "sortOrder": 140
+    },
+    {
+      "id": "genetic_engineering",
+      "eraId": "information",
+      "domainId": "life",
+      "parentId": "dna_structure",
+      "name": "基因工程",
+      "yearLabel": "1973 年",
+      "yearValue": 1973,
+      "summary": "用限制酶与载体剪切、拼接 DNA，生命程序第一次可以被人工改写。",
+      "principle": "限制性内切酶在特定位点切割 DNA，连接酶把目标片段接入质粒载体，转入宿主细胞后随复制表达；筛选标记用于挑出成功转化体。",
+      "necessity": "胰岛素等蛋白依赖动物提取，产量低且成本高，医学与农业需要定向改造生物性状。",
+      "impact": "基因工程催生生物制药、转基因作物与分子诊断，开启生物技术产业。",
+      "materials": [
+        { "title": "《基因工程原理》", "kind": "book", "note": "载体、酶切与表达系统", "url": "" },
+        { "title": "基因工程（维基百科）", "kind": "doc", "note": "重组 DNA 技术", "url": "https://zh.wikipedia.org/wiki/基因工程" }
+      ],
+      "tags": ["生物技术", "重组DNA", "制药"],
+      "sortOrder": 141
+    },
+    {
+      "id": "tcp_ip",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "internet",
+      "name": "TCP/IP 协议族",
+      "yearLabel": "1974 年",
+      "yearValue": 1974,
+      "summary": "用分层协议与端到端确认把异构网络连成一张网，互联网获得可扩展的通用语言。",
+      "principle": "IP 负责寻址与逐跳转发，TCP 负责分段、重传、排序与拥塞控制；分层解耦使底层链路可替换。",
+      "necessity": "早期网络协议互不兼容，科研网络扩张需要统一、健壮、可演进的互联标准。",
+      "impact": "TCP/IP 成为全球互联网事实标准，是万维网、云计算与一切上层应用的地基。",
+      "materials": [
+        { "title": "《TCP/IP 详解》", "kind": "book", "note": "协议分层与拥塞控制", "url": "" },
+        { "title": "TCP/IP（维基百科）", "kind": "doc", "note": "互联网协议族", "url": "https://zh.wikipedia.org/wiki/TCP/IP" }
+      ],
+      "tags": ["协议", "网络", "标准化"],
+      "sortOrder": 142
+    },
+    {
+      "id": "personal_computer",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "microprocessor",
+      "name": "个人电脑",
+      "yearLabel": "1977 年",
+      "yearValue": 1977,
+      "summary": "把计算能力交到个人桌面，软件产业与数字创作由此爆发。",
+      "principle": "微处理器、内存、显示与键盘集成为独立工作站，操作系统抽象硬件并提供通用应用接口；图形界面降低使用门槛。",
+      "necessity": "大型机按机构集中分配，个人与中小企业需要可负担、可自主使用的计算工具。",
+      "impact": "个人电脑普及计算素养，催生办公软件、游戏、互联网接入与创作者经济。",
+      "materials": [
+        { "title": "《个人电脑史》", "kind": "book", "note": "微机革命与软件产业", "url": "" },
+        { "title": "个人电脑（维基百科）", "kind": "doc", "note": "微机架构与普及", "url": "https://zh.wikipedia.org/wiki/个人电脑" }
+      ],
+      "tags": ["计算", "普及", "软件"],
+      "sortOrder": 143
+    },
+    {
+      "id": "public_key_crypto",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "information_theory",
+      "name": "公钥密码学",
+      "yearLabel": "1977 年",
+      "yearValue": 1977,
+      "summary": "用数学难题分离加密与解密密钥，陌生双方可以在公开信道上建立信任。",
+      "principle": "RSA 基于大整数分解困难，公钥加密、私钥解密；数字签名用私钥签名、公钥验证，解决身份认证与密钥分发。",
+      "necessity": "对称加密需要事先共享密钥，开放网络中的大规模通信无法安全分发密钥。",
+      "impact": "公钥密码支撑电子商务、HTTPS、数字签名与区块链，是网络信任的技术基石。",
+      "materials": [
+        { "title": "《应用密码学》", "kind": "book", "note": "公钥体制与数字签名", "url": "" },
+        { "title": "公开密钥加密（维基百科）", "kind": "doc", "note": "RSA 与密钥交换", "url": "https://zh.wikipedia.org/wiki/公开密钥加密" }
+      ],
+      "tags": ["密码学", "安全", "信任"],
+      "sortOrder": 144
+    },
+    {
+      "id": "pcr",
+      "eraId": "information",
+      "domainId": "life",
+      "parentId": "genetic_engineering",
+      "name": "聚合酶链式反应",
+      "yearLabel": "1983 年",
+      "yearValue": 1983,
+      "summary": "在体外指数扩增特定 DNA 片段，微量遗传物质变得可检测、可分析。",
+      "principle": "高温变性解开双链，低温引物退火结合目标序列，中温聚合酶延伸合成新链；循环重复使目标片段数量指数增长。",
+      "necessity": "样本中 DNA 含量极低，测序、诊断与法医鉴定需要先放大目标片段。",
+      "impact": "PCR 成为分子诊断、基因检测、法医与病毒检测的标准工具。",
+      "materials": [
+        { "title": "《PCR 技术原理》", "kind": "book", "note": "热循环与扩增机制", "url": "" },
+        { "title": "聚合酶链式反应（维基百科）", "kind": "doc", "note": "变性、退火与延伸", "url": "https://zh.wikipedia.org/wiki/聚合酶链式反应" }
+      ],
+      "tags": ["分子诊断", "扩增", "生物技术"],
+      "sortOrder": 145
+    },
+    {
+      "id": "3d_printing",
+      "eraId": "information",
+      "domainId": "machine",
+      "parentId": "cnc",
+      "name": "3D 打印",
+      "yearLabel": "1984 年",
+      "yearValue": 1984,
+      "summary": "按层堆积材料直接成形零件，制造从减材转向增材，复杂结构不再增加成本。",
+      "principle": "把三维模型切片为二维轮廓，喷头或光斑按路径逐层固化、熔融或粘结材料；层厚与路径决定精度与表面质量。",
+      "necessity": "传统切削难以加工内部流道与复杂拓扑，小批量定制也需要免模具的快速成形。",
+      "impact": "增材制造改变原型、医疗植入与航空航天零件的设计自由度与供应链。",
+      "materials": [
+        { "title": "《增材制造原理》", "kind": "book", "note": "切片、成形与材料", "url": "" },
+        { "title": "3D打印（维基百科）", "kind": "doc", "note": "增材制造工艺", "url": "https://zh.wikipedia.org/wiki/3D打印" }
+      ],
+      "tags": ["制造", "增材", "定制"],
+      "sortOrder": 146
+    },
+    {
+      "id": "world_wide_web",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "internet",
+      "name": "万维网",
+      "yearLabel": "1989 年",
+      "yearValue": 1989,
+      "summary": "用超链接与统一资源定位把互联网上的文档连成可浏览的知识空间。",
+      "principle": "URL 标识资源，HTTP 传输文档，HTML 描述结构与链接；浏览器解析渲染，搜索引擎建立索引。",
+      "necessity": "互联网早期以文件传输与专业工具为主，普通人需要低门槛的信息发布与获取方式。",
+      "impact": "万维网使互联网大众化，催生门户、电商、社交、搜索与云服务。",
+      "materials": [
+        { "title": "《万维网的历史》", "kind": "book", "note": "超链接与开放网络", "url": "" },
+        { "title": "万维网（维基百科）", "kind": "doc", "note": "URL、HTTP 与 HTML", "url": "https://zh.wikipedia.org/wiki/万维网" }
+      ],
+      "tags": ["网络", "超链接", "开放标准"],
+      "sortOrder": 147
+    },
+    {
+      "id": "lithium_battery",
+      "eraId": "information",
+      "domainId": "energy",
+      "parentId": "chemical_industry",
+      "name": "锂离子电池",
+      "yearLabel": "1991 年",
+      "yearValue": 1991,
+      "summary": "用锂离子在正负极间嵌入脱出储能，便携电子与电动车获得高能量密度电源。",
+      "principle": "充电时锂离子从正极脱出、经电解液嵌入负极，放电时反向迁移；隔膜隔离电子，外电路做功，电压由电极材料决定。",
+      "necessity": "铅酸与镍镉电池能量密度低、记忆效应明显，移动设备与电动车需要更轻更强的储能。",
+      "impact": "锂电池使智能手机、笔记本电脑与电动汽车成为可能，是能源转型的关键部件。",
+      "materials": [
+        { "title": "《锂离子电池》", "kind": "book", "note": "电化学与材料体系", "url": "" },
+        { "title": "锂离子电池（维基百科）", "kind": "doc", "note": "嵌入反应与充放电", "url": "https://zh.wikipedia.org/wiki/锂离子电池" }
+      ],
+      "tags": ["储能", "电化学", "电动化"],
+      "sortOrder": 148
+    },
+    {
+      "id": "gps",
+      "eraId": "information",
+      "domainId": "space",
+      "parentId": "satellite",
+      "name": "卫星导航",
+      "yearLabel": "1995 年",
+      "yearValue": 1995,
+      "summary": "用多颗卫星授时与测距，地面接收机可全球实时确定位置与时间。",
+      "principle": "接收机测量来自多颗卫星的信号传播时间，乘以光速得到距离，用球面交会解算三维位置与钟差；原子钟保证时间精度。",
+      "necessity": "航海、航空、物流与移动设备需要全天候、全球覆盖的精确定位。",
+      "impact": "卫星导航成为交通、测绘、农业与手机服务的基础设施，也深度嵌入现代战争。",
+      "materials": [
+        { "title": "《卫星导航原理》", "kind": "book", "note": "测距、定位与授时", "url": "" },
+        { "title": "全球定位系统（维基百科）", "kind": "doc", "note": "GPS 定位原理", "url": "https://zh.wikipedia.org/wiki/全球定位系统" }
+      ],
+      "tags": ["导航", "定位", "授时"],
+      "sortOrder": 149
+    },
+    {
+      "id": "e_commerce",
+      "eraId": "information",
+      "domainId": "society",
+      "parentId": "world_wide_web",
+      "name": "电子商务",
+      "yearLabel": "1995 年",
+      "yearValue": 1995,
+      "summary": "把交易、支付与物流搬到线上，市场从地理商圈扩展到全球网络。",
+      "principle": "商品目录与搜索降低发现成本，在线支付与信用体系解决远程交易信任，物流网络完成履约；评价与平台规则约束机会主义。",
+      "necessity": "实体零售受门店半径限制，中小商家与消费者需要更低成本、更大范围的匹配。",
+      "impact": "电商重塑零售、供应链、支付与就业，成为数字经济的主要形态之一。",
+      "materials": [
+        { "title": "《电子商务概论》", "kind": "book", "note": "平台、支付与履约", "url": "" },
+        { "title": "电子商务（维基百科）", "kind": "doc", "note": "在线交易与平台经济", "url": "https://zh.wikipedia.org/wiki/电子商务" }
+      ],
+      "tags": ["平台", "交易", "数字经济"],
+      "sortOrder": 150
+    },
+    {
+      "id": "search_engine",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "world_wide_web",
+      "name": "搜索引擎",
+      "yearLabel": "1998 年",
+      "yearValue": 1998,
+      "summary": "用爬虫、索引与排序算法在海量网页中定位信息，知识获取从浏览转为检索。",
+      "principle": "爬虫抓取网页，倒排索引建立词到文档的映射；链接分析与相关性排序把最可能满足意图的结果排在前列。",
+      "necessity": "网页数量爆炸后人工目录无法覆盖，用户需要按关键词快速找到相关信息。",
+      "impact": "搜索引擎成为互联网入口，重塑注意力分配、广告商业模式与知识获取方式。",
+      "materials": [
+        { "title": "《现代信息检索》", "kind": "book", "note": "倒排索引与排序算法", "url": "" },
+        { "title": "搜索引擎（维基百科）", "kind": "doc", "note": "抓取、索引与检索", "url": "https://zh.wikipedia.org/wiki/搜索引擎" }
+      ],
+      "tags": ["检索", "索引", "信息入口"],
+      "sortOrder": 151
+    },
+    {
+      "id": "drone",
+      "eraId": "information",
+      "domainId": "space",
+      "parentId": "airplane",
+      "name": "无人机",
+      "yearLabel": "2000 年",
+      "yearValue": 2000,
+      "summary": "把飞行器从载人平台变为可远程或自主控制的空中传感器与执行器。",
+      "principle": "飞控计算机融合陀螺仪、加速度计与 GPS 数据，实时调节各旋翼转速维持姿态；任务规划与图传实现远程作业。",
+      "necessity": "载人飞机成本高、风险大，侦察、测绘、巡检与配送需要低成本可消耗的空中平台。",
+      "impact": "无人机扩展遥感与物流边界，也带来空域管理、隐私与军事伦理问题。",
+      "materials": [
+        { "title": "《无人机系统导论》", "kind": "book", "note": "飞控、导航与任务载荷", "url": "" },
+        { "title": "无人机（维基百科）", "kind": "doc", "note": "无人飞行器与自主控制", "url": "https://zh.wikipedia.org/wiki/无人机" }
+      ],
+      "tags": ["航空", "自主控制", "遥感"],
+      "sortOrder": 152
+    },
+    {
+      "id": "human_genome",
+      "eraId": "information",
+      "domainId": "life",
+      "parentId": "pcr",
+      "name": "人类基因组计划",
+      "yearLabel": "2003 年",
+      "yearValue": 2003,
+      "summary": "测序并公开人类全部遗传信息，医学开始从症状治疗转向基因层面的理解。",
+      "principle": "用鸟枪法把基因组打断测序，再靠重叠序列拼接；荧光测序与毛细管电泳实现高通量读取，生物信息学完成组装与注释。",
+      "necessity": "单基因研究无法解释复杂疾病，医学与生物学需要完整参考基因组。",
+      "impact": "基因组计划推动高通量测序成本骤降，开启精准医学、群体遗传学与直接面向消费者的基因检测。",
+      "materials": [
+        { "title": "《人类基因组计划》", "kind": "book", "note": "测序技术与基因组医学", "url": "" },
+        { "title": "人类基因组计划（维基百科）", "kind": "doc", "note": "测序、组装与意义", "url": "https://zh.wikipedia.org/wiki/人类基因组计划" }
+      ],
+      "tags": ["基因组", "测序", "精准医学"],
+      "sortOrder": 153
+    },
+    {
+      "id": "social_network",
+      "eraId": "information",
+      "domainId": "society",
+      "parentId": "world_wide_web",
+      "name": "社交网络",
+      "yearLabel": "2004 年",
+      "yearValue": 2004,
+      "summary": "把人际关系与内容发布搬到线上，信息传播从机构广播转向人际网络扩散。",
+      "principle": "用户关系图谱与内容流构成网络，推荐算法按互动概率排序；病毒式传播依赖网络中心节点与情绪触发。",
+      "necessity": "传统媒体单向广播，个体需要低成本表达、连接与组织社群的工具。",
+      "impact": "社交网络重塑公共舆论、政治动员、商业营销与个人身份表达，同时带来信息茧房与隐私问题。",
+      "materials": [
+        { "title": "《社交网络分析》", "kind": "book", "note": "关系图谱与传播机制", "url": "" },
+        { "title": "社交网络服务（维基百科）", "kind": "doc", "note": "社交平台与信息扩散", "url": "https://zh.wikipedia.org/wiki/社交网络服务" }
+      ],
+      "tags": ["社交", "平台", "传播"],
+      "sortOrder": 154
+    },
+    {
+      "id": "deep_learning",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "neural_network",
+      "name": "深度学习",
+      "yearLabel": "2006 年",
+      "yearValue": 2006,
+      "summary": "用深层网络与大数据自动学习分层特征，感知任务从手工规则转向端到端训练。",
+      "principle": "多层非线性变换逐级抽象特征，反向传播计算梯度，GPU 并行加速训练；大数据与正则化缓解过拟合。",
+      "necessity": "传统机器学习依赖人工特征，图像、语音与自然语言的高维模式难以手工描述。",
+      "impact": "深度学习引爆语音识别、计算机视觉与自然语言处理，成为当代人工智能的核心范式。",
+      "materials": [
+        { "title": "《深度学习》", "kind": "book", "note": "Goodfellow 等，深度网络原理", "url": "" },
+        { "title": "深度学习（维基百科）", "kind": "doc", "note": "多层表示学习与训练", "url": "https://zh.wikipedia.org/wiki/深度学习" }
+      ],
+      "tags": ["AI", "表示学习", "GPU"],
+      "sortOrder": 155
+    },
+    {
+      "id": "cloud_computing",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "internet",
+      "name": "云计算",
+      "yearLabel": "2006 年",
+      "yearValue": 2006,
+      "summary": "把计算与存储资源池化并按需租用，算力从资产变成可弹性伸缩的公共服务。",
+      "principle": "虚拟化把物理服务器切分为隔离实例，编排系统按负载调度资源；对象存储与分布式网络提供弹性容量。",
+      "necessity": "企业自建机房利用率低、扩容慢，互联网业务需要应对突发流量与快速迭代。",
+      "impact": "云计算降低创业与数字化门槛，支撑移动互联网、大数据与人工智能的规模化。",
+      "materials": [
+        { "title": "《云计算架构》", "kind": "book", "note": "虚拟化、编排与弹性", "url": "" },
+        { "title": "云计算（维基百科）", "kind": "doc", "note": "资源池化与服务模式", "url": "https://zh.wikipedia.org/wiki/云计算" }
+      ],
+      "tags": ["算力", "虚拟化", "基础设施"],
+      "sortOrder": 156
+    },
+    {
+      "id": "smartphone",
+      "eraId": "information",
+      "domainId": "information",
+      "parentId": "mobile_phone",
+      "name": "智能手机",
+      "yearLabel": "2007 年",
+      "yearValue": 2007,
+      "summary": "把触屏、移动网络、传感器与应用生态集成到随身设备，计算与互联网随身化。",
+      "principle": "SoC 集成 CPU、GPU 与基带，触摸屏与传感器提供输入与情境感知，操作系统以应用沙箱管理权限与生命周期。",
+      "necessity": "功能机只能通话短信，移动互联网需要能运行应用、定位、拍照与支付的通用终端。",
+      "impact": "智能手机成为最普及的计算平台，催生移动应用经济、移动支付与随时随地在线。",
+      "materials": [
+        { "title": "《移动计算》", "kind": "book", "note": "移动系统与应用生态", "url": "" },
+        { "title": "智能手机（维基百科）", "kind": "doc", "note": "SoC、触屏与应用生态", "url": "https://zh.wikipedia.org/wiki/智能手机" }
+      ],
+      "tags": ["移动计算", "应用生态", "普及"],
+      "sortOrder": 157
+    },
+    {
+      "id": "llm",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "deep_learning",
+      "name": "大语言模型",
+      "yearLabel": "2017 年",
+      "yearValue": 2017,
+      "summary": "用海量文本与注意力机制训练通用语言模型，机器首次大规模掌握语言与常识。",
+      "principle": "Transformer 用自注意力并行建模长程依赖，在海量语料上做下一词预测；规模扩大后涌现推理、翻译与代码能力。",
+      "necessity": "传统自然语言处理按任务定制、泛化差，人机交互需要统一的语言理解与生成能力。",
+      "impact": "大语言模型成为通用认知接口，重塑搜索、编程、办公、教育与内容生产。",
+      "materials": [
+        { "title": "《Attention Is All You Need》", "kind": "paper", "note": "Transformer 原始论文", "url": "" },
+        { "title": "大型语言模型（维基百科）", "kind": "doc", "note": "预训练、注意力与涌现能力", "url": "https://zh.wikipedia.org/wiki/大型语言模型" }
+      ],
+      "tags": ["AI", "语言模型", "通用接口"],
+      "sortOrder": 158
+    },
+    {
+      "id": "multimodal_ai",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "llm",
+      "name": "多模态人工智能",
+      "yearLabel": "2021 年",
+      "yearValue": 2021,
+      "summary": "把文本、图像、语音与视频映射到统一表示，机器开始跨感官理解世界。",
+      "principle": "用对比学习把不同模态编码到共享向量空间，再以大模型对齐；跨模态注意力实现图文互生成与联合推理。",
+      "necessity": "真实世界信息天然多模态，单一文本接口无法支撑视觉问答、机器人感知与内容创作。",
+      "impact": "多模态模型成为具身智能、内容生成与人机交互的共同底座。",
+      "materials": [
+        { "title": "《多模态机器学习》", "kind": "book", "note": "表示学习与跨模态对齐", "url": "" },
+        { "title": "多模态学习（维基百科）", "kind": "doc", "note": "跨模态表示与融合", "url": "https://zh.wikipedia.org/wiki/多模态学习" }
+      ],
+      "tags": ["AI", "多模态", "感知"],
+      "sortOrder": 159
+    },
+    {
+      "id": "autonomous_agent",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "llm",
+      "name": "自主智能体",
+      "yearLabel": "2023 年",
+      "yearValue": 2023,
+      "summary": "让模型具备目标分解、工具调用与自我反思能力，AI 从回答问题走向完成任务。",
+      "principle": "以语言模型为规划器，结合记忆、工具接口与反馈循环；把任务拆为子步骤，执行后根据结果修正计划。",
+      "necessity": "单轮问答无法完成多步骤业务，用户需要能操作软件、检索资料并持续跟进的自动化助手。",
+      "impact": "智能体推动软件自动化与数字劳动分工，也带来权限、责任与失控风险。",
+      "materials": [
+        { "title": "《智能体系统导论》", "kind": "book", "note": "规划、工具调用与多智能体", "url": "" },
+        { "title": "智能体（维基百科）", "kind": "doc", "note": "自主决策与任务执行", "url": "https://zh.wikipedia.org/wiki/智能体" }
+      ],
+      "tags": ["AI", "自动化", "工具调用"],
+      "sortOrder": 160
+    },
+    {
+      "id": "agi",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "autonomous_agent",
+      "name": "通用人工智能",
+      "yearLabel": "约 2035 年",
+      "yearValue": 2035,
+      "summary": "在广泛认知任务上达到或超过人类水平，AI 从专用工具变为通用认知主体。",
+      "principle": "以大规模预训练、持续学习与世界模型为基础，结合推理、规划与自我改进；关键难题是样本效率、因果理解与价值对齐。",
+      "necessity": "专用模型迁移成本高，经济社会需要能跨领域学习与协作的通用智能。",
+      "impact": "AGI 可能重塑劳动、科研与治理，同时带来对齐、权力集中与存在性风险管理问题。",
+      "materials": [
+        { "title": "《通用人工智能》", "kind": "book", "note": "能力边界与对齐问题", "url": "" },
+        { "title": "通用人工智能（维基百科）", "kind": "doc", "note": "AGI 定义与争议", "url": "https://zh.wikipedia.org/wiki/通用人工智能" }
+      ],
+      "tags": ["AI", "通用智能", "对齐"],
+      "sortOrder": 161
+    },
+    {
+      "id": "quantum_computing",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "transistor",
+      "name": "量子计算",
+      "yearLabel": "2019 年",
+      "yearValue": 2019,
+      "summary": "用叠加与纠缠并行处理指数级状态空间，特定问题上突破经典计算极限。",
+      "principle": "量子比特可处于叠加态，量子门操作后通过干涉放大正确答案、抵消错误路径；测量坍缩读出结果，需极低温与纠错。",
+      "necessity": "大整数分解、量子化学模拟与组合优化超出经典计算机能力，材料与药物设计需要新算力。",
+      "impact": "量子计算可能颠覆密码学、药物研发与优化问题，也推动后量子密码迁移。",
+      "materials": [
+        { "title": "《量子计算与量子信息》", "kind": "book", "note": "量子比特、门与算法", "url": "" },
+        { "title": "量子计算机（维基百科）", "kind": "doc", "note": "叠加、纠缠与量子优势", "url": "https://zh.wikipedia.org/wiki/量子计算机" }
+      ],
+      "tags": ["量子", "计算", "算力"],
+      "sortOrder": 162
+    },
+    {
+      "id": "quantum_communication",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "public_key_crypto",
+      "name": "量子通信",
+      "yearLabel": "2016 年",
+      "yearValue": 2016,
+      "summary": "用单光子与量子态分发密钥，窃听行为会扰动量子态从而被检测。",
+      "principle": "量子密钥分发利用测量不可克隆定理：任何窃听都会改变量子态并暴露；结合一次一密实现信息论安全。",
+      "necessity": "公钥密码依赖计算难度，未来量子计算机可能破解，长期机密通信需要物理层安全保障。",
+      "impact": "量子通信为政务、金融与国防提供抗量子窃听的密钥分发手段。",
+      "materials": [
+        { "title": "《量子通信原理》", "kind": "book", "note": "QKD 与量子网络", "url": "" },
+        { "title": "量子密鑰分發（维基百科）", "kind": "doc", "note": "量子密钥分发机制", "url": "https://zh.wikipedia.org/wiki/量子密鑰分發" }
+      ],
+      "tags": ["量子", "安全", "通信"],
+      "sortOrder": 163
+    },
+    {
+      "id": "satellite_internet",
+      "eraId": "intelligent",
+      "domainId": "space",
+      "parentId": "satellite",
+      "name": "低轨卫星互联网",
+      "yearLabel": "2020 年",
+      "yearValue": 2020,
+      "summary": "用大规模低轨星座提供全球宽带，网络覆盖从人口密集区扩展到海洋与偏远地区。",
+      "principle": "低轨卫星时延低，星座组网实现连续覆盖；星间激光链路与地面网关构成天基骨干，相控阵终端跟踪过顶卫星。",
+      "necessity": "光纤与基站难以覆盖海洋、沙漠与灾区，全球连接需要天基接入层。",
+      "impact": "卫星互联网补全全球网络覆盖，也加剧轨道资源与天文观测竞争。",
+      "materials": [
+        { "title": "《卫星互联网》", "kind": "book", "note": "星座组网与天基接入", "url": "" },
+        { "title": "卫星互联网（维基百科）", "kind": "doc", "note": "低轨星座与宽带接入", "url": "https://zh.wikipedia.org/wiki/卫星互联网" }
+      ],
+      "tags": ["卫星", "宽带", "全球覆盖"],
+      "sortOrder": 164
+    },
+    {
+      "id": "autonomous_driving",
+      "eraId": "intelligent",
+      "domainId": "space",
+      "parentId": "automobile",
+      "name": "自动驾驶",
+      "yearLabel": "2020 年",
+      "yearValue": 2020,
+      "summary": "用传感器融合与决策规划替代人类驾驶，交通从人控转向系统控制。",
+      "principle": "激光雷达、摄像头与毫米波雷达融合感知环境，高精地图定位，预测模块估计他车意图，规划控制生成安全轨迹。",
+      "necessity": "人为失误是交通事故主因，物流与出行需要更低成本、更高利用率的运输方式。",
+      "impact": "自动驾驶可能重塑交通、保险、城市空间与就业，同时面临长尾场景与责任认定难题。",
+      "materials": [
+        { "title": "《自动驾驶技术》", "kind": "book", "note": "感知、预测与规划", "url": "" },
+        { "title": "自动驾驶汽车（维基百科）", "kind": "doc", "note": "分级与关键技术", "url": "https://zh.wikipedia.org/wiki/自动驾驶汽车" }
+      ],
+      "tags": ["交通", "AI", "传感器融合"],
+      "sortOrder": 165
+    },
+    {
+      "id": "humanoid_robot",
+      "eraId": "intelligent",
+      "domainId": "machine",
+      "parentId": "industrial_robot",
+      "name": "人形机器人",
+      "yearLabel": "2022 年",
+      "yearValue": 2022,
+      "summary": "以人类形态与双足行走适应既有环境，机器人从专用工位走向通用场景。",
+      "principle": "高扭矩密度关节与全身动力学控制实现平衡行走，视觉与语言模型提供任务理解；灵巧手完成抓取与操作。",
+      "necessity": "工厂与家庭环境按人体尺度设计，专用机器人难以覆盖多样任务，劳动力短缺推动通用替代。",
+      "impact": "人形机器人有望进入制造、物流、照护与家庭服务，成为具身智能的主要载体。",
+      "materials": [
+        { "title": "《人形机器人》", "kind": "book", "note": "双足运动与全身控制", "url": "" },
+        { "title": "人形机器人（维基百科）", "kind": "doc", "note": "形态、驱动与控制", "url": "https://zh.wikipedia.org/wiki/人形机器人" }
+      ],
+      "tags": ["机器人", "具身", "通用平台"],
+      "sortOrder": 166
+    },
+    {
+      "id": "embodied_ai",
+      "eraId": "intelligent",
+      "domainId": "machine",
+      "parentId": "humanoid_robot",
+      "name": "具身智能",
+      "yearLabel": "约 2028 年",
+      "yearValue": 2028,
+      "summary": "让智能体通过身体与环境交互学习，感知、行动与认知形成闭环。",
+      "principle": "以视觉—语言—动作模型把感知映射为动作，通过仿真与真实交互采集数据；强化学习与模仿学习联合优化策略。",
+      "necessity": "纯文本模型缺乏物理常识，真实操作任务需要在交互中学习因果与动力学。",
+      "impact": "具身智能推动机器人在非结构化环境中工作，是通用机器人的关键能力。",
+      "materials": [
+        { "title": "《具身智能》", "kind": "book", "note": "感知—行动闭环与学习", "url": "" },
+        { "title": "具身智能（维基百科）", "kind": "doc", "note": "身体与环境中的智能", "url": "https://zh.wikipedia.org/wiki/具身智能" }
+      ],
+      "tags": ["机器人", "强化学习", "物理交互"],
+      "sortOrder": 167
+    },
+    {
+      "id": "crispr",
+      "eraId": "intelligent",
+      "domainId": "life",
+      "parentId": "genetic_engineering",
+      "name": "CRISPR 基因编辑",
+      "yearLabel": "2012 年",
+      "yearValue": 2012,
+      "summary": "用可编程 RNA 引导核酸酶精确切割 DNA，基因编辑变得廉价、精准、可普及。",
+      "principle": "向导 RNA 与目标 DNA 互补配对，Cas 核酸酶在特定位点切断双链，细胞修复时引入插入、删除或替换。",
+      "necessity": "早期基因打靶效率低、成本高，医学与农业需要可定向、可多重编辑的工具。",
+      "impact": "CRISPR 加速遗传病治疗、作物改良与基础研究，同时引发基因编辑伦理争议。",
+      "materials": [
+        { "title": "《CRISPR 基因编辑》", "kind": "book", "note": "机制、应用与伦理", "url": "" },
+        { "title": "CRISPR（维基百科）", "kind": "doc", "note": "向导 RNA 与 Cas 核酸酶", "url": "https://zh.wikipedia.org/wiki/CRISPR" }
+      ],
+      "tags": ["基因编辑", "生物技术", "医学"],
+      "sortOrder": 168
+    },
+    {
+      "id": "mrna_vaccine",
+      "eraId": "intelligent",
+      "domainId": "life",
+      "parentId": "vaccine",
+      "name": "mRNA 疫苗",
+      "yearLabel": "2020 年",
+      "yearValue": 2020,
+      "summary": "把遗传指令直接送入细胞合成抗原，疫苗开发周期从数年压缩到数月。",
+      "principle": "脂质纳米粒包裹 mRNA 进入细胞，核糖体翻译出抗原蛋白并呈递给免疫系统；序列可快速替换以应对变异。",
+      "necessity": "传统疫苗依赖细胞培养或鸡胚，研发与扩产慢，突发疫情需要快速响应平台。",
+      "impact": "mRNA 平台加速传染病应对，并向肿瘤疫苗与蛋白替代治疗扩展。",
+      "materials": [
+        { "title": "《mRNA 疫苗》", "kind": "book", "note": "脂质纳米粒与免疫机制", "url": "" },
+        { "title": "mRNA疫苗（维基百科）", "kind": "doc", "note": "作用机制与平台优势", "url": "https://zh.wikipedia.org/wiki/MRNA疫苗" }
+      ],
+      "tags": ["疫苗", "平台技术", "公共卫生"],
+      "sortOrder": 169
+    },
+    {
+      "id": "synthetic_biology",
+      "eraId": "intelligent",
+      "domainId": "life",
+      "parentId": "genetic_engineering",
+      "name": "合成生物学",
+      "yearLabel": "2010 年",
+      "yearValue": 2010,
+      "summary": "把基因元件标准化、模块化，像设计电路一样设计生命功能。",
+      "principle": "以启动子、编码序列与调控元件构建基因线路，导入底盘细胞执行逻辑与代谢通路；迭代设计与自动化实验加速优化。",
+      "necessity": "传统生物工程依赖试错，医药、材料与能源需要可编程、可预测的生物制造。",
+      "impact": "合成生物学生产药物、生物材料与燃料，并推动生物安全与生物安全治理。",
+      "materials": [
+        { "title": "《合成生物学》", "kind": "book", "note": "标准化元件与基因线路", "url": "" },
+        { "title": "合成生物学（维基百科）", "kind": "doc", "note": "工程化设计与应用", "url": "https://zh.wikipedia.org/wiki/合成生物学" }
+      ],
+      "tags": ["生物工程", "可编程", "生物制造"],
+      "sortOrder": 170
+    },
+    {
+      "id": "bci",
+      "eraId": "intelligent",
+      "domainId": "life",
+      "parentId": "neural_network",
+      "name": "脑机接口",
+      "yearLabel": "2024 年",
+      "yearValue": 2024,
+      "summary": "直接读取或刺激神经信号，在神经系统与外部设备之间建立通信通道。",
+      "principle": "电极阵列记录神经元电活动，解码算法把信号映射为运动意图；刺激电极可向神经输入感觉反馈。",
+      "necessity": "瘫痪、渐冻症等患者失去运动与沟通能力，需要绕过受损通路的替代通道。",
+      "impact": "脑机接口有望恢复感觉运动功能，并引发神经数据隐私与身份边界问题。",
+      "materials": [
+        { "title": "《脑机接口》", "kind": "book", "note": "神经信号与解码", "url": "" },
+        { "title": "脑机接口（维基百科）", "kind": "doc", "note": "记录、刺激与解码", "url": "https://zh.wikipedia.org/wiki/脑机接口" }
+      ],
+      "tags": ["神经科学", "医疗", "人机融合"],
+      "sortOrder": 171
+    },
+    {
+      "id": "cell_therapy",
+      "eraId": "intelligent",
+      "domainId": "life",
+      "parentId": "modern_surgery",
+      "name": "细胞治疗与免疫疗法",
+      "yearLabel": "2017 年",
+      "yearValue": 2017,
+      "summary": "改造或筛选活细胞作为药物，癌症治疗从杀伤肿瘤转向调动免疫系统。",
+      "principle": "CAR-T 把患者 T 细胞改造为识别肿瘤抗原的效应细胞，扩增后回输；免疫检查点抑制剂解除 T 细胞抑制信号。",
+      "necessity": "传统放化疗缺乏特异性、副作用大，复发难治肿瘤需要精准且持久的治疗手段。",
+      "impact": "细胞治疗在血液肿瘤中显著有效，并推动通用型细胞、实体瘤与再生医学研究。",
+      "materials": [
+        { "title": "《肿瘤免疫学》", "kind": "book", "note": "CAR-T 与免疫检查点", "url": "" },
+        { "title": "CAR-T（维基百科）", "kind": "doc", "note": "嵌合抗原受体 T 细胞疗法", "url": "https://zh.wikipedia.org/wiki/嵌合抗原受体T细胞" }
+      ],
+      "tags": ["免疫治疗", "细胞工程", "肿瘤"],
+      "sortOrder": 172
+    },
+    {
+      "id": "fusion",
+      "eraId": "intelligent",
+      "domainId": "energy",
+      "parentId": "nuclear_fission",
+      "name": "可控核聚变",
+      "yearLabel": "约 2035 年",
+      "yearValue": 2035,
+      "summary": "让轻核在极高温下聚合并持续输出能量，目标是近乎无限的清洁基荷电力。",
+      "principle": "氘氚等离子体被磁场或惯性约束，达到上亿度并满足劳森判据；聚变释放中子与能量，氚增殖层维持燃料循环。",
+      "necessity": "裂变能受燃料与废料约束，太阳能与风能间歇，文明需要高密度、低碳、稳定的终极能源。",
+      "impact": "聚变若商业化，将显著缓解能源稀缺与碳排放，并支撑星际航行与大规模海水淡化。",
+      "materials": [
+        { "title": "《聚变工程》", "kind": "book", "note": "磁约束、惯性约束与材料", "url": "" },
+        { "title": "核聚变（维基百科）", "kind": "doc", "note": "聚变反应与约束方式", "url": "https://zh.wikipedia.org/wiki/核聚变" }
+      ],
+      "tags": ["聚变", "清洁能源", "终极能源"],
+      "sortOrder": 173
+    },
+    {
+      "id": "solid_state_battery",
+      "eraId": "intelligent",
+      "domainId": "energy",
+      "parentId": "lithium_battery",
+      "name": "固态电池",
+      "yearLabel": "2025 年",
+      "yearValue": 2025,
+      "summary": "用固态电解质替代可燃液体，电池在能量密度与安全性上同时跃升。",
+      "principle": "固态电解质传导离子并抑制锂枝晶，可匹配金属锂负极；更高电压正极与更少封装提升能量密度。",
+      "necessity": "液态锂电池存在热失控风险与能量密度上限，电动车与储能需要更安全、更轻的电源。",
+      "impact": "固态电池推动长续航电动车、航空电气化与电网级储能。",
+      "materials": [
+        { "title": "《固态电池》", "kind": "book", "note": "电解质、界面与安全", "url": "" },
+        { "title": "固态电池（维基百科）", "kind": "doc", "note": "固态电解质与金属锂负极", "url": "https://zh.wikipedia.org/wiki/固态电池" }
+      ],
+      "tags": ["储能", "电池", "安全"],
+      "sortOrder": 174
+    },
+    {
+      "id": "green_hydrogen",
+      "eraId": "intelligent",
+      "domainId": "energy",
+      "parentId": "photovoltaic",
+      "name": "绿氢与电解制氢",
+      "yearLabel": "2023 年",
+      "yearValue": 2023,
+      "summary": "用可再生电力电解水制氢，把间歇电能转化为可储存、可运输的化学燃料。",
+      "principle": "电解槽通电使水在阴极还原为氢、阳极氧化为氧；质子交换膜或碱性电解质决定效率与成本。",
+      "necessity": "风光发电波动大且难以直接用于重工业与远洋航运，需要能量载体进行跨时空转移。",
+      "impact": "绿氢连接电力与化工、钢铁、航运，是重工业脱碳的关键路径。",
+      "materials": [
+        { "title": "《氢能技术》", "kind": "book", "note": "电解、储运与燃料电池", "url": "" },
+        { "title": "绿氢（维基百科）", "kind": "doc", "note": "电解水与低碳氢", "url": "https://zh.wikipedia.org/wiki/绿氢" }
+      ],
+      "tags": ["氢能", "储能", "脱碳"],
+      "sortOrder": 175
+    },
+    {
+      "id": "ai_governance",
+      "eraId": "intelligent",
+      "domainId": "society",
+      "parentId": "united_nations",
+      "name": "人工智能治理",
+      "yearLabel": "2024 年",
+      "yearValue": 2024,
+      "summary": "用法律、标准与国际协调约束 AI 风险，把技术能力纳入可问责的社会框架。",
+      "principle": "分级分类监管高风险应用，要求透明度、数据治理与人类监督；国际条约与行业标准协调跨境模型行为。",
+      "necessity": "AI 在就业、隐私、偏见与安全上的外部性超出企业自律能力，公众需要可追责的治理机制。",
+      "impact": "AI 治理决定技术扩散速度与权力分布，是智能时代制度竞争的核心议题。",
+      "materials": [
+        { "title": "《人工智能治理》", "kind": "book", "note": "风险分级与监管框架", "url": "" },
+        { "title": "人工智能治理（维基百科）", "kind": "doc", "note": "政策、伦理与合规", "url": "https://zh.wikipedia.org/wiki/人工智能治理" }
+      ],
+      "tags": ["治理", "伦理", "制度"],
+      "sortOrder": 176
+    },
+    {
+      "id": "reusable_rocket",
+      "eraId": "intelligent",
+      "domainId": "space",
+      "parentId": "rocket",
+      "name": "可重复使用火箭",
+      "yearLabel": "2015 年",
+      "yearValue": 2015,
+      "summary": "让一级火箭垂直回收复用，进入太空的边际成本大幅下降。",
+      "principle": "火箭一级分离后通过栅格舵与发动机反推调整姿态，精确着陆回收；检测翻修后再次飞行，摊薄制造成本。",
+      "necessity": "一次性火箭昂贵，发射成本限制卫星星座、科研与商业航天规模。",
+      "impact": "可复用火箭降低太空准入门槛，支撑卫星互联网与深空探索商业化。",
+      "materials": [
+        { "title": "《可重复使用运载器》", "kind": "book", "note": "回收、复用与成本", "url": "" },
+        { "title": "可重复使用运载火箭（维基百科）", "kind": "doc", "note": "垂直回收与复用技术", "url": "https://zh.wikipedia.org/wiki/可重复使用运载火箭" }
+      ],
+      "tags": ["航天", "复用", "成本革命"],
+      "sortOrder": 177
+    },
+    {
+      "id": "moon_base",
+      "eraId": "intelligent",
+      "domainId": "space",
+      "parentId": "moon_landing",
+      "name": "月球基地",
+      "yearLabel": "约 2030 年",
+      "yearValue": 2030,
+      "summary": "在月球建立长期驻留设施，利用本地资源支撑科研、能源与深空中转。",
+      "principle": "月壤 3D 打印与就地资源利用减少地球补给，太阳能与核电源供能，封闭生命保障循环水与空气。",
+      "necessity": "登月任务短暂且昂贵，长期科研、资源开发与火星任务需要可持续的地外落脚点。",
+      "impact": "月球基地是文明成为多行星物种的第一块跳板，并推动资源与生命保障技术。",
+      "materials": [
+        { "title": "《月球基地设计》", "kind": "book", "note": "就地资源与生命保障", "url": "" },
+        { "title": "月球基地（维基百科）", "kind": "doc", "note": "驻留设施与资源利用", "url": "https://zh.wikipedia.org/wiki/月球基地" }
+      ],
+      "tags": ["航天", "地外驻留", "资源利用"],
+      "sortOrder": 178
+    },
+    {
+      "id": "mars_colony",
+      "eraId": "intelligent",
+      "domainId": "space",
+      "parentId": "moon_base",
+      "name": "火星殖民",
+      "yearLabel": "约 2040 年",
+      "yearValue": 2040,
+      "summary": "在火星建立自给自足的定居点，文明首次尝试在地球之外长期繁衍。",
+      "principle": "利用火星大气二氧化碳与冰制造推进剂和氧气，封闭生态与温室农业提供食物；辐射屏蔽与低重力健康管理是关键。",
+      "necessity": "单一行星生存存在灭绝风险，长期探索需要从驻留走向自持的殖民地。",
+      "impact": "火星殖民推动行星工程、封闭生态与深空医学，并引发地外治理与伦理问题。",
+      "materials": [
+        { "title": "《火星移民》", "kind": "book", "note": "生命保障与行星工程", "url": "" },
+        { "title": "火星殖民（维基百科）", "kind": "doc", "note": "定居设想与技术挑战", "url": "https://zh.wikipedia.org/wiki/火星殖民" }
+      ],
+      "tags": ["航天", "殖民", "封闭生态"],
+      "sortOrder": 179
+    },
+    {
+      "id": "space_solar",
+      "eraId": "intelligent",
+      "domainId": "energy",
+      "parentId": "satellite",
+      "name": "空间太阳能电站",
+      "yearLabel": "约 2035 年",
+      "yearValue": 2035,
+      "summary": "在轨道收集不受天气与昼夜影响的太阳能，用微波或激光传回地面。",
+      "principle": "大型光伏阵列在同步轨道持续发电，经微波发射天线与地面整流天线实现无线能量传输；波束控制保证效率与安全。",
+      "necessity": "地面光伏受昼夜、云层与土地限制，基荷电力需要更稳定的清洁来源。",
+      "impact": "空间太阳能可实现全天候清洁基荷，但发射成本与在轨组装仍是瓶颈。",
+      "materials": [
+        { "title": "《空间太阳能电站》", "kind": "book", "note": "无线能量传输与在轨组装", "url": "" },
+        { "title": "空间太阳能（维基百科）", "kind": "doc", "note": "天基发电与微波传输", "url": "https://zh.wikipedia.org/wiki/空间太阳能" }
+      ],
+      "tags": ["天基能源", "无线传输", "清洁电力"],
+      "sortOrder": 180
+    },
+    {
+      "id": "6g",
+      "eraId": "intelligent",
+      "domainId": "information",
+      "parentId": "mobile_phone",
+      "name": "6G 与空天地一体网络",
+      "yearLabel": "约 2030 年",
+      "yearValue": 2030,
+      "summary": "把地面蜂窝、卫星与感知能力融合，通信从连接人扩展到连接万物与智能。",
+      "principle": "太赫兹与智能超表面提升带宽，非地面网络补盲，通感一体化让基站同时通信与感知；AI 原生调度网络资源。",
+      "necessity": "自动驾驶、全息通信与远程作业需要超低时延、全域覆盖与高可靠连接。",
+      "impact": "6G 将成为物理世界与数字世界融合的神经系统，支撑具身智能与数字孪生。",
+      "materials": [
+        { "title": "《6G 愿景与技术》", "kind": "book", "note": "太赫兹、通感一体与空天地网络", "url": "" },
+        { "title": "6G（维基百科）", "kind": "doc", "note": "下一代移动通信愿景", "url": "https://zh.wikipedia.org/wiki/6G" }
+      ],
+      "tags": ["通信", "空天地一体", "通感"],
+      "sortOrder": 181
+    },
+    {
+      "id": "asteroid_mining",
+      "eraId": "interstellar",
+      "domainId": "space",
+      "parentId": "reusable_rocket",
+      "name": "小行星采矿",
+      "yearLabel": "约 2060 年",
+      "yearValue": 2060,
+      "summary": "在小行星上开采金属与水冰，把资源供给从行星地表扩展到太阳系。",
+      "principle": "近地小行星含铂族金属与水冰，水可电解为氢氧推进剂；无人探测器附着、开采并在轨加工，避免深重力井运输成本。",
+      "necessity": "地球稀有金属储量有限，深空任务需要就地获取水与推进剂以降低补给成本。",
+      "impact": "小行星采矿可能重塑资源经济，并推动在轨制造与太空基础设施建设。",
+      "materials": [
+        { "title": "《小行星采矿》", "kind": "book", "note": "资源评估与原位利用", "url": "" },
+        { "title": "小行星采矿（维基百科）", "kind": "doc", "note": "太空资源开发", "url": "https://zh.wikipedia.org/wiki/小行星采矿" }
+      ],
+      "tags": ["太空资源", "原位利用", "采矿业"],
+      "sortOrder": 182
+    },
+    {
+      "id": "synthetic_ecosystem",
+      "eraId": "interstellar",
+      "domainId": "life",
+      "parentId": "synthetic_biology",
+      "name": "人工生态系统",
+      "yearLabel": "约 2060 年",
+      "yearValue": 2060,
+      "summary": "用工程化生物与闭环物质循环维持地外栖息地，生命保障从补给转向自持。",
+      "principle": "生产者、消费者与分解者构成闭环，微生物与植物协同循环碳、氮、水；传感器与自动控制调节环境参数。",
+      "necessity": "长期太空驻留无法依赖地球补给，封闭环境需要稳定、可恢复的生态服务。",
+      "impact": "人工生态是星际航行与地外殖民的前提，也为地球生态修复提供方法。",
+      "materials": [
+        { "title": "《封闭生态系统》", "kind": "book", "note": "生物再生生命保障", "url": "" },
+        { "title": "生物圈2号（维基百科）", "kind": "doc", "note": "封闭生态实验与教训", "url": "https://zh.wikipedia.org/wiki/生物圈二号" }
+      ],
+      "tags": ["生态工程", "闭环", "生命保障"],
+      "sortOrder": 183
+    },
+    {
+      "id": "space_elevator",
+      "eraId": "interstellar",
+      "domainId": "space",
+      "parentId": "bessemer_steel",
+      "name": "太空电梯",
+      "yearLabel": "约 2065 年",
+      "yearValue": 2065,
+      "summary": "用连接地面与同步轨道的缆绳把载荷直接提升入轨，绕开火箭的燃料成本。",
+      "principle": "缆绳在同步轨道以上受离心力、以下受重力，张力由材料比强度决定；攀爬器沿缆绳上升，能量可由地面供给。",
+      "necessity": "火箭入轨成本高且运力受限，大规模太空工业化需要低成本、高频次的运输通道。",
+      "impact": "太空电梯若实现，将把太空运输从「爆炸式」变为「电梯式」，极大加速太空经济。",
+      "materials": [
+        { "title": "《太空电梯》", "kind": "book", "note": "材料强度与轨道力学", "url": "" },
+        { "title": "太空电梯（维基百科）", "kind": "doc", "note": "结构原理与材料挑战", "url": "https://zh.wikipedia.org/wiki/太空电梯" }
+      ],
+      "tags": ["太空运输", "材料极限", "基础设施"],
+      "sortOrder": 184
+    },
+    {
+      "id": "nano_manufacturing",
+      "eraId": "interstellar",
+      "domainId": "machine",
+      "parentId": "3d_printing",
+      "name": "分子纳米制造",
+      "yearLabel": "约 2070 年",
+      "yearValue": 2070,
+      "summary": "在分子尺度按设计组装物质，制造精度从毫米级推进到原子级。",
+      "principle": "以扫描探针、自组装分子与可控化学反应逐原子构建结构；复制与模板机制实现大规模并行制造。",
+      "necessity": "传统制造受材料缺陷与加工精度限制，极端性能材料与微型器件需要原子级控制。",
+      "impact": "纳米制造可能带来材料性能跃升与按需生产，也带来武器化与灰色黏质风险。",
+      "materials": [
+        { "title": "《纳米制造》", "kind": "book", "note": "分子组装与自下而上制造", "url": "" },
+        { "title": "纳米技术（维基百科）", "kind": "doc", "note": "分子尺度制造", "url": "https://zh.wikipedia.org/wiki/纳米技术" }
+      ],
+      "tags": ["纳米", "制造", "原子级"],
+      "sortOrder": 185
+    },
+    {
+      "id": "longevity_escape",
+      "eraId": "interstellar",
+      "domainId": "life",
+      "parentId": "cell_therapy",
+      "name": "长寿逃逸速度",
+      "yearLabel": "约 2070 年",
+      "yearValue": 2070,
+      "summary": "医学进步速度超过衰老速度，人类寿命预期开始持续延长而非趋近上限。",
+      "principle": "通过清除衰老细胞、修复线粒体与表观遗传、补充干细胞与器官替换，逐项降低衰老损伤累积速率。",
+      "necessity": "老龄化带来医疗与养老金压力，个体也有延长健康寿命的强需求。",
+      "impact": "长寿技术将重塑人口结构、劳动市场与代际关系，并加剧公平获取问题。",
+      "materials": [
+        { "title": "《衰老生物学》", "kind": "book", "note": "衰老标志与干预", "url": "" },
+        { "title": "长寿逃逸速度（维基百科）", "kind": "doc", "note": "寿命延长理论", "url": "https://zh.wikipedia.org/wiki/长寿逃逸速度" }
+      ],
+      "tags": ["长寿", "再生医学", "人口"],
+      "sortOrder": 186
+    },
+    {
+      "id": "antimatter",
+      "eraId": "interstellar",
+      "domainId": "energy",
+      "parentId": "fusion",
+      "name": "反物质能源",
+      "yearLabel": "约 2080 年",
+      "yearValue": 2080,
+      "summary": "用物质与反物质湮灭释放能量，单位质量能量密度达到理论极限。",
+      "principle": "正反粒子相遇湮灭，质量按质能方程完全转化为能量；需用电磁场长时间约束带电反粒子并控制湮灭速率。",
+      "necessity": "聚变仍受燃料与反应堆质量限制，星际航行需要极高能量密度与轻量化推进。",
+      "impact": "反物质是星际推进与超大型能源的潜在方案，但生产、储存与成本仍是巨大障碍。",
+      "materials": [
+        { "title": "《反物质物理学》", "kind": "book", "note": "湮灭、约束与应用", "url": "" },
+        { "title": "反物质（维基百科）", "kind": "doc", "note": "湮灭能量与储存", "url": "https://zh.wikipedia.org/wiki/反物质" }
+      ],
+      "tags": ["反物质", "能量密度", "星际推进"],
+      "sortOrder": 187
+    },
+    {
+      "id": "interstellar_internet",
+      "eraId": "interstellar",
+      "domainId": "information",
+      "parentId": "quantum_communication",
+      "name": "星际量子通信网络",
+      "yearLabel": "约 2080 年",
+      "yearValue": 2080,
+      "summary": "用量子中继与定向光链路连接恒星际节点，在极远距离维持安全通信。",
+      "principle": "量子中继器通过纠缠交换延长传输距离，自由空间光链路克服射频衰减；量子存储与纠错维持相干性。",
+      "necessity": "星际距离导致信号衰减与延迟极大，传统射频与公钥加密难以支撑安全通信。",
+      "impact": "星际通信网络是跨恒星系文明协作与知识共享的技术前提。",
+      "materials": [
+        { "title": "《量子网络》", "kind": "book", "note": "纠缠分发与中继", "url": "" },
+        { "title": "量子网络（维基百科）", "kind": "doc", "note": "量子中继与通信", "url": "https://zh.wikipedia.org/wiki/量子网络" }
+      ],
+      "tags": ["量子", "星际通信", "网络"],
+      "sortOrder": 188
+    },
+    {
+      "id": "dyson_sphere",
+      "eraId": "interstellar",
+      "domainId": "energy",
+      "parentId": "space_solar",
+      "name": "戴森球",
+      "yearLabel": "约 2100 年",
+      "yearValue": 2100,
+      "summary": "用巨型轨道结构收集恒星全部辐射能，文明能量利用规模跃升到恒星量级。",
+      "principle": "在恒星周围部署大量太阳能收集器或卫星群，通过无线传输或反射把能量送往使用点；结构稳定性与材料强度是核心约束。",
+      "necessity": "行星接收的恒星能量仅占总辐射的极小部分，恒星际文明需要量级更高的能量预算。",
+      "impact": "戴森球是卡尔达肖夫指数的关键门槛，也提供地外文明探测的观测特征。",
+      "materials": [
+        { "title": "《戴森球》", "kind": "book", "note": "恒星能量收集与文明尺度", "url": "" },
+        { "title": "戴森球（维基百科）", "kind": "doc", "note": "巨型结构与能量收集", "url": "https://zh.wikipedia.org/wiki/戴森球" }
+      ],
+      "tags": ["恒星能源", "巨型结构", "文明尺度"],
+      "sortOrder": 189
+    },
+    {
+      "id": "mind_upload",
+      "eraId": "interstellar",
+      "domainId": "information",
+      "parentId": "bci",
+      "name": "意识上传",
+      "yearLabel": "约 2100 年",
+      "yearValue": 2100,
+      "summary": "把神经活动映射为可计算结构，探索意识脱离生物体延续的可能。",
+      "principle": "高分辨率神经成像与连接组重建建立结构图谱，计算模型模拟神经元动力学；需解决身份连续性、复制与验证问题。",
+      "necessity": "生物体寿命与星际旅行生理限制促使文明探索非生物载体上的智能延续。",
+      "impact": "意识上传挑战法律主体、伦理与文明形态，是高度不确定的前沿设想。",
+      "materials": [
+        { "title": "《连接组与意识》", "kind": "book", "note": "神经映射与计算模型", "url": "" },
+        { "title": "意识上传（维基百科）", "kind": "doc", "note": "设想与技术挑战", "url": "https://zh.wikipedia.org/wiki/意识上传" }
+      ],
+      "tags": ["神经科学", "计算", "伦理"],
+      "sortOrder": 190
+    },
+    {
+      "id": "interstellar_ship",
+      "eraId": "interstellar",
+      "domainId": "space",
+      "parentId": "antimatter",
+      "name": "星际飞船",
+      "yearLabel": "约 2120 年",
+      "yearValue": 2120,
+      "summary": "以反物质或聚变推进跨越数光年，把文明的活动范围扩展到邻近恒星系。",
+      "principle": "高比冲推进器把飞船加速到光速的显著比例，需解决长期生命保障、辐射屏蔽、星际介质减速与自主导航。",
+      "necessity": "太阳系资源与生存空间有限，长期文明延续需要恒星际迁徙能力。",
+      "impact": "星际飞船是文明从行星文明迈向恒星文明的关键工程，时间尺度跨越数代人。",
+      "materials": [
+        { "title": "《星际航行》", "kind": "book", "note": "推进、生命保障与导航", "url": "" },
+        { "title": "星际飞船（维基百科）", "kind": "doc", "note": "恒星际推进设想", "url": "https://zh.wikipedia.org/wiki/星际飞船" }
+      ],
+      "tags": ["星际航行", "推进", "长期生存"],
+      "sortOrder": 191
+    },
+    {
+      "id": "post_scarcity",
+      "eraId": "interstellar",
+      "domainId": "society",
+      "parentId": "ai_governance",
+      "name": "后稀缺经济",
+      "yearLabel": "约 2150 年",
+      "yearValue": 2150,
+      "summary": "当自动化与能源近乎无限，经济组织从稀缺分配转向使用权与意义生产。",
+      "principle": "高度自动化降低边际生产成本，能源与材料约束缓解；分配机制转向基本收入、公共资源与声誉/贡献体系。",
+      "necessity": "AI 与机器人可能替代大部分常规劳动，传统以工资和稀缺价格为核心的经济制度面临结构性挑战。",
+      "impact": "后稀缺经济重新定义工作、身份与公平，是智能文明治理的核心议题。",
+      "materials": [
+        { "title": "《后稀缺社会》", "kind": "book", "note": "自动化、分配与意义", "url": "" },
+        { "title": "后稀缺（维基百科）", "kind": "doc", "note": "经济形态设想", "url": "https://zh.wikipedia.org/wiki/后稀缺" }
+      ],
+      "tags": ["经济制度", "自动化", "分配"],
+      "sortOrder": 192
+    },
+    {
+      "id": "stellar_civilization",
+      "eraId": "interstellar",
+      "domainId": "society",
+      "parentId": "dyson_sphere",
+      "name": "恒星文明",
+      "yearLabel": "约 2200 年",
+      "yearValue": 2200,
+      "summary": "以恒星系为基本活动单元，文明在能量、空间与时间尺度上完成跃迁。",
+      "principle": "以戴森结构获取恒星能量，以星际飞船与通信网络连接多恒星系，以自复制机器与人工生态维持扩张。",
+      "necessity": "单一行星与单一恒星资源无法支撑长期指数增长，文明需要跨恒星系的资源与生存冗余。",
+      "impact": "恒星文明是当前可推演的技术演化终点，也提醒人类关注扩张的伦理与宇宙环境责任。",
+      "materials": [
+        { "title": "《卡尔达肖夫指数》", "kind": "doc", "note": "文明能量尺度分类", "url": "https://zh.wikipedia.org/wiki/卡尔达肖夫指数" },
+        { "title": "《大历史》", "kind": "book", "note": "从宇宙到文明的尺度视角", "url": "" }
+      ],
+      "tags": ["文明尺度", "恒星系", "长期演化"],
+      "sortOrder": 193
+    },
+    {
+      "id": "physics",
+      "eraId": "renaissance",
+      "domainId": "fundamental",
+      "parentId": "mathematics",
+      "name": "物理学",
+      "yearLabel": "1687 年",
+      "yearValue": 1687,
+      "summary": "用数学语言描述运动、力与能量，把自然现象压缩为可预测的定律，成为所有工程技术的共同底座。",
+      "principle": "从可重复实验提炼守恒量与相互作用规律，再用微积分等数学工具建立模型；模型给出可检验预言，实验误差反向约束理论。",
+      "necessity": "仅靠经验配方无法解释「为什么有效」，也无法迁移到新场景；工程需要可计算、可外推的规律。",
+      "impact": "物理为化学、生物、材料、能源与航天提供基本方程，是技术从技艺走向科学的分水岭。",
+      "materials": [
+        { "title": "《自然哲学的数学原理》", "kind": "book", "note": "牛顿，经典力学的公理化起点", "url": "" },
+        { "title": "《费曼物理学讲义》", "kind": "book", "note": "从守恒律到统计与量子", "url": "" }
+      ],
+      "tags": ["基础学科", "力学", "数学建模"],
+      "sortOrder": 194
+    },
+    {
+      "id": "chemistry",
+      "eraId": "industrial",
+      "domainId": "fundamental",
+      "parentId": "physics",
+      "name": "化学",
+      "yearLabel": "1789 年",
+      "yearValue": 1789,
+      "summary": "以元素、原子与反应方程式描述物质转化，材料与药物从试错配方变为可设计的分子科学。",
+      "principle": "物质由元素按定比组成，化学反应遵循质量与电荷守恒；键能、浓度、温度与催化剂决定反应速率与平衡方向。",
+      "necessity": "炼金术与经验工艺无法预测新物质性质，工业需要可复现、可放大的合成路线。",
+      "impact": "化学支撑化肥、医药、材料、电池与合成生物，是物质文明的核心基础学科。",
+      "materials": [
+        { "title": "《化学原理》", "kind": "book", "note": "原子结构、化学键与反应", "url": "" },
+        { "title": "化学（维基百科）", "kind": "doc", "note": "元素、反应与化学学科", "url": "https://zh.wikipedia.org/wiki/化学" }
+      ],
+      "tags": ["基础学科", "分子", "合成"],
+      "sortOrder": 195
+    },
+    {
+      "id": "engineering",
+      "eraId": "industrial",
+      "domainId": "fundamental",
+      "parentId": "machine_tool",
+      "name": "工程学",
+      "yearLabel": "1800 年",
+      "yearValue": 1800,
+      "summary": "把科学原理转化为可设计、可制造、可验证的人工系统，是科学通向产业的转换器。",
+      "principle": "以需求定义指标，做权衡设计并建立数学模型，经样机、测试与迭代收敛；可靠性、成本、安全与可维护性共同约束方案。",
+      "necessity": "科学发现不会自动变成产品，复杂系统需要跨学科协作与标准化设计方法。",
+      "impact": "工程学把物理、化学、数学的成果组织为桥梁、机器、电网、航天器等可用系统。",
+      "materials": [
+        { "title": "《工程学导论》", "kind": "book", "note": "设计流程、权衡与系统思维", "url": "" },
+        { "title": "工程学（维基百科）", "kind": "doc", "note": "工程学科与设计方法", "url": "https://zh.wikipedia.org/wiki/工程学" }
+      ],
+      "tags": ["基础学科", "系统设计", "权衡"],
+      "sortOrder": 196
+    },
+    {
+      "id": "biology",
+      "eraId": "industrial",
+      "domainId": "fundamental",
+      "parentId": "chemistry",
+      "name": "生物学",
+      "yearLabel": "1839 年",
+      "yearValue": 1839,
+      "summary": "研究生命的结构、代谢、遗传与演化，医学、农业与生物技术由此获得统一的理论框架。",
+      "principle": "细胞是生命基本单位，遗传信息经 DNA 传递，能量经代谢网络流动；进化通过变异与选择塑造适应性。",
+      "necessity": "医学与农业长期依赖经验，需要解释疾病、遗传与生态现象的机制。",
+      "impact": "生物学支撑疫苗、抗生素、基因工程、生态治理与合成生物，是生命技术的基础学科。",
+      "materials": [
+        { "title": "《生物学》", "kind": "book", "note": "Campbell，细胞、遗传与生态", "url": "" },
+        { "title": "生物学（维基百科）", "kind": "doc", "note": "生命科学与分支", "url": "https://zh.wikipedia.org/wiki/生物学" }
+      ],
+      "tags": ["基础学科", "细胞", "遗传"],
+      "sortOrder": 197
+    },
+    {
+      "id": "computer_science",
+      "eraId": "information",
+      "domainId": "fundamental",
+      "parentId": "mathematics",
+      "name": "计算科学",
+      "yearLabel": "1950 年",
+      "yearValue": 1950,
+      "summary": "研究计算、信息与可计算性，把数学逻辑与电子工程结合为软件与智能的方法论基础。",
+      "principle": "以算法与数据结构描述问题求解，用计算模型分析时间与空间复杂度；抽象层次从晶体管、指令集到编程语言与系统。",
+      "necessity": "硬件能力需要软件组织才能释放，复杂系统需要可验证的算法与工程方法。",
+      "impact": "计算科学支撑互联网、人工智能、密码学与科学计算，是信息时代的基础学科。",
+      "materials": [
+        { "title": "《计算机程序的构造和解释》", "kind": "book", "note": "抽象、递归与计算模型", "url": "" },
+        { "title": "计算机科学（维基百科）", "kind": "doc", "note": "算法、计算理论与系统", "url": "https://zh.wikipedia.org/wiki/计算机科学" }
+      ],
+      "tags": ["基础学科", "算法", "可计算性"],
+      "sortOrder": 198
+    }
+  ],
+  "prerequisites": {
+    "physics": ["mathematics", "astronomy"],
+    "chemistry": ["physics", "glass"],
+    "engineering": ["physics", "machine_tool"],
+    "biology": ["chemistry", "medicine"],
+    "computer_science": ["mathematics", "vacuum_tube", "information_theory"],
+    "printing_press": ["movable_type", "paper"],
+    "cartography": ["ocean_navigation", "mathematics"],
+    "anatomy_revolution": ["anatomy", "printing_press"],
+    "telescope": ["optical_glass", "astronomy"],
+    "blood_circulation": ["anatomy_revolution", "mathematics"],
+    "pendulum_clock": ["mechanical_clock", "mathematics"],
+    "steam_pump": ["lever_pulley", "blast_furnace"],
+    "joint_stock": ["banking_credit", "law"],
+    "stock_exchange": ["joint_stock", "mathematics"],
+    "global_navigation": ["ocean_navigation", "cartography", "pendulum_clock"],
+    "coke_iron": ["blast_furnace", "coal_mining"],
+    "textile_machinery": ["lathe", "coal_mining"],
+    "steam_engine": ["steam_pump", "physics"],
+    "factory_system": ["joint_stock", "textile_machinery"],
+    "chemical_industry": ["glass", "coal_mining"],
+    "machine_tool": ["lathe", "steam_engine"],
+    "railway": ["steam_engine", "machine_tool"],
+    "steamship": ["sailing", "steam_engine"],
+    "photography": ["chemical_industry", "optical_glass"],
+    "cement": ["brick", "chemistry"],
+    "electricity": ["copper", "physics"],
+    "telegraph": ["electricity", "mathematics"],
+    "anesthesia": ["surgery", "chemistry"],
+    "standard_time": ["railway", "mathematics"],
+    "bessemer_steel": ["coke_iron", "chemistry"],
+    "internal_combustion": ["steam_engine", "physics", "chemistry"],
+    "germ_theory": ["medicine", "chemistry", "biology"],
+    "assembly_line": ["machine_tool", "factory_system"],
+    "electric_motor": ["electricity", "physics"],
+    "telephone": ["telegraph", "physics"],
+    "incandescent_lamp": ["electricity", "chemistry"],
+    "power_grid": ["electric_motor", "electricity"],
+    "welfare_state": ["standard_time", "law"],
+    "automobile": ["internal_combustion", "machine_tool"],
+    "radio": ["telegraph", "physics"],
+    "xray": ["electricity", "physics"],
+    "modern_surgery": ["anesthesia", "germ_theory", "biology"],
+    "airplane": ["internal_combustion", "physics"],
+    "vacuum_tube": ["electricity", "physics"],
+    "insulin": ["medicine", "chemistry", "biology"],
+    "rocket": ["gunpowder", "physics", "engineering"],
+    "television": ["radio", "photography"],
+    "antibiotics": ["germ_theory", "chemistry", "biology"],
+    "radar": ["radio", "physics"],
+    "jet_engine": ["internal_combustion", "physics"],
+    "nuclear_fission": ["physics", "chemistry"],
+    "helicopter": ["airplane", "engineering"],
+    "united_nations": ["law", "telegraph"],
+    "computer": ["vacuum_tube", "mathematics", "engineering"],
+    "transistor": ["physics", "chemistry"],
+    "information_theory": ["telephone", "mathematics"],
+    "cnc": ["machine_tool", "computer_science"],
+    "dna_structure": ["biology", "chemistry", "microscope"],
+    "nuclear_power": ["nuclear_fission", "engineering"],
+    "photovoltaic": ["physics", "chemistry", "transistor"],
+    "neural_network": ["computer", "mathematics", "biology"],
+    "satellite": ["rocket", "physics", "mathematics"],
+    "integrated_circuit": ["transistor", "physics", "mathematics"],
+    "laser": ["physics", "vacuum_tube"],
+    "industrial_robot": ["cnc", "engineering", "computer_science"],
+    "internet": ["computer", "information_theory"],
+    "moon_landing": ["satellite", "computer", "rocket"],
+    "optical_fiber": ["laser", "chemistry"],
+    "microprocessor": ["integrated_circuit", "mathematics"],
+    "mobile_phone": ["radio", "telephone"],
+    "genetic_engineering": ["dna_structure", "biology", "chemistry"],
+    "tcp_ip": ["internet", "information_theory"],
+    "personal_computer": ["microprocessor", "computer_science"],
+    "public_key_crypto": ["information_theory", "mathematics"],
+    "pcr": ["genetic_engineering", "biology", "chemistry"],
+    "3d_printing": ["cnc", "chemistry", "engineering"],
+    "world_wide_web": ["internet", "information_theory"],
+    "lithium_battery": ["chemistry", "electricity"],
+    "gps": ["satellite", "physics", "mathematics"],
+    "e_commerce": ["world_wide_web", "public_key_crypto", "banking_credit"],
+    "search_engine": ["world_wide_web", "mathematics", "computer_science"],
+    "drone": ["airplane", "computer_science", "radio"],
+    "human_genome": ["pcr", "biology", "computer_science"],
+    "social_network": ["world_wide_web", "e_commerce"],
+    "deep_learning": ["neural_network", "computer_science", "mathematics"],
+    "cloud_computing": ["internet", "computer_science"],
+    "smartphone": ["mobile_phone", "personal_computer", "lithium_battery"],
+    "synthetic_biology": ["genetic_engineering", "biology", "engineering"],
+    "crispr": ["genetic_engineering", "biology"],
+    "reusable_rocket": ["rocket", "engineering", "computer_science"],
+    "quantum_communication": ["public_key_crypto", "physics", "information_theory"],
+    "llm": ["deep_learning", "computer_science", "mathematics"],
+    "cell_therapy": ["modern_surgery", "biology"],
+    "quantum_computing": ["physics", "mathematics", "computer_science"],
+    "satellite_internet": ["satellite", "engineering"],
+    "autonomous_driving": ["automobile", "computer_science", "satellite"],
+    "mrna_vaccine": ["vaccine", "biology", "genetic_engineering"],
+    "multimodal_ai": ["llm", "computer_science"],
+    "humanoid_robot": ["industrial_robot", "engineering", "computer_science"],
+    "autonomous_agent": ["llm", "computer_science"],
+    "green_hydrogen": ["photovoltaic", "chemistry"],
+    "bci": ["neural_network", "biology", "engineering"],
+    "ai_governance": ["united_nations", "law", "computer_science"],
+    "solid_state_battery": ["lithium_battery", "chemistry"],
+    "embodied_ai": ["humanoid_robot", "deep_learning"],
+    "moon_base": ["moon_landing", "engineering", "biology"],
+    "6g": ["mobile_phone", "satellite", "computer_science"],
+    "agi": ["autonomous_agent", "computer_science", "mathematics"],
+    "fusion": ["nuclear_fission", "physics", "engineering"],
+    "space_solar": ["satellite", "photovoltaic", "engineering"],
+    "mars_colony": ["moon_base", "biology", "engineering"],
+    "asteroid_mining": ["reusable_rocket", "engineering"],
+    "synthetic_ecosystem": ["synthetic_biology", "biology", "engineering"],
+    "space_elevator": ["bessemer_steel", "engineering", "physics"],
+    "nano_manufacturing": ["3d_printing", "chemistry", "physics"],
+    "longevity_escape": ["cell_therapy", "biology"],
+    "antimatter": ["fusion", "physics"],
+    "interstellar_internet": ["quantum_communication", "laser", "computer_science"],
+    "dyson_sphere": ["space_solar", "engineering", "physics"],
+    "mind_upload": ["bci", "computer_science"],
+    "interstellar_ship": ["antimatter", "engineering", "biology"],
+    "post_scarcity": ["ai_governance", "autonomous_agent"],
+    "stellar_civilization": ["dyson_sphere", "interstellar_ship"]
+  }
+}
