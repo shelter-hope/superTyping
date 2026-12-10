@@ -1,15 +1,14 @@
 package com.typinggame.ai.config;
 
 import com.typinggame.common.security.JwtAuthenticationFilter;
+import com.typinggame.common.security.SecurityChainFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/** ai-svc 安全配置：仅探活与接口文档公开，内部管理端要求 ADMIN，其余需 JWT。 */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -21,20 +20,11 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // 容器探活与编排 healthcheck：只放行 health/info，其余 actuator 端点仍由 exposure 限制
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/v1/internal/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-
-        return http.build();
+        return SecurityChainFactory.chain(jwtAuthenticationFilter)
+                .permit("/actuator/health", "/actuator/health/**", "/actuator/info")
+                .permit("/swagger-ui/**")
+                .permit("/v3/api-docs/**")
+                .requireRole("/api/v1/internal/admin/**", "ADMIN")
+                .build(http);
     }
 }

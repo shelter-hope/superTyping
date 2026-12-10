@@ -11,9 +11,12 @@
     <description>打字进化游戏 - 微服务聚合项目</description>
     
     <modules>
-        <!-- 公共库：kernel = 实体/DTO/异常等共享内核，security = JWT 认证授权 -->
+        <!-- 公共库：kernel = 实体/DTO/异常等共享内核，security = JWT 认证授权，
+             testing = ArchUnit 规则基类，remote = 跨服务远程客户端唯一实现 -->
         <module>libs/kernel</module>
         <module>libs/security</module>
+        <module>libs/testing</module>
+        <module>libs/remote</module>
         <module>api-gateway</module>
         <module>user-svc</module>
         <module>auth-svc</module>
@@ -23,6 +26,7 @@
         <module>admin-svc</module>
         <module>lab-svc</module>
         <module>dict-svc</module>
+        <module>civ-svc</module>
     </modules>
     
     <properties>

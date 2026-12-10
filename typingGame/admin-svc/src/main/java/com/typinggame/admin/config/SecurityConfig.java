@@ -1,15 +1,14 @@
 package com.typinggame.admin.config;
 
 import com.typinggame.common.security.JwtAuthenticationFilter;
+import com.typinggame.common.security.SecurityChainFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/** admin-svc 安全配置：管理入口整体要求 ADMIN，探活公开。 */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -21,14 +20,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        return http.build();
+        return SecurityChainFactory.chain(jwtAuthenticationFilter)
+                .permit("/actuator/health", "/actuator/health/**", "/actuator/info")
+                .requireRole("/api/v1/admin/**", "ADMIN")
+                .build(http);
     }
 }

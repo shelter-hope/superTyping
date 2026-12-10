@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.typinggame</groupId>
+        <artifactId>typing-game-parent</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>typing-game-testing</artifactId>
+    <packaging>jar</packaging>
+    <name>typing-game-testing</name>
+    <description>测试护栏库 - 各服务共用的 ArchUnit 规则基类（只维护一份结构约束）</description>
+
+    <dependencies>
+        <!-- ArchUnit 规则基类本身依赖 JUnit5 引擎 -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+        </dependency>
+        <!-- 规则引用 RestTemplate（跨服务 HTTP 必须封装在 support.client） -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+        <!-- 规则引用 JPA @Entity（实体必须落在 entity 包） -->
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+        </dependency>
+    </dependencies>
+</project>

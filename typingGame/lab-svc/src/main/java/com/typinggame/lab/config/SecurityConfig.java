@@ -1,15 +1,15 @@
 package com.typinggame.lab.config;
 
 import com.typinggame.common.security.JwtAuthenticationFilter;
+import com.typinggame.common.security.SecurityChainFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/** lab-svc 安全配置：算法目录与预设公开只读，内部管理端要求 ADMIN，其余需 JWT。 */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -21,19 +21,12 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .anonymous(anonymous -> anonymous.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/lab/algorithms").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/lab/presets").permitAll()
-                        .requestMatchers("/api/v1/internal/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        return http.build();
+        return SecurityChainFactory.chain(jwtAuthenticationFilter)
+                .disableAnonymous()
+                .permit("/actuator/health", "/actuator/health/**", "/actuator/info")
+                .permit(HttpMethod.GET, "/api/v1/lab/algorithms")
+                .permit(HttpMethod.GET, "/api/v1/lab/presets")
+                .requireRole("/api/v1/internal/admin/**", "ADMIN")
+                .build(http);
     }
 }

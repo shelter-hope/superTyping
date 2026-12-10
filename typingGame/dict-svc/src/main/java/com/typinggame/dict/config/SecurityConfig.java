@@ -1,15 +1,15 @@
 package com.typinggame.dict.config;
 
 import com.typinggame.common.security.JwtAuthenticationFilter;
+import com.typinggame.common.security.SecurityChainFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/** dict-svc 安全配置：词库文件下载公开，内部词库接口仅集群内可达，其余需 JWT。 */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -21,21 +21,14 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .anonymous(anonymous -> anonymous.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .requestMatchers("/swagger-ui/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/dictionaries/files/**").permitAll()
-                        .requestMatchers("/api/v1/internal/dictionaries/**").permitAll()
-                        .requestMatchers("/api/v1/internal/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-        return http.build();
+        return SecurityChainFactory.chain(jwtAuthenticationFilter)
+                .disableAnonymous()
+                .permit("/actuator/health", "/actuator/health/**", "/actuator/info")
+                .permit("/swagger-ui/**")
+                .permit("/v3/api-docs/**")
+                .permit(HttpMethod.GET, "/api/v1/dictionaries/files/**")
+                .permit("/api/v1/internal/dictionaries/**")
+                .requireRole("/api/v1/internal/admin/**", "ADMIN")
+                .build(http);
     }
 }

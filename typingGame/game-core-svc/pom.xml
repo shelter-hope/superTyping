@@ -110,7 +110,19 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-        </dependency></dependencies>
+        </dependency>
+        <dependency>
+            <groupId>com.typinggame</groupId>
+            <artifactId>typing-game-testing</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.typinggame</groupId>
+            <artifactId>typing-game-remote</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
     
     <build>
         <plugins>
