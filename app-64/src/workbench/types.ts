@@ -7,7 +7,7 @@ export type WorkbenchUserCtx = {
 
 // 启动台分组与权限数据域枚举：集中一处维护，静态注册表（编译期约束）与
 // 未来远程应用清单（registry.remote 运行时校验）共用同一白名单
-export const APP_CATEGORIES = ['game', 'social', 'ai', 'lab', 'tool', 'biz'] as const;
+export const APP_CATEGORIES = ['game', 'social', 'ai', 'lab', 'civ', 'tool', 'biz'] as const;
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
 export const APP_PERMISSIONS = ['profile', 'friends', 'stats', 'admin'] as const;

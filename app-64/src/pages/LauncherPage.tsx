@@ -40,7 +40,7 @@ export default function LauncherPage() {
         <PageHeader
           eyebrow="工作台 · WORKBENCH"
           title="工作台"
-          description="选择一个应用进入：键域训练、IM 沟通、AI 智能体、群体智能实验室与管理后台。"
+          description="选择一个应用进入：键域训练、IM 沟通、AI 智能体、3D 文明树、群体智能实验室与管理后台。"
         />
       </div>
 

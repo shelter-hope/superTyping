@@ -14,6 +14,7 @@ const CATEGORY_LABELS: Record<(typeof APP_CATEGORIES)[number], string> = {
   social: '沟通',
   ai: '智能',
   lab: '实验室',
+  civ: '文明',
   tool: '工具',
   biz: '管理',
 };

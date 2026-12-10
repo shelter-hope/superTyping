@@ -1,5 +1,6 @@
 import { adminApp } from './apps/admin';
 import { aiApp } from './apps/ai';
+import { civApp } from './apps/civ';
 import { labApp } from './apps/lab';
 import { socialApp } from './apps/social';
 import { typingApp } from './apps/typing';
@@ -8,6 +9,7 @@ import { APP_CATEGORIES, APP_PERMISSIONS, type WorkbenchAppManifest, type Workbe
 export const workbenchApps: WorkbenchAppManifest[] = [
   typingApp,
   labApp,
+  civApp,
   socialApp,
   aiApp,
   adminApp,
