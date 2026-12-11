@@ -1,30 +1,30 @@
 package com.typinggame.gateway;
 
-import com.typinggame.gateway.support.limit.WindowLimiter;
-import org.springframework.beans.factory.annotation.Value;
+import com.typinggame.gateway.support.limit.KeyDigest;
+import com.typinggame.gateway.support.limit.RateLimiter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
-
+/**
+ * 网关统一守卫：内部路径 404、IP/用户限流、traceId 生成与透传。
+ * 限流实现由 RateLimitConfig 按配置选择内存或 Redis，本过滤器只负责编排与 429 转换。
+ */
 @Component
 public class GatewayGuardFilter implements GlobalFilter, Ordered {
-    private final WindowLimiter ipLimiter;
-    private final WindowLimiter userLimiter;
+    private final RateLimiter ipLimiter;
+    private final RateLimiter userLimiter;
 
-    public GatewayGuardFilter(
-            @Value("${typing.gateway.ip-per-second:30}") int ipPerSecond,
-            @Value("${typing.gateway.user-per-second:20}") int userPerSecond) {
-        this.ipLimiter = new WindowLimiter(ipPerSecond, 1000);
-        this.userLimiter = new WindowLimiter(userPerSecond, 1000);
+    public GatewayGuardFilter(@Qualifier("ipRateLimiter") RateLimiter ipLimiter,
+                              @Qualifier("userRateLimiter") RateLimiter userLimiter) {
+        this.ipLimiter = ipLimiter;
+        this.userLimiter = userLimiter;
     }
 
     @Override
@@ -38,21 +38,32 @@ public class GatewayGuardFilter implements GlobalFilter, Ordered {
         String address = exchange.getRequest().getRemoteAddress() == null
                 ? "unknown"
                 : String.valueOf(exchange.getRequest().getRemoteAddress().getAddress().getHostAddress());
-        if (!ipLimiter.allow(address, now)) {
-            exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
-            return exchange.getResponse().setComplete();
-        }
+        return ipLimiter.allow(address, now)
+                .flatMap(ipAllowed -> Boolean.FALSE.equals(ipAllowed) ? Mono.just(false) : allowUser(exchange, now))
+                .flatMap(allowed -> Boolean.FALSE.equals(allowed) ? reject(exchange) : forward(exchange, chain));
+    }
+
+    private Mono<Boolean> allowUser(ServerWebExchange exchange, long now) {
         String authorization = exchange.getRequest().getHeaders().getFirst("Authorization");
-        if (authorization != null && authorization.startsWith("Bearer ") && !userLimiter.allow(digest(authorization.substring(7)), now)) {
-            exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
-            return exchange.getResponse().setComplete();
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return Mono.just(true);
         }
-        String traceId = exchange.getRequest().getHeaders().getFirst("X-Trace-Id");
-        if (traceId == null || traceId.isBlank()) {
-            traceId = java.util.UUID.randomUUID().toString();
-        }
+        return userLimiter.allow(KeyDigest.sha256Hex(authorization.substring(7)), now);
+    }
+
+    private Mono<Void> reject(ServerWebExchange exchange) {
+        exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+        return exchange.getResponse().setComplete();
+    }
+
+    private Mono<Void> forward(ServerWebExchange exchange, GatewayFilterChain chain) {
+        final String traceId = normalizeTraceId(exchange.getRequest().getHeaders().getFirst("X-Trace-Id"));
         exchange.getResponse().getHeaders().set("X-Trace-Id", traceId);
-        return chain.filter(exchange);
+        // 把 traceId 透传给下游服务：服务侧 TraceIdFilter 写入 MDC，日志可按同一 ID 串联
+        ServerHttpRequest request = exchange.getRequest().mutate()
+                .headers(headers -> headers.set("X-Trace-Id", traceId))
+                .build();
+        return chain.filter(exchange.mutate().request(request).build());
     }
 
     @Override
@@ -60,12 +71,15 @@ public class GatewayGuardFilter implements GlobalFilter, Ordered {
         return Ordered.HIGHEST_PRECEDENCE;
     }
 
-    private static String digest(String token) {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException ex) {
-            return "user";
+    /** 只接受长度 8–64 的字母数字/连字符；非法值重新生成，避免把任意内容回写响应头。 */
+    private static String normalizeTraceId(String candidate) {
+        if (candidate == null) {
+            return java.util.UUID.randomUUID().toString();
         }
+        String trimmed = candidate.trim();
+        if (trimmed.length() < 8 || trimmed.length() > 64 || !trimmed.matches("[A-Za-z0-9-]+")) {
+            return java.util.UUID.randomUUID().toString();
+        }
+        return trimmed;
     }
 }

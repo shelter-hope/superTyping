@@ -35,7 +35,7 @@ class AdminRouteCoverageTest {
 
     private static final String ADMIN_BASE = "/api/v1/internal/admin";
     private static final List<String> ADMIN_SERVICES = List.of(
-            "user-svc", "game-core-svc", "chat-svc", "ai-svc", "dict-svc", "lab-svc");
+            "user-svc", "game-core-svc", "chat-svc", "ai-svc", "dict-svc", "lab-svc", "auth-svc");
     private static final Pattern CLASS_MAPPING = Pattern.compile("@RequestMapping\\s*\\(([^)]*)\\)");
     private static final Pattern METHOD_MAPPING =
             Pattern.compile("@(?:Get|Post|Put|Delete|Patch|Request)Mapping\\s*\\(([^)]*)\\)");

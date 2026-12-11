@@ -32,6 +32,7 @@ final class AdminRoutes {
             Route.prefix("/system-notifications", "chat-svc"),
             Route.prefix("/ai-conversations", "ai-svc"),
             Route.prefix("/ai-chat-messages", "ai-svc"),
+            Route.prefix("/api-keys", "auth-svc"),
             Route.prefix("/lab", "lab-svc")
     );
 
@@ -41,7 +42,8 @@ final class AdminRoutes {
             "chat-svc", "/chat-svc",
             "ai-svc", "/ai-svc",
             "lab-svc", "/lab-svc",
-            "dict-svc", "/dict-svc"
+            "dict-svc", "/dict-svc",
+            "auth-svc", "/auth-svc"
     );
 
     private AdminRoutes() {

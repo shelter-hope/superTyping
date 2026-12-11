@@ -6,3 +6,9 @@ spring:
     nacos:
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+  data:
+    redis:
+      # 仅当 typing.gateway.rate-limit.backend=redis 时建立连接；compose 通过 REDIS_HOST/REDIS_PASSWORD 覆盖
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:123456}

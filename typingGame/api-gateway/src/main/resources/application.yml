@@ -41,7 +41,7 @@ spring:
         - id: game-service
           uri: lb://game-core-svc
           predicates:
-            - Path=/api/v1/game/**,/api/v1/model/**,/api/v1/stats/**
+            - Path=/api/v1/game/**,/api/v1/model/**,/api/v1/stats/**,/api/v1/export/**
           filters:
             - StripPrefix=0
             - PrefixPath=/game-core-svc
@@ -93,6 +93,21 @@ spring:
           filters:
             - StripPrefix=0
             - PrefixPath=/civ-svc
+        # 开放读 API：必须携带 X-API-Key，由 OpenApiKeyFilter 在网关统一校验后转发（密钥头不透传下游）
+        - id: open-leaderboard
+          uri: lb://game-core-svc
+          predicates:
+            - Path=/api/v1/open/leaderboard/**
+          filters:
+            - StripPrefix=0
+            - PrefixPath=/game-core-svc
+        - id: open-dictionaries
+          uri: lb://dict-svc
+          predicates:
+            - Path=/api/v1/open/dictionaries/**
+          filters:
+            - StripPrefix=0
+            - PrefixPath=/dict-svc
         - id: chat-service
           uri: lb://chat-svc
           predicates:
@@ -115,5 +130,38 @@ spring:
 
 typing:
   gateway:
-    ip-per-second: 30
-    user-per-second: 20
+    ip-per-second: ${GATEWAY_IP_PER_SECOND:30}
+    user-per-second: ${GATEWAY_USER_PER_SECOND:20}
+    rate-limit:
+      # memory=单实例内存（默认，本地/单实例）；redis=Redis 原子计数，多实例共享限额
+      backend: ${GATEWAY_RATE_LIMIT_BACKEND:memory}
+      window-millis: ${GATEWAY_RATE_LIMIT_WINDOW_MS:1000}
+      # Redis 超时即放行：限流是旁路保护，不能阻断网关主链路
+      timeout-millis: ${GATEWAY_RATE_LIMIT_TIMEOUT_MS:300}
+      # 仅内存实现生效：桶数量硬上限，超出后淘汰旧窗口并拒绝同窗口新 key
+      max-buckets: ${GATEWAY_RATE_LIMIT_MAX_BUCKETS:20000}
+    open-api:
+      # 校验调用走 Nacos 负载均衡；auth-svc 不可用时开放接口返回 503（fail-closed）
+      auth-service-url: ${OPEN_API_AUTH_BASE_URL:lb://auth-svc}
+      validate-path: /auth-svc/api/v1/internal/api-keys/validate
+      timeout-ms: ${OPEN_API_VALIDATE_TIMEOUT_MS:800}
+      # 按密钥（SHA-256 摘要）固定窗口限流；每日配额按密钥配置在 api_key.daily_quota
+      per-second: ${OPEN_API_PER_SECOND:20}
+
+# 可观测基线：网关暴露自身指标供内部抓取，抓取入口需在入口层限制为监控网段
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    redis:
+      # Redis 仅在限流 backend=redis 时使用且故障自动放行，不纳入网关自身健康判定
+      enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
