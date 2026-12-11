@@ -44,7 +44,7 @@
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <!-- 架构护栏：每个服务都用同一版本跑 ArchitectureTest（见 docs/backend-structure-spec.md） -->
         <archunit.version>1.3.0</archunit.version>
-        <springdoc.version>2.6.0</springdoc.version>
+        <springdoc.version>3.2.1</springdoc.version>
     </properties>
     
     <dependencyManagement>
