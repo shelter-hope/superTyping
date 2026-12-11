@@ -167,7 +167,20 @@ pwsh ./deploy/smoke.ps1
 - 备份：`mysqldump --single-transaction --routines --triggers --set-gtid-purged=OFF --databases <9 schemas>`，产物 86,055 字节，含 `CREATE DATABASE`，SHA256 `1537B694…583192CA`，耗时 0.63s。
 - 演练：`DROP DATABASE` 删除全部 9 个 schema（模拟误删，确认剩余 0 个）后从 dump 恢复，耗时 0.66s。
 - 校验：9 个 schema 表数量一致（48 张），逐表 `CHECKSUM TABLE` 差异 0；恢复后 `game_record` 行数与 `total_score=500` 数据仍在。
-- 结论：备份可用、恢复脚本与 dump 参数有效；受本机未运行服务限制，本记录只覆盖数据层（§5 步骤 1–3、6），**步骤 4–5（用临时库启动服务、走通主链路）仍需在 staging 演练**，生产演练按季度执行并归档记录。
+- 结论：备份可用、恢复脚本与 dump 参数有效；受当时本机未运行服务限制，本条只覆盖数据层（§5 步骤 1–3、6）；步骤 4–5 已在 2026-12-11 补做（见 §5.2），staging 仍需用目标环境备份复演，生产演练按季度执行并归档记录。
+
+### 5.2 本地服务层演练记录（2026-12-11）
+
+在同一台机器上创建临时 MySQL 8.0.30 实例（3307，独立数据目录），按 §5 步骤 1–5 完整演练：
+
+- 备份：从 3306（演练前本地全栈已验证库）导出 9 个 `typing_game_*` schema，`mysqldump --single-transaction --routines --triggers --set-gtid-purged=OFF --databases`，产物 312,717 字节，含 `CREATE DATABASE`。
+- 恢复：`source` 导入 3307 无报错；9 schema 共 63 张表，与源库表数一致；`user_info`、`game_record`、`auth_credential`、`api_key`、`flyway_schema_history` 行数一致。
+- 启动服务：gateway + 7 个业务服务以 `SPRING_PROFILES_ACTIVE=local` 启动，仅用 `MYSQL_URL` 覆盖到 3307 对应 schema；启动日志显示 Flyway 在 3307 上 `Successfully validated` 且 `Schema is up to date. No migration necessary.`；8 个 `/actuator/health` 全部 200。
+- 主链路：`deploy/smoke.ps1` 退出码 0（登录、用户配置、训练目标、排行榜、系统词库、游戏规则均 200；`/api/v1/internal/users/1` 经网关 404）。
+- 写入验证：经网关 `PUT /api/v1/user/training-goals/current` 写入目标 7 局，`training_goal` 新行只出现在 3307；`auth_credential.last_login_at`、`user_info.last_login_time` 也只在 3307 更新，确认读写均落在恢复库。
+- 一致性：63 张表逐表 `CHECKSUM TABLE` 对比，除上述 3 张演练写入表外与源库完全一致。
+- 清理：停止 8 个服务、关闭 3307、删除临时数据目录与 dump；全程未写入 3306。
+- 结论：备份可用于「恢复库启动服务 + 主链路通过」；本记录为本机演练证据，RTO 需在 staging/生产按季度复演确认。
 
 ## 6. 应急联系与决策
 
