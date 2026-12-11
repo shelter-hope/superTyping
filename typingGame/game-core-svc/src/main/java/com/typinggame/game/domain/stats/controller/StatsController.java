@@ -2,11 +2,15 @@ package com.typinggame.game.domain.stats.controller;
 
 import com.typinggame.dto.stats.ErrorComparisonDTO;
 import com.typinggame.dto.stats.KeyConfusionPairDTO;
+import com.typinggame.dto.stats.PeriodComparisonDTO;
+import com.typinggame.dto.stats.RoundComparisonDTO;
 import com.typinggame.dto.stats.RoundTrendPointDTO;
+import com.typinggame.dto.stats.TrainingPackDTO;
 import com.typinggame.dto.stats.TrainingSuggestionDTO;
 import com.typinggame.dto.stats.TrendPointDTO;
 import com.typinggame.dto.stats.TypingBehaviorDTO;
 import com.typinggame.game.domain.stats.service.KeyConfusionService;
+import com.typinggame.game.domain.stats.service.RoundComparisonService;
 import com.typinggame.game.domain.stats.service.StatsService;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
@@ -31,10 +35,13 @@ public class StatsController {
 
     private final StatsService statsService;
     private final KeyConfusionService keyConfusionService;
+    private final RoundComparisonService roundComparisonService;
 
-    public StatsController(StatsService statsService, KeyConfusionService keyConfusionService) {
+    public StatsController(StatsService statsService, KeyConfusionService keyConfusionService,
+                           RoundComparisonService roundComparisonService) {
         this.statsService = statsService;
         this.keyConfusionService = keyConfusionService;
+        this.roundComparisonService = roundComparisonService;
     }
 
     @GetMapping("/typing-behavior/{userId}")
@@ -94,10 +101,34 @@ public class StatsController {
         return ResponseEntity.ok(ResultMessage.success(statsService.getRoundTrend(userId, timeRange, limit)));
     }
 
+    /** 专项训练包：本人近期指标派生 3 节训练计划；仅本人可查，不写库。 */
+    @GetMapping("/training-pack")
+    public ResponseEntity<ResultMessage<TrainingPackDTO>> getTrainingPack(@RequestParam("userId") Integer userId) {
+        ensureSelf(userId);
+        return ResponseEntity.ok(ResultMessage.success(statsService.getTrainingPack(userId)));
+    }
+
     @GetMapping("/error-comparison")
     public ResponseEntity<ResultMessage<ErrorComparisonDTO>> getErrorComparison(@RequestParam("userId") Integer userId) {
         ensureSelf(userId);
         return ResponseEntity.ok(ResultMessage.success(statsService.getErrorComparison(userId)));
+    }
+
+    /** 跨周期对比报告：本周/本月与上一等长周期的核心指标对比；仅本人可查，period 非 month 一律按 week 处理。 */
+    @GetMapping("/period-comparison")
+    public ResponseEntity<ResultMessage<PeriodComparisonDTO>> getPeriodComparison(
+            @RequestParam("userId") Integer userId,
+            @RequestParam(value = "period", defaultValue = "week") String period) {
+        ensureSelf(userId);
+        return ResponseEntity.ok(ResultMessage.success(statsService.getPeriodComparison(userId, period)));
+    }
+
+    /** 结算页复盘对比：本局 vs 本人同模式历史 vs 同水平（准确率相近）玩家；仅限本人对局。 */
+    @GetMapping("/round-comparison")
+    public ResponseEntity<ResultMessage<RoundComparisonDTO>> getRoundComparison(
+            @RequestParam("recordId") Integer recordId) {
+        return ResponseEntity.ok(ResultMessage.success(
+                roundComparisonService.getComparison(getCurrentUserId(), recordId)));
     }
 
     /** 个人页「最常打错的键」：按累计次数降序返回混淆对 */

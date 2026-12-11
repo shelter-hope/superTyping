@@ -10,4 +10,7 @@ import java.util.Optional;
 @Repository
 public interface StringParentRepository extends JpaRepository<StringParent, Integer>, JpaSpecificationExecutor<StringParent> {
     Optional<StringParent> findByUserId(Integer userId);
+
+    /** 账号注销：删除该用户父本字符串记录。 */
+    void deleteByUserId(Integer userId);
 }

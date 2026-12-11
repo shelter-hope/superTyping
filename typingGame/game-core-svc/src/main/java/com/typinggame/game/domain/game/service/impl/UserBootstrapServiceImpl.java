@@ -5,14 +5,11 @@ import com.typinggame.game.domain.game.entity.SystemGameModeConfig;
 import com.typinggame.game.domain.game.entity.SystemMonsterConfig;
 import com.typinggame.game.domain.game.entity.UserGameModeConfig;
 import com.typinggame.game.domain.game.entity.UserMonsterConfig;
-import com.typinggame.game.domain.model.entity.ModelInitParams;
-import com.typinggame.game.domain.model.entity.UserModelParams;
+import com.typinggame.game.domain.model.service.UserModelService;
 import com.typinggame.game.domain.game.repository.GameCharTypeConfigRepository;
 import com.typinggame.game.domain.game.repository.GameModeConfigRepository;
-import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
 import com.typinggame.game.domain.game.repository.SystemMonsterConfigRepository;
 import com.typinggame.game.domain.game.repository.UserGameModeConfigRepository;
-import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.game.repository.UserMonsterConfigRepository;
 import com.typinggame.game.domain.game.service.UserBootstrapService;
 import com.typinggame.game.support.client.UserProfileClient;
@@ -22,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
 
@@ -35,8 +31,7 @@ public class UserBootstrapServiceImpl implements UserBootstrapService {
     private static final Logger log = LoggerFactory.getLogger(UserBootstrapServiceImpl.class);
 
     private final UserProfileClient userProfileClient;
-    private final UserModelParamsRepository userModelParamsRepository;
-    private final ModelInitParamsRepository modelInitParamsRepository;
+    private final UserModelService userModelService;
     private final UserGameModeConfigRepository userGameModeConfigRepository;
     private final GameModeConfigRepository gameModeConfigRepository;
     private final UserMonsterConfigRepository userMonsterConfigRepository;
@@ -44,16 +39,14 @@ public class UserBootstrapServiceImpl implements UserBootstrapService {
     private final GameCharTypeConfigRepository gameCharTypeConfigRepository;
 
     public UserBootstrapServiceImpl(UserProfileClient userProfileClient,
-                                    UserModelParamsRepository userModelParamsRepository,
-                                    ModelInitParamsRepository modelInitParamsRepository,
+                                    UserModelService userModelService,
                                     UserGameModeConfigRepository userGameModeConfigRepository,
                                     GameModeConfigRepository gameModeConfigRepository,
                                     UserMonsterConfigRepository userMonsterConfigRepository,
                                     SystemMonsterConfigRepository systemMonsterConfigRepository,
                                     GameCharTypeConfigRepository gameCharTypeConfigRepository) {
         this.userProfileClient = userProfileClient;
-        this.userModelParamsRepository = userModelParamsRepository;
-        this.modelInitParamsRepository = modelInitParamsRepository;
+        this.userModelService = userModelService;
         this.userGameModeConfigRepository = userGameModeConfigRepository;
         this.gameModeConfigRepository = gameModeConfigRepository;
         this.userMonsterConfigRepository = userMonsterConfigRepository;
@@ -79,17 +72,7 @@ public class UserBootstrapServiceImpl implements UserBootstrapService {
     }
 
     private void initUserModelParams(Integer userId) {
-        List<ModelInitParams> systemParams = modelInitParamsRepository.findAll();
-        if (systemParams == null || systemParams.isEmpty()) {
-            log.warn("No model_init_params found, skip for userId={}", userId);
-            return;
-        }
-        for (ModelInitParams init : systemParams) {
-            if (userModelParamsRepository.findByUserIdAndGameMode(userId, init.getGameMode()).isPresent()) {
-                continue;
-            }
-            userModelParamsRepository.save(mapToUserModelParams(init, userId));
-        }
+        userModelService.bootstrapUserModelParams(userId);
     }
 
     private void initUserGameModeConfigs(Integer userId) {
@@ -146,35 +129,5 @@ public class UserBootstrapServiceImpl implements UserBootstrapService {
             cfg.setUpdateTime(now);
             gameCharTypeConfigRepository.save(cfg);
         }
-    }
-
-    private UserModelParams mapToUserModelParams(ModelInitParams init, Integer userId) {
-        UserModelParams p = new UserModelParams();
-        p.setUserId(userId);
-        p.setGameMode(init.getGameMode());
-        p.setLatestRound(0);
-        p.setLastDifficulty(init.getInitDifficulty());
-        p.setWeightRealAccuracy(init.getWeightRealAccuracy());
-        p.setWeightRealSpeed(init.getWeightRealSpeed());
-        p.setWeightCharErrorRate(init.getWeightCharErrorRate());
-        p.setWeightHistoryAccuracy(init.getWeightHistoryAccuracy());
-        p.setWeightHistoryPeakSpeed(init.getWeightHistoryPeakSpeed());
-        p.setWeightErrorCharRatio(init.getWeightErrorCharRatio());
-        p.setWeightCurrentRound(init.getWeightCurrentRound());
-        p.setFatigueBufferFlag(init.getFatigueBufferFlag());
-        p.setProgressSpeedFlag(init.getProgressSpeedFlag());
-        p.setRollbackFlag(init.getRollbackFlag());
-        p.setMaxAdjustRatio(init.getMaxAdjustRatio());
-        p.setSmoothAdjustCoeff(init.getSmoothAdjustCoeff());
-        p.setCrossoverRate(BigDecimal.valueOf(0.8));
-        p.setMutationRate(BigDecimal.valueOf(0.1));
-        p.setSpeedAdjustCoeff(BigDecimal.ONE);
-        p.setLengthAdjustCoeff(BigDecimal.ONE);
-        p.setConsecutiveMismatchRound(init.getConsecutiveMismatchRound() != null ? init.getConsecutiveMismatchRound() : 0);
-        p.setLastAdjustTime(init.getLastAdjustTime() != null ? Timestamp.valueOf(init.getLastAdjustTime()) : null);
-        Date now = new Date();
-        p.setCreateTime(now);
-        p.setUpdateTime(now);
-        return p;
     }
 }

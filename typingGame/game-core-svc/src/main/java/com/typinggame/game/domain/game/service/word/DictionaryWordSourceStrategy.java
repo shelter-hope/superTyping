@@ -35,7 +35,7 @@ public class DictionaryWordSourceStrategy implements WordSourceStrategy {
     public List<String> generateWords(WordSourceContext context) {
         List<WordDraw.Entry> pool = new ArrayList<>();
         double multiplier = DifficultyEngine.weakExposureMultiplier(
-                ruleConfigProvider.activeDifficulty(), context.getFocusChars().size());
+                ruleConfigProvider.difficultyFor(context.getUserId()), context.getFocusChars().size());
         List<Integer> allowedCustomIds = wordSource.allowedCustomDictIds(context.getCustomDictIds(), context.getUserId());
         if (!allowedCustomIds.isEmpty()) {
             wordSource.customWords(allowedCustomIds).stream()

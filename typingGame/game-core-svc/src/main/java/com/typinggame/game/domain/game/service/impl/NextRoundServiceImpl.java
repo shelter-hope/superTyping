@@ -135,12 +135,12 @@ public class NextRoundServiceImpl implements NextRoundService {
             if (!parents.isEmpty()) {
                 Map<String, List<String>> confusion = keyConfusionService
                         .getConfusionMap(userId, CONFUSION_EXPECTED_LIMIT, CONFUSION_TYPED_LIMIT);
-                monsters = buildGeneticMonsters(monsters, parents, focusChars, confusion, roundNum);
+                monsters = buildGeneticMonsters(monsters, parents, focusChars, confusion, roundNum, userId);
             }
         }
         NextRoundResponseDTO response = NextRoundResponseDTO.builder()
                 .planVersion(planVersion)
-                .targetAccuracy(BigDecimal.valueOf(ruleConfigProvider.activeDifficulty().getTargetAccuracy()))
+                .targetAccuracy(BigDecimal.valueOf(ruleConfigProvider.difficultyFor(userId).getTargetAccuracy()))
                 .adjustParam(adjustParam)
                 .monsters(monsters)
                 .build();
@@ -160,7 +160,7 @@ public class NextRoundServiceImpl implements NextRoundService {
             round.setSessionId(sessionId);
             round.setRoundNum(roundNum);
             round.setPlanVersion(planVersion);
-            round.setFormulaVersion("difficulty-v" + ruleConfigProvider.difficultyVersion());
+            round.setFormulaVersion("difficulty-v" + ruleConfigProvider.difficultyVersionFor(userId));
             round.setDifficultyBefore(adjustParam.getCurrentDifficulty());
             round.setTargetAccuracy(response.getTargetAccuracy());
             round.setMonsterSpeed(adjustParam.getMonsterSpeed());
@@ -212,8 +212,9 @@ public class NextRoundServiceImpl implements NextRoundService {
                                                       List<MonsterAttempt> attempts,
                                                       List<String> focusChars,
                                                       Map<String, List<String>> confusion,
-                                                      int roundNum) {
-        GeneticRule genetic = ruleConfigProvider.activeGenetic();
+                                                      int roundNum,
+                                                      Integer userId) {
+        GeneticRule genetic = ruleConfigProvider.geneticFor(userId);
         List<MonsterAttempt> ranked = attempts.stream()
                 .filter(attempt -> attempt.getTargetStr() != null && !attempt.getTargetStr().isBlank())
                 .sorted(Comparator.comparingDouble((MonsterAttempt attempt) ->

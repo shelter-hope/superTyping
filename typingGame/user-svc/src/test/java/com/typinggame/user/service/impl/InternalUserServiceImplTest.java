@@ -5,9 +5,12 @@ import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.entity.UserInfo;
+import com.typinggame.user.repository.FriendRelationRepository;
+import com.typinggame.user.repository.TrainingGoalRepository;
 import com.typinggame.user.repository.UserAppConfigRepository;
 import com.typinggame.user.repository.UserDailyStatsRepository;
 import com.typinggame.user.repository.UserInfoRepository;
+import com.typinggame.user.repository.UserInfoSnapshotRepository;
 import com.typinggame.user.service.UserRegistrationInitService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,9 @@ class InternalUserServiceImplTest {
     private UserInfoRepository userInfoRepository;
     private UserDailyStatsRepository userDailyStatsRepository;
     private UserAppConfigRepository userAppConfigRepository;
+    private TrainingGoalRepository trainingGoalRepository;
+    private UserInfoSnapshotRepository userInfoSnapshotRepository;
+    private FriendRelationRepository friendRelationRepository;
     private UserRegistrationInitService userRegistrationInitService;
     private InternalUserServiceImpl service;
 
@@ -40,9 +46,13 @@ class InternalUserServiceImplTest {
         userInfoRepository = mock(UserInfoRepository.class);
         userDailyStatsRepository = mock(UserDailyStatsRepository.class);
         userAppConfigRepository = mock(UserAppConfigRepository.class);
+        trainingGoalRepository = mock(TrainingGoalRepository.class);
+        userInfoSnapshotRepository = mock(UserInfoSnapshotRepository.class);
+        friendRelationRepository = mock(FriendRelationRepository.class);
         userRegistrationInitService = mock(UserRegistrationInitService.class);
         service = new InternalUserServiceImpl(userInfoRepository, userDailyStatsRepository,
-                userAppConfigRepository, userRegistrationInitService);
+                userAppConfigRepository, trainingGoalRepository, userInfoSnapshotRepository,
+                friendRelationRepository, userRegistrationInitService);
     }
 
     private static UserInfo user(int id, String nickname) {
@@ -91,6 +101,22 @@ class InternalUserServiceImplTest {
     }
 
     @Test
+    void applyGameSummaryAccumulatesAverageWhenHistoryExists() {
+        UserInfo existing = user(10, "十");
+        existing.setAvgSpeed(bd("90"));
+        existing.setAvgAccuracy(bd("0.8"));
+        when(userInfoRepository.findById(10)).thenReturn(Optional.of(existing));
+        when(userInfoRepository.save(any(UserInfo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.applyGameSummary(10, new UserGameSummaryDTO(0, 1, bd("120"), bd("0.5"), bd("130"), bd("0.6")));
+
+        // 旧均值 90 × 2 场 + 120，共 3 场 = 100.00；准确率同理
+        assertEquals(bd("100.00"), existing.getAvgSpeed());
+        assertEquals(bd("0.70"), existing.getAvgAccuracy());
+        assertEquals(3, existing.getGameNum());
+    }
+
+    @Test
     void applyGameSummaryKeepsBestWhenScoreLower() {
         UserInfo existing = user(5, "五");
         when(userInfoRepository.findById(5)).thenReturn(Optional.of(existing));
@@ -124,6 +150,27 @@ class InternalUserServiceImplTest {
         assertFalse(service.exists(null));
         when(userInfoRepository.existsById(7)).thenReturn(true);
         assertTrue(service.exists(7));
+    }
+
+    @Test
+    void deleteUserClearsAllOwnedData() {
+        UserInfo existing = user(12, "十二");
+        when(userInfoRepository.findById(12)).thenReturn(Optional.of(existing));
+
+        assertTrue(service.deleteUser(12));
+
+        verify(userAppConfigRepository).deleteByUserId(12);
+        verify(userDailyStatsRepository).deleteByUserId(12);
+        verify(trainingGoalRepository).deleteByUserId(12);
+        verify(userInfoSnapshotRepository).deleteByUserId(12);
+        verify(friendRelationRepository).deleteByUserIdOrFriendUserId(12, 12);
+        verify(userInfoRepository).delete(existing);
+    }
+
+    @Test
+    void deleteUserIsIdempotentWhenMissing() {
+        when(userInfoRepository.findById(13)).thenReturn(Optional.empty());
+        assertFalse(service.deleteUser(13));
     }
 
     @Test

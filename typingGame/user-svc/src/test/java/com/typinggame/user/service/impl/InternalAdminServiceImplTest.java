@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -57,6 +58,29 @@ class InternalAdminServiceImplTest {
 
         assertEquals(400, e.getCode());
         verify(userInfoRepository, never()).save(any());
+    }
+
+    @Test
+    void refusesToDisableDomainAdmin() {
+        user.setRole("platform_admin");
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> service.updateUserStatus(9, UserInfo.STATUS_DISABLED));
+
+        assertEquals(400, e.getCode());
+        verify(userInfoRepository, never()).save(any());
+    }
+
+    @Test
+    void acceptsDomainAdminRoleAssignment() {
+        assertTrue(service.updateUserRole(9, "content_admin"));
+        assertEquals("content_admin", user.getRole());
+    }
+
+    @Test
+    void rejectsUnknownRoleAssignment() {
+        assertThrows(BusinessException.class, () -> service.updateUserRole(9, "root"));
+        assertEquals("user", user.getRole());
     }
 
     @Test

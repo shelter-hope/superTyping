@@ -7,10 +7,10 @@ import com.typinggame.common.admin.AdminPageSupport;
 import com.typinggame.game.domain.record.entity.GameRecord;
 import com.typinggame.game.domain.game.entity.StringParent;
 import com.typinggame.game.domain.stats.entity.CharacterStats;
-import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
+import com.typinggame.game.domain.stats.service.CharacterStatsService;
 import com.typinggame.game.domain.record.repository.GameRecordRepository;
-import com.typinggame.game.domain.game.repository.MonsterDataRepository;
-import com.typinggame.game.domain.game.repository.StringParentRepository;
+import com.typinggame.game.domain.game.service.MonsterDataService;
+import com.typinggame.game.domain.game.service.StringParentService;
 import com.typinggame.game.service.admin.PartialUpdate;
 import jakarta.transaction.Transactional;
 import org.springframework.data.domain.PageRequest;
@@ -23,20 +23,20 @@ import java.util.Map;
 @Service
 public class RecordAdminService {
     private final GameRecordRepository gameRecordRepository;
-    private final MonsterDataRepository monsterDataRepository;
-    private final CharacterStatsRepository characterStatsRepository;
-    private final StringParentRepository stringParentRepository;
+    private final MonsterDataService monsterDataService;
+    private final CharacterStatsService characterStatsService;
+    private final StringParentService stringParentService;
     private final ObjectMapper objectMapper;
 
     public RecordAdminService(GameRecordRepository gameRecordRepository,
-                              MonsterDataRepository monsterDataRepository,
-                              CharacterStatsRepository characterStatsRepository,
-                              StringParentRepository stringParentRepository,
+                              MonsterDataService monsterDataService,
+                              CharacterStatsService characterStatsService,
+                              StringParentService stringParentService,
                               ObjectMapper objectMapper) {
         this.gameRecordRepository = gameRecordRepository;
-        this.monsterDataRepository = monsterDataRepository;
-        this.characterStatsRepository = characterStatsRepository;
-        this.stringParentRepository = stringParentRepository;
+        this.monsterDataService = monsterDataService;
+        this.characterStatsService = characterStatsService;
+        this.stringParentService = stringParentService;
         this.objectMapper = objectMapper;
     }
 
@@ -57,7 +57,7 @@ public class RecordAdminService {
 
     @Transactional
     public void deleteGameRecord(Integer recordId) {
-        monsterDataRepository.deleteByRecordId(recordId);
+        monsterDataService.deleteByRecordId(recordId);
         if (gameRecordRepository.existsById(recordId)) {
             gameRecordRepository.deleteById(recordId);
         }
@@ -65,24 +65,24 @@ public class RecordAdminService {
 
     @Transactional
     public void deleteUserGameData(Integer userId) {
-        monsterDataRepository.deleteByUserId(userId);
+        monsterDataService.deleteByUserId(userId);
         gameRecordRepository.deleteByUserId(userId);
-        characterStatsRepository.deleteByUserId(userId);
+        characterStatsService.deleteByUserId(userId);
     }
 
     public Map<String, Object> getCharacterStats(int page, int pageSize, Integer userId, String charType, String charValue) {
         AdminFilter<CharacterStats> f = AdminFilter.of(CharacterStats.class)
                 .eq("userId", userId).eq("charType", charType).eq("charValue", charValue);
-        return AdminPageSupport.pageMap("items", characterStatsRepository.findAll(f, pageable(page, pageSize, "statId")));
+        return AdminPageSupport.pageMap("items", characterStatsService.findAll(f, pageable(page, pageSize, "statId")));
     }
 
     public Map<String, Object> getMonsterData(Integer recordId, int page, int pageSize) {
-        return AdminPageSupport.pageMap("items", monsterDataRepository.findByRecordId(recordId, pageable(page, pageSize, null)));
+        return AdminPageSupport.pageMap("items", monsterDataService.findByRecordId(recordId, pageable(page, pageSize, null)));
     }
 
     public Map<String, Object> getStringParents(int page, int pageSize, Integer userId) {
         AdminFilter<StringParent> f = AdminFilter.of(StringParent.class).eq("userId", userId);
-        return AdminPageSupport.pageMap("items", stringParentRepository.findAll(f, pageable(page, pageSize, "id")));
+        return AdminPageSupport.pageMap("items", stringParentService.findAll(f, pageable(page, pageSize, "id")));
     }
 
     public long countRecords() {

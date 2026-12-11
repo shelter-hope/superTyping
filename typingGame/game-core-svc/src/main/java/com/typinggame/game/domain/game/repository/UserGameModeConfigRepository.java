@@ -7,4 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserGameModeConfigRepository extends JpaRepository<UserGameModeConfig, Integer>, JpaSpecificationExecutor<UserGameModeConfig> {
+
+    /** 账号注销：删除该用户模式配置。 */
+    void deleteByUserId(Integer userId);
 }

@@ -6,7 +6,10 @@ import com.typinggame.game.domain.stats.entity.CharacterStats;
 import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
 import com.typinggame.game.domain.stats.service.CharacterStatsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -109,5 +112,15 @@ public class CharacterStatsServiceImpl implements CharacterStatsService {
     @Override
     public List<CharacterStats> getLowAccuracyChars(Integer userId, int limit) {
         return characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(userId, PageRequest.of(0, Math.max(1, limit)));
+    }
+
+    @Override
+    public Page<CharacterStats> findAll(Specification<CharacterStats> specification, Pageable pageable) {
+        return characterStatsRepository.findAll(specification, pageable);
+    }
+
+    @Override
+    public void deleteByUserId(Integer userId) {
+        characterStatsRepository.deleteByUserId(userId);
     }
 }

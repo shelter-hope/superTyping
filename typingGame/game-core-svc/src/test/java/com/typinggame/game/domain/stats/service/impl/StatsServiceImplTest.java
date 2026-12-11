@@ -1,16 +1,17 @@
 package com.typinggame.game.domain.stats.service.impl;
 
 import com.typinggame.game.domain.record.entity.GameRecord;
-import com.typinggame.game.domain.record.repository.GameRecordRepository;
+import com.typinggame.game.domain.record.service.GameRecordQueryService;
+import com.typinggame.game.domain.stats.entity.CharacterStats;
 import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
 import com.typinggame.dto.stats.RoundTrendPointDTO;
+import com.typinggame.dto.stats.TrainingPackDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -30,7 +31,7 @@ import static org.mockito.Mockito.when;
 class StatsServiceImplTest {
 
     @Mock
-    private GameRecordRepository gameRecordRepository;
+    private GameRecordQueryService gameRecordQueryService;
 
     @Mock
     private CharacterStatsRepository characterStatsRepository;
@@ -39,13 +40,13 @@ class StatsServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new StatsServiceImpl(gameRecordRepository, characterStatsRepository);
+        service = new StatsServiceImpl(gameRecordQueryService, characterStatsRepository);
     }
 
     @Test
     void roundTrendReturnsEmptyWhenNoRecords() {
-        when(gameRecordRepository.findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                any(Pageable.class))).thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(50))).thenReturn(List.of());
 
         assertThat(service.getRoundTrend(7, "week", 50)).isEmpty();
     }
@@ -57,8 +58,8 @@ class StatsServiceImplTest {
                 new BigDecimal("260.0"), new BigDecimal("97.5"), new BigDecimal("99.0"), 100, 95);
         GameRecord earlier = record(1, "2026-12-09T09:00:00Z", "classic", new BigDecimal("180.0"),
                 new BigDecimal("210.0"), new BigDecimal("95.0"), new BigDecimal("98.0"), 90, 88);
-        when(gameRecordRepository.findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                any(Pageable.class))).thenReturn(List.of(later, earlier));
+        when(gameRecordQueryService.findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(50))).thenReturn(List.of(later, earlier));
 
         List<RoundTrendPointDTO> points = service.getRoundTrend(7, "week", 50);
 
@@ -74,30 +75,136 @@ class StatsServiceImplTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void roundTrendCapsLimitToUpperBound() {
-        when(gameRecordRepository.findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                any(Pageable.class))).thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(200))).thenReturn(List.of());
 
         service.getRoundTrend(7, "year", 10_000);
 
-        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(gameRecordRepository).findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                pageable.capture());
-        assertThat(pageable.getValue().getPageSize()).isEqualTo(200);
+        verify(gameRecordQueryService).findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(200));
     }
 
     @Test
     void roundTrendClampsNonPositiveLimitToOne() {
-        when(gameRecordRepository.findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                any(Pageable.class))).thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(1))).thenReturn(List.of());
 
         service.getRoundTrend(7, "week", 0);
 
-        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(gameRecordRepository).findByUserIdAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
-                pageable.capture());
-        assertThat(pageable.getValue().getPageSize()).isEqualTo(1);
+        verify(gameRecordQueryService).findRecentByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class),
+                eq(1));
+    }
+
+    @Test
+    void periodComparisonAggregatesBothWindowsAndComputesDeltas() {
+        GameRecord current1 = record(1, "2026-12-09T09:00:00Z", "endless", new BigDecimal("200.0"),
+                new BigDecimal("240.0"), new BigDecimal("96.0"), new BigDecimal("98.0"), 100, 95);
+        current1.setTotalScore(900);
+        GameRecord current2 = record(2, "2026-12-10T09:00:00Z", "endless", new BigDecimal("220.0"),
+                new BigDecimal("260.0"), new BigDecimal("98.0"), new BigDecimal("99.0"), 200, 190);
+        current2.setTotalScore(950);
+        GameRecord previous1 = record(3, "2026-12-01T09:00:00Z", "endless", new BigDecimal("180.0"),
+                new BigDecimal("210.0"), new BigDecimal("94.0"), new BigDecimal("97.0"), 100, 80);
+        previous1.setTotalScore(800);
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(current1, current2), List.of(previous1));
+
+        var result = service.getPeriodComparison(7, "week");
+
+        assertThat(result.getPeriod()).isEqualTo("week");
+        assertThat(result.getCurrentGames()).isEqualTo(2);
+        assertThat(result.getPreviousGames()).isEqualTo(1);
+        assertThat(result.getCurrentAvgSpeed()).isEqualTo(210.0);
+        assertThat(result.getPreviousAvgSpeed()).isEqualTo(180.0);
+        assertThat(result.getCurrentAvgAccuracy()).isEqualTo(97.0);
+        assertThat(result.getPreviousAvgAccuracy()).isEqualTo(94.0);
+        assertThat(result.getCurrentErrors()).isEqualTo(15);
+        assertThat(result.getPreviousErrors()).isEqualTo(20);
+        assertThat(result.getCurrentBestScore()).isEqualTo(950);
+        assertThat(result.getPreviousBestScore()).isEqualTo(800);
+        assertThat(result.getSpeedDelta()).isEqualTo(30.0);
+        assertThat(result.getAccuracyDelta()).isEqualTo(3.0);
+        assertThat(result.getErrorsDelta()).isEqualTo(-5);
+        assertThat(result.getGamesDelta()).isEqualTo(1);
+        assertThat(result.getBestScoreDelta()).isEqualTo(150);
+    }
+
+    @Test
+    void periodComparisonTreatsEmptyWindowsAsZeroAndNormalizesMonth() {
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(), List.of());
+
+        var result = service.getPeriodComparison(7, "month");
+
+        assertThat(result.getPeriod()).isEqualTo("month");
+        assertThat(result.getCurrentLabel()).contains("30");
+        assertThat(result.getCurrentGames()).isZero();
+        assertThat(result.getPreviousGames()).isZero();
+        assertThat(result.getSpeedDelta()).isEqualTo(0.0);
+        assertThat(result.getAccuracyDelta()).isEqualTo(0.0);
+        assertThat(result.getErrorsDelta()).isZero();
+        assertThat(result.getBestScoreDelta()).isZero();
+    }
+
+    @Test
+    void trainingPackBuildsAccuracyPlanFromRecentStatsAndFocusChars() {
+        when(characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of(character("q", 8, "86.0"), character("z", 6, "88.0")));
+        when(gameRecordQueryService.findRecentByUser(7, 20)).thenReturn(List.of(
+                record(1, "2026-12-09T09:00:00Z", "endless", new BigDecimal("150.0"),
+                        new BigDecimal("180.0"), new BigDecimal("88.0"), new BigDecimal("92.0"), 100, 88),
+                record(2, "2026-12-10T09:00:00Z", "endless", new BigDecimal("160.0"),
+                        new BigDecimal("190.0"), new BigDecimal("90.0"), new BigDecimal("93.0"), 100, 90)));
+
+        TrainingPackDTO pack = service.getTrainingPack(7);
+
+        assertThat(pack.getGoalType()).isEqualTo("ACCURACY");
+        assertThat(pack.getTitle()).isEqualTo("准确率专项包");
+        assertThat(pack.getTargetGames()).isEqualTo(11);
+        assertThat(pack.getSessions()).hasSize(3);
+        assertThat(pack.getFocusChars()).containsExactly("q", "z");
+        assertThat(pack.getSessions().get(1).getFocusChars()).containsExactly("q", "z");
+        assertThat(pack.getSessions().get(2).getTargetAccuracy()).isEqualTo(91.0);
+        assertThat(pack.getSummary()).contains("重点字符").contains("q、z");
+    }
+
+    @Test
+    void trainingPackFallsBackToBaselineWithoutRecentRecords() {
+        when(characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUser(7, 20)).thenReturn(List.of());
+
+        TrainingPackDTO pack = service.getTrainingPack(7);
+
+        assertThat(pack.getGoalType()).isEqualTo("BASELINE");
+        assertThat(pack.getTargetGames()).isEqualTo(11);
+        assertThat(pack.getSessions()).extracting(TrainingPackDTO.Session::getTargetAccuracy)
+                .containsExactly(90.0, 92.0, 95.0);
+    }
+
+    @Test
+    void trainingPackSwitchesToSpeedPlanWhenAccuracyHealthyButSpeedLow() {
+        when(characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUser(7, 20)).thenReturn(List.of(
+                record(1, "2026-12-10T09:00:00Z", "endless", new BigDecimal("150.0"),
+                        new BigDecimal("180.0"), new BigDecimal("96.0"), new BigDecimal("99.0"), 100, 96)));
+
+        TrainingPackDTO pack = service.getTrainingPack(7);
+
+        assertThat(pack.getGoalType()).isEqualTo("SPEED");
+        assertThat(pack.getTitle()).isEqualTo("速度专项包");
+        assertThat(pack.getSessions().get(2).getTargetAccuracy()).isEqualTo(98.0);
+    }
+
+    private CharacterStats character(String value, int errors, String accuracy) {
+        CharacterStats stats = new CharacterStats();
+        stats.setCharValue(value);
+        stats.setErrorCount(errors);
+        stats.setAverageAccuracy(new BigDecimal(accuracy));
+        stats.setCharType("lower");
+        return stats;
     }
 
     private GameRecord record(int id, String createTimeIso, String gameMode, BigDecimal avgSpeed,

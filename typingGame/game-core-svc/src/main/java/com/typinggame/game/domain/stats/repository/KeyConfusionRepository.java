@@ -13,4 +13,7 @@ public interface KeyConfusionRepository extends JpaRepository<KeyConfusion, Long
     List<KeyConfusion> findByUserIdOrderByConfusionCountDesc(Integer userId, Pageable pageable);
 
     long countByUserId(Integer userId);
+
+    /** 账号注销：删除该用户键位混淆统计。 */
+    void deleteByUserId(Integer userId);
 }

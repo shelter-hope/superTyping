@@ -4,19 +4,15 @@ import com.typinggame.dto.dictionary.DictionaryPracticeUpdateDTO;
 import com.typinggame.dto.game.GameRecordUploadDTO;
 import com.typinggame.dto.user.DailyStatsUpdateDTO;
 import com.typinggame.game.domain.record.entity.GameRecord;
-import com.typinggame.game.domain.game.entity.GameRound;
 import com.typinggame.game.domain.game.entity.MonsterData;
 import com.typinggame.game.domain.game.entity.StringParent;
 import com.typinggame.game.domain.model.entity.ModelInitParams;
 import com.typinggame.game.domain.model.entity.UserModelAdaptLog;
 import com.typinggame.game.domain.model.entity.UserModelParams;
-import com.typinggame.enums.GameMode;
-import com.typinggame.game.domain.game.repository.GameRoundRepository;
-import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
-import com.typinggame.game.domain.game.repository.MonsterDataRepository;
-import com.typinggame.game.domain.game.repository.StringParentRepository;
-import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
-import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
+import com.typinggame.game.domain.model.service.UserModelService;
+import com.typinggame.game.domain.game.service.GameRoundQueryService;
+import com.typinggame.game.domain.game.service.MonsterDataService;
+import com.typinggame.game.domain.game.service.StringParentService;
 import com.typinggame.game.domain.game.service.rule.DifficultyEngine;
 import com.typinggame.game.domain.game.service.rule.DifficultyRule;
 import com.typinggame.game.domain.game.service.rule.GeneticRule;
@@ -48,32 +44,26 @@ import java.util.stream.Collectors;
 public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessService {
 
     private final UserProfileClient userProfileClient;
-    private final UserModelParamsRepository userModelParamsRepository;
-    private final ModelInitParamsRepository modelInitParamsRepository;
-    private final UserModelAdaptLogRepository adaptLogRepository;
-    private final StringParentRepository stringParentRepository;
-    private final MonsterDataRepository monsterDataRepository;
+    private final UserModelService userModelService;
+    private final StringParentService stringParentService;
+    private final MonsterDataService monsterDataService;
     private final DictionaryPracticeClient dictionaryPracticeClient;
-    private final GameRoundRepository gameRoundRepository;
+    private final GameRoundQueryService gameRoundQueryService;
     private final RuleConfigProvider ruleConfigProvider;
 
     public GameRecordPostProcessServiceImpl(UserProfileClient userProfileClient,
-                                             UserModelParamsRepository userModelParamsRepository,
-                                             ModelInitParamsRepository modelInitParamsRepository,
-                                             UserModelAdaptLogRepository adaptLogRepository,
-                                             StringParentRepository stringParentRepository,
-                                             MonsterDataRepository monsterDataRepository,
+                                             UserModelService userModelService,
+                                             StringParentService stringParentService,
+                                             MonsterDataService monsterDataService,
                                              DictionaryPracticeClient dictionaryPracticeClient,
-                                             GameRoundRepository gameRoundRepository,
+                                             GameRoundQueryService gameRoundQueryService,
                                              RuleConfigProvider ruleConfigProvider) {
         this.userProfileClient = userProfileClient;
-        this.userModelParamsRepository = userModelParamsRepository;
-        this.modelInitParamsRepository = modelInitParamsRepository;
-        this.adaptLogRepository = adaptLogRepository;
-        this.stringParentRepository = stringParentRepository;
-        this.monsterDataRepository = monsterDataRepository;
+        this.userModelService = userModelService;
+        this.stringParentService = stringParentService;
+        this.monsterDataService = monsterDataService;
         this.dictionaryPracticeClient = dictionaryPracticeClient;
-        this.gameRoundRepository = gameRoundRepository;
+        this.gameRoundQueryService = gameRoundQueryService;
         this.ruleConfigProvider = ruleConfigProvider;
     }
 
@@ -106,24 +96,24 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
     private BigDecimal updateUserModelAndLog(Integer userId, GameRecord record) {
         UserModelParams params = resolveUserModelParams(userId, record.getGameMode());
         BigDecimal before = params.getLastDifficulty();
-        BigDecimal after = calculatePostGameDifficulty(before, record);
+        BigDecimal after = calculatePostGameDifficulty(userId, before, record);
         params.setLatestRound(record.getRoundNum());
         params.setLastDifficulty(after);
         params.setConsecutiveMismatchRound(resolveMismatchRound(params, before, after));
         params.setLastAdjustTime(new Date());
         params.setUpdateTime(new Date());
-        userModelParamsRepository.save(params);
+        userModelService.saveUserModelParams(params);
         writeAdaptLog(userId, record, before, after, params);
         return after;
     }
 
     private UserModelParams resolveUserModelParams(Integer userId, String gameMode) {
-        return userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode)
+        return userModelService.findUserModelParams(userId, gameMode)
                 .orElseGet(() -> createUserModelParams(userId, gameMode));
     }
 
     private UserModelParams createUserModelParams(Integer userId, String gameMode) {
-        ModelInitParams init = modelInitParamsRepository.findByGameMode(gameMode).stream().findFirst().orElseGet(ModelInitParams::new);
+        ModelInitParams init = userModelService.findInitParams(gameMode);
         Date now = new Date();
         UserModelParams params = new UserModelParams();
         params.setUserId(userId);
@@ -142,7 +132,7 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         params.setRollbackFlag(Boolean.FALSE);
         params.setMaxAdjustRatio(defaultDecimal(init.getMaxAdjustRatio(), "0.30"));
         params.setSmoothAdjustCoeff(defaultDecimal(init.getSmoothAdjustCoeff(), "0.80"));
-        GeneticRule genetic = ruleConfigProvider.activeGenetic();
+        GeneticRule genetic = ruleConfigProvider.geneticFor(userId);
         params.setCrossoverRate(BigDecimal.ONE);
         params.setMutationRate(BigDecimal.valueOf(genetic.getCrossRoundMutationRate()));
         params.setSpeedAdjustCoeff(BigDecimal.ONE);
@@ -150,17 +140,17 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         params.setConsecutiveMismatchRound(0);
         params.setCreateTime(now);
         params.setUpdateTime(now);
-        return userModelParamsRepository.save(params);
+        return userModelService.saveUserModelParams(params);
     }
 
-    private BigDecimal calculatePostGameDifficulty(BigDecimal before, GameRecord record) {
+    private BigDecimal calculatePostGameDifficulty(Integer userId, BigDecimal before, GameRecord record) {
         if (record.getLastRoundId() != null) {
-            GameRound settled = gameRoundRepository.findById(record.getLastRoundId()).orElse(null);
-            if (settled != null && settled.getDifficultyAfter() != null) {
-                return settled.getDifficultyAfter().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal settled = gameRoundQueryService.findDifficultyAfter(record.getLastRoundId());
+            if (settled != null) {
+                return settled.setScale(4, RoundingMode.HALF_UP);
             }
         }
-        DifficultyRule rule = ruleConfigProvider.activeDifficulty();
+        DifficultyRule rule = ruleConfigProvider.difficultyFor(userId);
         double base = before == null ? rule.getInitialDifficulty() : before.doubleValue();
         Double accuracy = record.getAccuracyRatio() != null
                 ? record.getAccuracyRatio().doubleValue()
@@ -177,14 +167,12 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
     }
 
     private void writeAdaptLog(Integer userId, GameRecord record, BigDecimal before, BigDecimal after, UserModelParams params) {
-        DifficultyRule rule = ruleConfigProvider.activeDifficulty();
+        DifficultyRule rule = ruleConfigProvider.difficultyFor(userId);
         int monsterCount = DifficultyEngine.monsterCount(rule, after == null ? rule.getInitialDifficulty() : after.doubleValue(),
                 Math.max(1, safeInt(record.getRoundNum())));
-        GameRecord recordRef = new GameRecord();
-        recordRef.setRecordId(record.getRecordId());
         UserModelAdaptLog log = new UserModelAdaptLog();
         log.setUserId(userId);
-        log.setGameRecord(recordRef);
+        log.setGameRecordId(record.getRecordId());
         log.setGameMode(record.getGameMode());
         log.setRoundNum(record.getRoundNum());
         log.setBeforeDifficulty(scale4(before));
@@ -194,13 +182,13 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
                 + "\"accuracy\":" + decimal(record.getAvgAccuracy())
                 + ",\"speed\":" + decimal(record.getAvgSpeed())
                 + ",\"weakCharCount\":0"
-                + ",\"ruleVersion\":" + ruleConfigProvider.difficultyVersion()
+                + ",\"ruleVersion\":" + ruleConfigProvider.difficultyVersionFor(userId)
                 + ",\"monsterCount\":" + monsterCount
                 + ",\"consecutiveMismatchRound\":" + safeInt(params.getConsecutiveMismatchRound())
                 + ",\"triggerHint\":\"" + resolveTriggerHint(record.getAvgAccuracy(), rule) + "\""
                 + "}");
         log.setLogTime(LocalDateTime.now());
-        adaptLogRepository.save(log);
+        userModelService.saveAdaptLog(log);
     }
 
     static String resolveTriggerHint(BigDecimal accuracy, DifficultyRule rule) {
@@ -222,13 +210,13 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
                 .sorted(Comparator.comparing((MonsterData m) -> safeInt(m.getScore())).reversed()
                         .thenComparing(Comparator.comparing((MonsterData m) -> safeInt(m.getSurvivalTime())).reversed())
                         .thenComparing(MonsterData::getMonsterId))
-                .limit(ruleConfigProvider.activeGenetic().getCrossRoundParentLimit())
+                .limit(ruleConfigProvider.geneticFor(userId).getCrossRoundParentLimit())
                 .collect(Collectors.toList());
         if (parents.isEmpty()) return;
         parents.forEach(m -> m.setIsParent(true));
-        monsterDataRepository.saveAll(parents);
+        monsterDataService.saveAll(parents);
         String ids = parents.stream().map(MonsterData::getMonsterId).map(String::valueOf).collect(Collectors.joining(","));
-        StringParent parent = stringParentRepository.findByUserId(userId).orElseGet(() -> {
+        StringParent parent = stringParentService.findByUserId(userId).orElseGet(() -> {
             StringParent created = new StringParent();
             created.setUserId(userId);
             created.setCreateTime(LocalDateTime.now());
@@ -236,7 +224,7 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         });
         parent.setStrParents(ids);
         parent.setUpdateTime(LocalDateTime.now());
-        stringParentRepository.save(parent);
+        stringParentService.save(parent);
     }
 
     private void updateDictionaryWordStats(GameRecordUploadDTO uploadDTO, List<MonsterData> monsters) {

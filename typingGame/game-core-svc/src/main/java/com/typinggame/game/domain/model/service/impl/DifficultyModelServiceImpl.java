@@ -8,7 +8,7 @@ import com.typinggame.game.domain.model.entity.UserModelParams;
 import com.typinggame.enums.GameMode;
 import com.typinggame.game.domain.model.repository.ModelConstantRepository;
 import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
-import com.typinggame.game.domain.game.repository.SystemMonsterCommoConfigRepository;
+import com.typinggame.game.domain.game.service.MonsterCommoConfigService;
 import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.game.service.rule.DifficultyEngine;
 import com.typinggame.game.domain.game.service.rule.DifficultyRule;
@@ -31,18 +31,18 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
 
     private final ModelInitParamsRepository modelInitParamsRepository;
     private final ModelConstantRepository modelConstantRepository;
-    private final SystemMonsterCommoConfigRepository monsterCommoConfigRepository;
+    private final MonsterCommoConfigService monsterCommoConfigService;
     private final UserModelParamsRepository userModelParamsRepository;
     private final RuleConfigProvider ruleConfigProvider;
 
     public DifficultyModelServiceImpl(ModelInitParamsRepository modelInitParamsRepository,
                                       ModelConstantRepository modelConstantRepository,
-                                      SystemMonsterCommoConfigRepository monsterCommoConfigRepository,
+                                      MonsterCommoConfigService monsterCommoConfigService,
                                       UserModelParamsRepository userModelParamsRepository,
                                       RuleConfigProvider ruleConfigProvider) {
         this.modelInitParamsRepository = modelInitParamsRepository;
         this.modelConstantRepository = modelConstantRepository;
-        this.monsterCommoConfigRepository = monsterCommoConfigRepository;
+        this.monsterCommoConfigService = monsterCommoConfigService;
         this.userModelParamsRepository = userModelParamsRepository;
         this.ruleConfigProvider = ruleConfigProvider;
     }
@@ -54,11 +54,11 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
 
     @Override
     public GameAdjustParam calculate(Integer userId, GameMode gameMode, int roundNum, Double recentAccuracy, Double recentSpeed, int weakCharCount, Double previousDifficulty) {
-        DifficultyRule rule = copyRule(ruleConfigProvider.activeDifficulty());
+        DifficultyRule rule = copyRule(ruleConfigProvider.difficultyFor(userId));
         ModelInitParams weights = loadInitParams(gameMode);
         UserModelParams userParams = userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode.name()).orElse(null);
         ModelConstant constants = modelConstantRepository.findAll().stream().findFirst().orElse(null);
-        SystemMonsterCommoConfig bounds = monsterCommoConfigRepository.findAll().stream().findFirst().orElse(null);
+        SystemMonsterCommoConfig bounds = monsterCommoConfigService.getBounds();
         if (constants != null && constants.getMaxSpeed() != null) rule.setMaxReferenceSpeed(constants.getMaxSpeed().doubleValue());
         if (constants != null && constants.getRefPeakSpeed() != null) rule.setRefPeakSpeed(constants.getRefPeakSpeed().doubleValue());
 
@@ -71,11 +71,11 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
 
     @Override
     public GameAdjustParam project(Integer userId, GameMode gameMode, int roundNum, Double difficulty) {
-        DifficultyRule rule = copyRule(ruleConfigProvider.activeDifficulty());
+        DifficultyRule rule = copyRule(ruleConfigProvider.difficultyFor(userId));
         ModelInitParams weights = loadInitParams(gameMode);
         UserModelParams userParams = userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode.name()).orElse(null);
         ModelConstant constants = modelConstantRepository.findAll().stream().findFirst().orElse(null);
-        SystemMonsterCommoConfig bounds = monsterCommoConfigRepository.findAll().stream().findFirst().orElse(null);
+        SystemMonsterCommoConfig bounds = monsterCommoConfigService.getBounds();
         if (constants != null && constants.getMaxSpeed() != null) rule.setMaxReferenceSpeed(constants.getMaxSpeed().doubleValue());
         if (constants != null && constants.getRefPeakSpeed() != null) rule.setRefPeakSpeed(constants.getRefPeakSpeed().doubleValue());
         double resolved = difficulty != null ? difficulty : storedDifficulty(userParams, weights, rule);

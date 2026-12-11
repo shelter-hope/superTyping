@@ -3,7 +3,9 @@ package com.typinggame.game.domain.leaderboard.service.impl;
 import com.typinggame.game.domain.leaderboard.repository.GameLeaderboardEntryRepository;
 import com.typinggame.game.domain.leaderboard.service.LeaderboardService;
 import com.typinggame.dto.leaderboard.LeaderboardDTO;
+import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.game.domain.leaderboard.entity.LeaderboardEntry;
+import com.typinggame.game.domain.record.entity.GameRecord;
 import com.typinggame.enums.GameMode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
@@ -114,6 +117,44 @@ public class LeaderboardServiceImpl implements LeaderboardService {
                 .filter(item -> userId.equals(item.getUserId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    @Override
+    public void syncBestEntry(GameRecord record, UserProfileDTO user) {
+        if (record == null || user == null) {
+            return;
+        }
+        Integer score = record.getTotalScore() == null ? 0 : record.getTotalScore();
+        LeaderboardEntry entry = leaderboardEntryRepository
+                .findByUserIdAndGameMode(record.getUserId(), record.getGameMode())
+                .stream()
+                .max(Comparator.comparing(LeaderboardEntry::getTotalScore,
+                                Comparator.nullsFirst(Integer::compareTo))
+                        .thenComparing(LeaderboardEntry::getCreateTime,
+                                Comparator.nullsFirst(Date::compareTo))
+                        .thenComparing(LeaderboardEntry::getEntryId,
+                                Comparator.nullsFirst(Integer::compareTo)))
+                .orElseGet(LeaderboardEntry::new);
+        boolean shouldUpdateEntry = entry.getEntryId() == null || entry.getTotalScore() == null
+                || score >= entry.getTotalScore();
+        if (!shouldUpdateEntry) {
+            return;
+        }
+        entry.setRecordId(record.getRecordId());
+        entry.setUserId(record.getUserId());
+        entry.setUsername(user.getUsername());
+        entry.setNickname(user.getNickname());
+        entry.setAvatar(user.getAvatar());
+        entry.setGameMode(record.getGameMode());
+        entry.setTotalScore(score);
+        entry.setRoundNum(record.getRoundNum());
+        entry.setAvgSpeed(record.getAvgSpeed());
+        entry.setPeakSpeed(record.getPeakSpeed());
+        entry.setAvgAccuracy(record.getAvgAccuracy());
+        entry.setPeakAccuracy(record.getPeakAccuracy());
+        entry.setGameDuration(record.getGameDuration());
+        entry.setCreateTime(record.getCreateTime());
+        leaderboardEntryRepository.save(entry);
     }
 
     private Date resolvePeriodStart(String period) {

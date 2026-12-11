@@ -31,4 +31,7 @@ public interface FriendRelationRepository extends JpaRepository<FriendRelation, 
     Optional<FriendRelation> findByUserIdAndFriendUserIdOrUserIdAndFriendUserId(Integer userId1, Integer userId2, Integer userId3, Integer userId4);
 
     List<FriendRelation> findByFriendUserIdAndRelationStatus(Integer userId, Integer relationStatus);
+
+    /** 账号注销：删除该用户作为任意一方的全部好友关系（申请中/已同意/拉黑/拒绝）。 */
+    void deleteByUserIdOrFriendUserId(Integer userId, Integer friendUserId);
 }

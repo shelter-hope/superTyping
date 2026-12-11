@@ -7,14 +7,13 @@ import com.typinggame.dto.game.MonsterDataDTO;
 import com.typinggame.dto.stats.CharacterStatsBatchUpdateDTO;
 import com.typinggame.game.domain.record.entity.GameRecord;
 import com.typinggame.game.domain.game.entity.MonsterData;
-import com.typinggame.game.domain.leaderboard.entity.LeaderboardEntry;
 import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.game.support.client.UserProfileClient;
 import com.typinggame.enums.GameMode;
-import com.typinggame.game.domain.leaderboard.repository.GameLeaderboardEntryRepository;
+import com.typinggame.game.domain.leaderboard.service.LeaderboardService;
 import com.typinggame.game.domain.record.repository.GameRecordRepository;
-import com.typinggame.game.domain.game.repository.MonsterDataRepository;
+import com.typinggame.game.domain.game.service.MonsterDataService;
 import com.typinggame.game.domain.stats.service.CharacterStatsService;
 import com.typinggame.game.domain.record.service.GameRecordPostProcessService;
 import com.typinggame.game.domain.record.service.GameRecordService;
@@ -32,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.math.BigDecimal;
@@ -54,8 +52,8 @@ public class GameRecordServiceImpl implements GameRecordService {
     private static final Logger log = LoggerFactory.getLogger(GameRecordServiceImpl.class);
 
     private final GameRecordRepository gameRecordRepository;
-    private final MonsterDataRepository monsterDataRepository;
-    private final GameLeaderboardEntryRepository leaderboardEntryRepository;
+    private final MonsterDataService monsterDataService;
+    private final LeaderboardService leaderboardService;
     private final UserProfileClient userProfileClient;
     private final GameRecordPostProcessService postProcessService;
     private final CharacterStatsService characterStatsService;
@@ -224,7 +222,7 @@ public class GameRecordServiceImpl implements GameRecordService {
             md.setPlanVersion(mdDTO.getPlanVersion());
             monsters.add(md);
         }
-        return monsterDataRepository.saveAll(monsters);
+        return monsterDataService.saveAll(monsters);
     }
 
     private BigDecimal resolveAccuracyRatio(GameRecordUploadDTO dto) {
@@ -255,33 +253,7 @@ public class GameRecordServiceImpl implements GameRecordService {
             return;
         }
         Integer score = record.getTotalScore() == null ? 0 : record.getTotalScore();
-        LeaderboardEntry entry = leaderboardEntryRepository.findByUserIdAndGameMode(record.getUserId(), record.getGameMode())
-                .stream()
-                .max(Comparator.comparing(LeaderboardEntry::getTotalScore,
-                                Comparator.nullsFirst(Integer::compareTo))
-                        .thenComparing(LeaderboardEntry::getCreateTime,
-                                Comparator.nullsFirst(Date::compareTo))
-                        .thenComparing(LeaderboardEntry::getEntryId,
-                                Comparator.nullsFirst(Integer::compareTo)))
-                .orElseGet(LeaderboardEntry::new);
-        boolean shouldUpdateEntry = entry.getEntryId() == null || entry.getTotalScore() == null || score >= entry.getTotalScore();
-        if (shouldUpdateEntry) {
-            entry.setRecordId(record.getRecordId());
-            entry.setUserId(record.getUserId());
-            entry.setUsername(user.getUsername());
-            entry.setNickname(user.getNickname());
-            entry.setAvatar(user.getAvatar());
-            entry.setGameMode(record.getGameMode());
-            entry.setTotalScore(score);
-            entry.setRoundNum(record.getRoundNum());
-            entry.setAvgSpeed(record.getAvgSpeed());
-            entry.setPeakSpeed(record.getPeakSpeed());
-            entry.setAvgAccuracy(record.getAvgAccuracy());
-            entry.setPeakAccuracy(record.getPeakAccuracy());
-            entry.setGameDuration(record.getGameDuration());
-            entry.setCreateTime(record.getCreateTime());
-            leaderboardEntryRepository.save(entry);
-        }
+        leaderboardService.syncBestEntry(record, user);
 
         userProfileClient.applyGameSummary(record.getUserId(), new UserGameSummaryDTO(
                 score,

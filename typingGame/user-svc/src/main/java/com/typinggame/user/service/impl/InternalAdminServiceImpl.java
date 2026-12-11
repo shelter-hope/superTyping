@@ -33,7 +33,12 @@ import java.util.Set;
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
 
-    private static final Set<String> ROLES = Set.of("user", "admin");
+    /** 可分配角色：user + 超级管理员 + 三域管理员（与 libs/security 令牌白名单保持一致）。 */
+    private static final Set<String> ROLES = Set.of(
+            "user", "admin", "platform_admin", "content_admin", "data_admin");
+
+    private static final Set<String> ADMIN_ROLES = Set.of(
+            "admin", "platform_admin", "content_admin", "data_admin");
 
     private final UserInfoRepository userInfoRepository;
     private final FriendRelationRepository friendRelationRepository;
@@ -78,7 +83,7 @@ public class InternalAdminServiceImpl implements InternalAdminService {
         UserInfo user = userInfoRepository.findById(userId).orElse(null);
         if (user == null) return false;
         if (role != null && !ROLES.contains(role)) {
-            throw BusinessException.badRequest("角色只能是 user 或 admin");
+            throw BusinessException.badRequest("角色只能是 user、admin、platform_admin、content_admin 或 data_admin");
         }
         user.setRole(role != null ? role : user.getRole());
         userInfoRepository.save(user);
@@ -93,7 +98,7 @@ public class InternalAdminServiceImpl implements InternalAdminService {
         }
         UserInfo user = userInfoRepository.findById(userId)
                 .orElseThrow(() -> BusinessException.notFound("用户不存在"));
-        if (status == UserInfo.STATUS_DISABLED && "admin".equals(user.getRole())) {
+        if (status == UserInfo.STATUS_DISABLED && ADMIN_ROLES.contains(user.getRole())) {
             throw BusinessException.badRequest("不能禁用管理员账号，请先取消其管理员身份");
         }
         user.setStatus(status);

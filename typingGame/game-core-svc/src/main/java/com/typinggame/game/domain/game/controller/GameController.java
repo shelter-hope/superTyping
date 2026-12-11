@@ -3,11 +3,10 @@ package com.typinggame.game.domain.game.controller;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.typinggame.game.domain.record.controller.GameRecordController;
 
 /**
- * 兼容前端旧路径的空操作接口。真实对局逻辑在 {@link GameConfigController}、
- * {@link GameRecordController}、{@link GameRoundController}。
+ * 兼容前端旧路径的空操作接口。真实对局逻辑在 GameConfigController、
+ * GameRecordController、GameRoundController（跨域只做文本引用，避免控制器互相依赖）。
  * 保留这些端点是为了不让旧客户端收到 404；不要在这里扩展业务。
  *
  * @deprecated 新功能请使用 /api/v1/game/config/**、/records/**、/rounds/**

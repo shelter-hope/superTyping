@@ -1,6 +1,5 @@
 package com.typinggame.game.domain.model.entity;
 
-import com.typinggame.game.domain.record.entity.GameRecord;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,10 +26,9 @@ public class UserModelAdaptLog {
     @Comment("用户ID（仅存标量，用户主体归 user-svc）")
     private Integer userId;
 
-    @ManyToOne
-    @JoinColumn(name = "game_record_id", nullable = true, foreignKey = @ForeignKey(name = "fk_user_adapt_logs_record"))
-    @Comment("关联游戏记录ID（轮次日志可为 null）")
-    private GameRecord gameRecord;
+    @Column(name = "game_record_id")
+    @Comment("关联游戏记录ID（轮次日志可为 null；只存标量，避免 model 域反向依赖 record 实体）")
+    private Integer gameRecordId;
 
     @Column(name = "game_mode", length = 32)
     @Comment("游戏模式")

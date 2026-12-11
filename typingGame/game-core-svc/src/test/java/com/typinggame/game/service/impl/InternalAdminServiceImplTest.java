@@ -8,8 +8,10 @@ import com.typinggame.game.service.admin.ConfigAdminService;
 import com.typinggame.game.domain.stats.service.admin.ConfusionAdminService;
 import com.typinggame.game.domain.leaderboard.service.admin.LeaderboardAdminService;
 import com.typinggame.game.domain.record.service.admin.RecordAdminService;
+import com.typinggame.game.domain.stats.service.CharacterStatsService;
+import com.typinggame.game.domain.game.service.MonsterDataService;
+import com.typinggame.game.domain.game.service.StringParentService;
 import com.typinggame.game.domain.game.service.admin.RuleAdminService;
-import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
 import com.typinggame.game.domain.game.repository.ConfigTemplateRepository;
 import com.typinggame.game.domain.stats.repository.KeyConfusionRepository;
 import com.typinggame.game.domain.leaderboard.repository.GameLeaderboardEntryRepository;
@@ -17,8 +19,6 @@ import com.typinggame.game.domain.game.repository.GameModeConfigRepository;
 import com.typinggame.game.domain.record.repository.GameRecordRepository;
 import com.typinggame.game.domain.model.repository.ModelConstantRepository;
 import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
-import com.typinggame.game.domain.game.repository.MonsterDataRepository;
-import com.typinggame.game.domain.game.repository.StringParentRepository;
 import com.typinggame.game.domain.game.repository.SystemMonsterCommoConfigRepository;
 import com.typinggame.game.domain.game.repository.SystemMonsterConfigRepository;
 import com.typinggame.game.domain.game.repository.SystemMonsterTypeConfigRepository;
@@ -56,8 +56,8 @@ class InternalAdminServiceImplTest {
         monsterConfigRepository = mock(SystemMonsterConfigRepository.class);
         ObjectMapper objectMapper = new ObjectMapper();
         RecordAdminService records = new RecordAdminService(
-                mock(GameRecordRepository.class), mock(MonsterDataRepository.class),
-                mock(CharacterStatsRepository.class), mock(StringParentRepository.class), objectMapper);
+                mock(GameRecordRepository.class), mock(MonsterDataService.class),
+                mock(CharacterStatsService.class), mock(StringParentService.class), objectMapper);
         ConfigAdminService configs = new ConfigAdminService(
                 systemParamRepository, mock(SystemMonsterTypeConfigRepository.class),
                 mock(SystemMonsterCommoConfigRepository.class), monsterConfigRepository,

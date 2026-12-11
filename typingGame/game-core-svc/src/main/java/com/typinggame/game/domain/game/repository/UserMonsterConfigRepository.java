@@ -7,4 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserMonsterConfigRepository extends JpaRepository<UserMonsterConfig, Integer>, JpaSpecificationExecutor<UserMonsterConfig> {
+
+    /** 账号注销：删除该用户怪物配置。 */
+    void deleteByUserId(Integer userId);
 }

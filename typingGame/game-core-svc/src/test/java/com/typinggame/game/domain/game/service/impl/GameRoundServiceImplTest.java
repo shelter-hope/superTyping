@@ -12,7 +12,7 @@ import com.typinggame.game.domain.game.repository.GameRoundRepository;
 import com.typinggame.game.domain.game.repository.GameSessionRepository;
 import com.typinggame.game.domain.game.repository.MonsterAttemptRepository;
 import com.typinggame.game.domain.game.repository.MonsterParentRelationRepository;
-import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
+import com.typinggame.game.domain.model.service.UserModelService;
 import com.typinggame.game.domain.game.service.rule.RuleConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,7 @@ class GameRoundServiceImplTest {
     private GameSessionRepository sessionRepository;
     private GameRoundRepository roundRepository;
     private MonsterAttemptRepository attemptRepository;
-    private UserModelAdaptLogRepository adaptLogRepository;
+    private UserModelService userModelService;
     private GameRoundServiceImpl service;
     private GameRound round;
 
@@ -44,13 +44,13 @@ class GameRoundServiceImplTest {
         sessionRepository = mock(GameSessionRepository.class);
         roundRepository = mock(GameRoundRepository.class);
         attemptRepository = mock(MonsterAttemptRepository.class);
-        adaptLogRepository = mock(UserModelAdaptLogRepository.class);
+        userModelService = mock(UserModelService.class);
         service = new GameRoundServiceImpl(
                 sessionRepository,
                 roundRepository,
                 attemptRepository,
                 mock(MonsterParentRelationRepository.class),
-                adaptLogRepository,
+                userModelService,
                 new ObjectMapper(),
                 RuleConfigProvider.DEFAULTS);
 
@@ -60,7 +60,7 @@ class GameRoundServiceImplTest {
         session.setGameMode("ENDLESS");
         session.setCurrentRound(0);
         when(sessionRepository.findBySessionIdAndUserId(10L, 7)).thenReturn(Optional.of(session));
-        when(adaptLogRepository.save(any(UserModelAdaptLog.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userModelService.saveAdaptLog(any(UserModelAdaptLog.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MonsterDataDTO planMonster = new MonsterDataDTO();
         planMonster.setMonsterKey("round-1-monster-0");
@@ -91,9 +91,9 @@ class GameRoundServiceImplTest {
         assertNotNull(round.getDifficultyAfter());
 
         ArgumentCaptor<UserModelAdaptLog> captor = ArgumentCaptor.forClass(UserModelAdaptLog.class);
-        verify(adaptLogRepository).save(captor.capture());
+        verify(userModelService).saveAdaptLog(captor.capture());
         UserModelAdaptLog log = captor.getValue();
-        assertNull(log.getGameRecord());
+        assertNull(log.getGameRecordId());
         assertEquals("ENDLESS", log.getGameMode());
         assertEquals(10L, log.getSessionId());
         assertEquals("HIGH_ACCURACY_ADVANCE", log.getTriggerRule());

@@ -1,5 +1,6 @@
 package com.typinggame.user.service.impl;
 
+import com.typinggame.common.file.FilePolicy;
 import com.typinggame.dto.user.UserStatsDTO;
 import com.typinggame.dto.user.UserUpdateDTO;
 import com.typinggame.user.entity.UserInfo;
@@ -23,7 +24,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,9 +33,7 @@ import java.util.UUID;
 @Service
 public class UserServiceImpl implements UserService {
 
-    private static final long MAX_AVATAR_SIZE = 2 * 1024 * 1024;
     private static final Path AVATAR_DIR = Paths.get("uploads", "avatars");
-    private static final Set<String> ALLOWED_AVATAR_TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
 
     @Autowired
     private UserInfoRepository userInfoRepository;
@@ -86,18 +84,17 @@ public class UserServiceImpl implements UserService {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("头像文件不能为空");
         }
-        if (file.getSize() > MAX_AVATAR_SIZE) {
-            throw new IllegalArgumentException("头像文件不能超过2MB");
-        }
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_AVATAR_TYPES.contains(contentType.toLowerCase())) {
+        // 头像仅按 Content-Type 校验，落盘扩展名由统一 MIME 表反查，避免与服务内白名单漂移
+        String extension = FilePolicy.avatarExtensionFor(file.getContentType());
+        if (extension == null) {
             throw new IllegalArgumentException("仅支持 jpg、png、webp、gif 头像文件");
         }
+        FilePolicy.requireSize(file.getSize(), FilePolicy.AVATAR_MAX_BYTES, "头像文件不能超过2MB");
 
         UserInfo userInfo = userInfoRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("用户不存在"));
-        String fileName = UUID.randomUUID() + extensionOf(contentType);
-        Path target = AVATAR_DIR.resolve(fileName).normalize();
+        String fileName = UUID.randomUUID() + "." + extension;
+        Path target = FilePolicy.resolveWithin(AVATAR_DIR, fileName);
         try {
             Files.createDirectories(AVATAR_DIR);
             Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
@@ -111,16 +108,6 @@ public class UserServiceImpl implements UserService {
         userInfo.setUpdateTime(new Date());
         userInfoRepository.save(userInfo);
         return avatarUrl;
-    }
-
-    private String extensionOf(String contentType) {
-        return switch (contentType.toLowerCase()) {
-            case "image/jpeg" -> ".jpg";
-            case "image/png" -> ".png";
-            case "image/webp" -> ".webp";
-            case "image/gif" -> ".gif";
-            default -> "";
-        };
     }
 
     @Override
@@ -193,22 +180,24 @@ public class UserServiceImpl implements UserService {
         Map<String, Object> summary = new java.util.HashMap<>();
         int totalGames = 0;
         int totalScore = 0;
-        double totalSpeed = 0;
-        double totalAccuracy = 0;
+        double speedSum = 0;
+        double accuracySum = 0;
 
         for (UserDailyStats stat : stats) {
             if (stat != null) {
-                totalGames += stat.getGameCount() != null ? stat.getGameCount() : 0;
+                int dayGames = stat.getGameCount() != null ? stat.getGameCount() : 0;
+                totalGames += dayGames;
                 totalScore += stat.getTotalScore() != null ? stat.getTotalScore() : 0;
-                totalSpeed += stat.getAvgSpeed() != null ? stat.getAvgSpeed().doubleValue() : 0;
-                totalAccuracy += stat.getAvgAccuracy() != null ? stat.getAvgAccuracy().doubleValue() : 0;
+                // 日表存的是当日场次加权均值，周期汇总必须再按场次加权，否则会退化成「日均值的均值守」
+                speedSum += (stat.getAvgSpeed() != null ? stat.getAvgSpeed().doubleValue() : 0) * dayGames;
+                accuracySum += (stat.getAvgAccuracy() != null ? stat.getAvgAccuracy().doubleValue() : 0) * dayGames;
             }
         }
 
         summary.put("totalGames", totalGames);
         summary.put("totalScore", totalScore);
-        summary.put("averageSpeed", stats.size() > 0 ? totalSpeed / stats.size() : 0);
-        summary.put("averageAccuracy", stats.size() > 0 ? totalAccuracy / stats.size() : 0);
+        summary.put("averageSpeed", totalGames > 0 ? speedSum / totalGames : 0);
+        summary.put("averageAccuracy", totalGames > 0 ? accuracySum / totalGames : 0);
         summary.put("period", period);
         summary.put("startDate", startDate);
         summary.put("endDate", endDate);

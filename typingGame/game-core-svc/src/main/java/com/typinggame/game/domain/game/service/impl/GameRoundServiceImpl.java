@@ -14,7 +14,7 @@ import com.typinggame.game.domain.game.repository.GameRoundRepository;
 import com.typinggame.game.domain.game.repository.GameSessionRepository;
 import com.typinggame.game.domain.game.repository.MonsterAttemptRepository;
 import com.typinggame.game.domain.game.repository.MonsterParentRelationRepository;
-import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
+import com.typinggame.game.domain.model.service.UserModelService;
 import com.typinggame.game.domain.game.service.rule.DifficultyEngine;
 import com.typinggame.game.domain.game.service.rule.DifficultyRule;
 import com.typinggame.game.domain.game.service.rule.GeneticEngine;
@@ -42,7 +42,7 @@ public class GameRoundServiceImpl implements GameRoundService {
     private final GameRoundRepository gameRoundRepository;
     private final MonsterAttemptRepository monsterAttemptRepository;
     private final MonsterParentRelationRepository parentRelationRepository;
-    private final UserModelAdaptLogRepository adaptLogRepository;
+    private final UserModelService userModelService;
     private final ObjectMapper objectMapper;
     private final RuleConfigProvider ruleConfigProvider;
 
@@ -50,14 +50,14 @@ public class GameRoundServiceImpl implements GameRoundService {
                                 GameRoundRepository gameRoundRepository,
                                 MonsterAttemptRepository monsterAttemptRepository,
                                 MonsterParentRelationRepository parentRelationRepository,
-                                UserModelAdaptLogRepository adaptLogRepository,
+                                UserModelService userModelService,
                                 ObjectMapper objectMapper,
                                 RuleConfigProvider ruleConfigProvider) {
         this.gameSessionRepository = gameSessionRepository;
         this.gameRoundRepository = gameRoundRepository;
         this.monsterAttemptRepository = monsterAttemptRepository;
         this.parentRelationRepository = parentRelationRepository;
-        this.adaptLogRepository = adaptLogRepository;
+        this.userModelService = userModelService;
         this.objectMapper = objectMapper;
         this.ruleConfigProvider = ruleConfigProvider;
     }
@@ -90,6 +90,7 @@ public class GameRoundServiceImpl implements GameRoundService {
             plannedByKey.computeIfAbsent(matchKey(monster), ignored -> new ArrayList<>()).add(monster);
         }
         List<MonsterAttempt> attempts = new ArrayList<>();
+        GeneticRule genetic = ruleConfigProvider.geneticFor(session.getUserId());
         for (MonsterDataDTO item : reported) {
             List<MonsterDataDTO> candidates = plannedByKey.get(matchKey(item));
             if (candidates == null || candidates.isEmpty()) {
@@ -126,7 +127,7 @@ public class GameRoundServiceImpl implements GameRoundService {
             attempt.setResult(result);
             attempt.setClientScore(item.getScore());
             attempt.setVerifiedScore(killed ? nonNegative(plan.getScore()) : 0);
-            attempt.setFitness(calculateFitness(correctCount, errorCount, inputCount, attempt.getVerifiedScore()));
+            attempt.setFitness(calculateFitness(genetic, correctCount, errorCount, inputCount, attempt.getVerifiedScore()));
             attempt.setGeneration(plan.getGeneration() == null ? 0 : plan.getGeneration());
             attempt.setCreatedAt(new Date());
             attempts.add(attempt);
@@ -138,7 +139,7 @@ public class GameRoundServiceImpl implements GameRoundService {
         long killedCount = attempts.stream().filter(item -> "KILLED".equals(item.getResult())).count();
         BigDecimal killRate = ratio(killedCount, planned.size());
         int verifiedScore = attempts.stream().mapToInt(item -> nonNegative(item.getVerifiedScore())).sum();
-        DifficultyRule rule = ruleConfigProvider.activeDifficulty();
+        DifficultyRule rule = ruleConfigProvider.difficultyFor(session.getUserId());
         double before = round.getDifficultyBefore() == null ? rule.getInitialDifficulty() : round.getDifficultyBefore().doubleValue();
         double speed = round.getAvgSpeed() == null ? 0 : round.getAvgSpeed().doubleValue();
         Double observedAccuracy = hasTypedInput(attempts) ? accuracy.doubleValue() : null;
@@ -148,7 +149,7 @@ public class GameRoundServiceImpl implements GameRoundService {
         BigDecimal afterBd = BigDecimal.valueOf(after).setScale(4, RoundingMode.HALF_UP);
         round.setDifficultyBefore(beforeBd);
         round.setDifficultyAfter(afterBd);
-        round.setFormulaVersion("difficulty-v" + ruleConfigProvider.difficultyVersion());
+        round.setFormulaVersion("difficulty-v" + ruleConfigProvider.difficultyVersionFor(session.getUserId()));
         round.setActualAccuracy(accuracy);
         round.setStatus("COMPLETED");
         round.setCompletedAt(new Date());
@@ -172,7 +173,6 @@ public class GameRoundServiceImpl implements GameRoundService {
         boolean observed = observedAccuracy != null;
         UserModelAdaptLog log = new UserModelAdaptLog();
         log.setUserId(session.getUserId());
-        log.setGameRecord(null);
         log.setGameMode(session.getGameMode());
         log.setSessionId(session.getSessionId());
         log.setRoundNum(round.getRoundNum());
@@ -183,7 +183,7 @@ public class GameRoundServiceImpl implements GameRoundService {
                 + "\"accuracy\":" + (observed ? observedAccuracy : "null")
                 + ",\"speed\":" + speed
                 + ",\"weakCharCount\":0"
-                + ",\"ruleVersion\":" + ruleConfigProvider.difficultyVersion()
+                + ",\"ruleVersion\":" + ruleConfigProvider.difficultyVersionFor(session.getUserId())
                 + ",\"theta\":" + round4(DifficultyEngine.thetaAccuracy(rule, after.doubleValue()))
                 + ",\"targetDifficulty\":" + (observed ? round4(DifficultyEngine.targetDifficulty(rule, before.doubleValue(), observedAccuracy)) : "null")
                 + ",\"lambda\":" + (observed ? (observedAccuracy > rule.getTargetAccuracy() ? rule.getLambdaUp() : rule.getLambdaDown()) : "null")
@@ -196,7 +196,7 @@ public class GameRoundServiceImpl implements GameRoundService {
                 + ",\"smartRatio\":" + outcome.smartRatio()
                 + "}");
         log.setLogTime(LocalDateTime.now());
-        adaptLogRepository.save(log);
+        userModelService.saveAdaptLog(log);
     }
 
     private static String resolveRoundTrigger(Double accuracy, DifficultyRule rule) {
@@ -280,8 +280,7 @@ public class GameRoundServiceImpl implements GameRoundService {
         return ratio(correct, input);
     }
 
-    private BigDecimal calculateFitness(int correctCount, int errorCount, int inputCount, int verifiedScore) {
-        GeneticRule genetic = ruleConfigProvider.activeGenetic();
+    private BigDecimal calculateFitness(GeneticRule genetic, int correctCount, int errorCount, int inputCount, int verifiedScore) {
         BigDecimal accuracy = ratio(correctCount, inputCount);
         return BigDecimal.valueOf(verifiedScore).multiply(BigDecimal.valueOf(genetic.getFitnessScoreWeight()))
                 .add(accuracy.multiply(BigDecimal.valueOf(genetic.getFitnessAccuracyWeight())))

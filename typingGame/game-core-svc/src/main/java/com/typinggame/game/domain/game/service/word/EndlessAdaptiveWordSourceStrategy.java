@@ -72,9 +72,11 @@ public class EndlessAdaptiveWordSourceStrategy implements WordSourceStrategy {
         if (pool.isEmpty()) {
             pool.addAll(LOWER);
         }
-        GeneticRule genetic = ruleConfigProvider.activeGenetic();
+        Integer userId = context.getUserId();
+        GeneticRule genetic = ruleConfigProvider.geneticFor(userId);
+        DifficultyRule difficulty = ruleConfigProvider.difficultyFor(userId);
         List<String> limitedParents = GeneticEngine.limitParents(parentStrings, genetic.getCrossRoundParentLimit());
-        Map<String, List<String>> confusion = keyConfusionService.getConfusionMap(context.getUserId(),
+        Map<String, List<String>> confusion = keyConfusionService.getConfusionMap(userId,
                 CONFUSION_EXPECTED_LIMIT, CONFUSION_TYPED_LIMIT);
         if (context.getGameMode() == GameMode.ENDLESS_ADAPT && limitedParents.size() >= 2) {
             List<String> evolved = evolveCrossRound(limitedParents, context, genetic, confusion,
@@ -83,9 +85,9 @@ public class EndlessAdaptiveWordSourceStrategy implements WordSourceStrategy {
                 return evolved.subList(0, context.getCount());
             }
             return generateEvolvedWords(limitedParents, context.getFocusChars(), confusion,
-                    context.getCount(), context.getLength(), new ArrayList<>(pool), genetic);
+                    context.getCount(), context.getLength(), new ArrayList<>(pool), genetic, difficulty);
         }
-        return buildFromPool(new ArrayList<>(pool), context.getFocusChars(), context.getCount(), context.getLength());
+        return buildFromPool(new ArrayList<>(pool), context.getFocusChars(), context.getCount(), context.getLength(), difficulty);
     }
 
     /**
@@ -116,7 +118,8 @@ public class EndlessAdaptiveWordSourceStrategy implements WordSourceStrategy {
 
     private List<String> generateEvolvedWords(List<String> parents, List<String> weakChars,
                                                Map<String, List<String>> confusion,
-                                               int count, int length, List<String> fallbackPool, GeneticRule genetic) {
+                                               int count, int length, List<String> fallbackPool,
+                                               GeneticRule genetic, DifficultyRule difficulty) {
         int safeCount = Math.max(3, Math.min(25, count));
         int safeLength = Math.max(1, Math.min(15, length));
         Set<String> result = new LinkedHashSet<>(GeneticEngine.evolve(new GeneticEngine.Request(
@@ -132,7 +135,7 @@ public class EndlessAdaptiveWordSourceStrategy implements WordSourceStrategy {
                 new Random(Objects.hash("cross-round-fallback", parents, safeCount, safeLength)))));
         int index = 0;
         while (result.size() < safeCount) {
-            result.add(buildFromPool(fallbackPool, weakChars, index + 1, safeLength).get(index));
+            result.add(buildFromPool(fallbackPool, weakChars, index + 1, safeLength, difficulty).get(index));
             index++;
         }
         return new ArrayList<>(result).subList(0, safeCount);
@@ -175,14 +178,13 @@ public class EndlessAdaptiveWordSourceStrategy implements WordSourceStrategy {
         };
     }
 
-    private List<String> buildFromPool(List<String> pool, List<String> focusChars, int count, int length) {
+    private List<String> buildFromPool(List<String> pool, List<String> focusChars, int count, int length, DifficultyRule rule) {
         List<String> words = new ArrayList<>();
         int safeCount = Math.max(3, Math.min(25, count));
         int safeLength = Math.max(1, Math.min(15, length));
         if (pool.isEmpty()) {
             return words;
         }
-        DifficultyRule rule = ruleConfigProvider.activeDifficulty();
         double multiplier = DifficultyEngine.weakExposureMultiplier(rule, focusChars == null ? 0 : focusChars.size());
         Set<String> boosted = new HashSet<>(focusChars == null ? List.of() : focusChars);
         Random random = ThreadLocalRandom.current();

@@ -255,13 +255,10 @@ public class ConfigAdminService {
 
     private Map<String, Object> adaptLogView(UserModelAdaptLog l) {
         String mode = l.getGameMode();
-        if (mode == null && l.getGameRecord() != null) {
-            mode = l.getGameRecord().getGameMode();
-        }
         return AdminPageSupport.map(
                 "logId", l.getLogId(),
                 "userId", l.getUserId(),
-                "gameRecordId", l.getGameRecord() != null ? l.getGameRecord().getRecordId() : null,
+                "gameRecordId", l.getGameRecordId(),
                 "sessionId", l.getSessionId(),
                 "gameMode", mode,
                 "roundNum", l.getRoundNum(),

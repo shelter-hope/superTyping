@@ -36,33 +36,12 @@ public class ArchitectureTest extends AbstractArchitectureTest {
             .allowEmptyShould(false);
 
     /**
-     * 存量跨域 repository 直连白名单（结算/统计/建模链路的现实数据依赖，登记于 backend-structure-spec 领域分包节）。
-     * 白名单只允许缩短：收敛一条（改走对方域 service 接口）就删除对应一行；
-     * 白名单之外的任何跨域 repository 直连都会让 {@link #cross_domain_repository_access_must_be_registered_in_whitelist} 变红。
+     * 跨域 repository 直连白名单：T18 收口后已清空，任何 domain 类直连他域 repository 都会失败。
+     * 跨域协作一律改走对方域 service 接口（如 {@code GameRecordQueryService}、{@code UserModelService}、
+     * {@code MonsterDataService}、{@code LeaderboardService#syncBestEntry}）。
      * 边格式：{@code <源域>.<源类简名> -> <目标域>.<目标仓库简名>}。
      */
-    private static final Set<String> CROSS_DOMAIN_REPOSITORY_WHITELIST = Set.of(
-            // record 域结算链路（写记录时落排行榜 / 怪物数据 / 模型参数）
-            "record.GameRecordServiceImpl -> leaderboard.GameLeaderboardEntryRepository",
-            "record.GameRecordServiceImpl -> game.MonsterDataRepository",
-            "record.GameRecordPostProcessServiceImpl -> game.GameRoundRepository",
-            "record.GameRecordPostProcessServiceImpl -> game.MonsterDataRepository",
-            "record.GameRecordPostProcessServiceImpl -> game.StringParentRepository",
-            "record.GameRecordPostProcessServiceImpl -> model.ModelInitParamsRepository",
-            "record.GameRecordPostProcessServiceImpl -> model.UserModelAdaptLogRepository",
-            "record.GameRecordPostProcessServiceImpl -> model.UserModelParamsRepository",
-            // record 域管理端修补（跨域只读数据修补）
-            "record.RecordAdminService -> game.MonsterDataRepository",
-            "record.RecordAdminService -> game.StringParentRepository",
-            "record.RecordAdminService -> stats.CharacterStatsRepository",
-            // game 域用户引导与对局写入 model 域
-            "game.UserBootstrapServiceImpl -> model.ModelInitParamsRepository",
-            "game.UserBootstrapServiceImpl -> model.UserModelParamsRepository",
-            "game.GameRoundServiceImpl -> model.UserModelAdaptLogRepository",
-            // stats 域趋势计算读取 record 域对局记录
-            "stats.StatsServiceImpl -> record.GameRecordRepository",
-            // model 域难度建模读取 game 域怪物商品配置
-            "model.DifficultyModelServiceImpl -> game.SystemMonsterCommoConfigRepository");
+    private static final Set<String> CROSS_DOMAIN_REPOSITORY_WHITELIST = Set.of();
 
     /**
      * 程序化检测：任何 domain 类直连他域 repository 都必须登记在 {@link #CROSS_DOMAIN_REPOSITORY_WHITELIST}，

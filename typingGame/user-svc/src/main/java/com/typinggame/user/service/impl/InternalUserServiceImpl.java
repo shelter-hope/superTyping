@@ -7,9 +7,12 @@ import com.typinggame.dto.user.UserProfileDTO;
 import com.typinggame.user.dto.InternalUserCreateDTO;
 import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.entity.UserInfo;
+import com.typinggame.user.repository.FriendRelationRepository;
+import com.typinggame.user.repository.TrainingGoalRepository;
 import com.typinggame.user.repository.UserAppConfigRepository;
 import com.typinggame.user.repository.UserDailyStatsRepository;
 import com.typinggame.user.repository.UserInfoRepository;
+import com.typinggame.user.repository.UserInfoSnapshotRepository;
 import com.typinggame.user.service.InternalUserService;
 import com.typinggame.user.service.UserRegistrationInitService;
 import org.slf4j.Logger;
@@ -37,15 +40,24 @@ public class InternalUserServiceImpl implements InternalUserService {
     private final UserInfoRepository userInfoRepository;
     private final UserDailyStatsRepository userDailyStatsRepository;
     private final UserAppConfigRepository userAppConfigRepository;
+    private final TrainingGoalRepository trainingGoalRepository;
+    private final UserInfoSnapshotRepository userInfoSnapshotRepository;
+    private final FriendRelationRepository friendRelationRepository;
     private final UserRegistrationInitService userRegistrationInitService;
 
     public InternalUserServiceImpl(UserInfoRepository userInfoRepository,
                                    UserDailyStatsRepository userDailyStatsRepository,
                                    UserAppConfigRepository userAppConfigRepository,
+                                   TrainingGoalRepository trainingGoalRepository,
+                                   UserInfoSnapshotRepository userInfoSnapshotRepository,
+                                   FriendRelationRepository friendRelationRepository,
                                    UserRegistrationInitService userRegistrationInitService) {
         this.userInfoRepository = userInfoRepository;
         this.userDailyStatsRepository = userDailyStatsRepository;
         this.userAppConfigRepository = userAppConfigRepository;
+        this.trainingGoalRepository = trainingGoalRepository;
+        this.userInfoSnapshotRepository = userInfoSnapshotRepository;
+        this.friendRelationRepository = friendRelationRepository;
         this.userRegistrationInitService = userRegistrationInitService;
     }
 
@@ -102,10 +114,13 @@ public class InternalUserServiceImpl implements InternalUserService {
             user.setBestSpeed(summary.getPeakSpeed());
             user.setBestAccuracy(summary.getPeakAccuracy());
         }
-        user.setGameNum((user.getGameNum() == null ? 0 : user.getGameNum()) + 1);
-        user.setAvgSpeed(summary.getAvgSpeed());
-        user.setAvgAccuracy(summary.getAvgAccuracy());
-        user.setPeakAccuracy(summary.getPeakAccuracy());
+        int oldCount = user.getGameNum() == null ? 0 : user.getGameNum();
+        int newCount = oldCount + 1;
+        user.setGameNum(newCount);
+        // 累计平均：avg_* 表示历史全量按场次加权，而不是「最近一局」；旧值缺失时不把历史当 0 摊低均值
+        user.setAvgSpeed(accumulateAverage(user.getAvgSpeed(), oldCount, summary.getAvgSpeed(), newCount));
+        user.setAvgAccuracy(accumulateAverage(user.getAvgAccuracy(), oldCount, summary.getAvgAccuracy(), newCount));
+        user.setPeakAccuracy(max(user.getPeakAccuracy(), summary.getPeakAccuracy()));
         user.setUpdateTime(new Date());
         return toProfile(userInfoRepository.save(user));
     }
@@ -192,9 +207,13 @@ public class InternalUserServiceImpl implements InternalUserService {
         if (user == null) {
             return false;
         }
-        // 覆盖注册初始化产生的数据（应用偏好）；game-core 侧 bootstrap 数据以 userId 键控、
-        // 无业务语义，残留无害，故不做跨服务补偿（保持补偿操作与删除同事务、原子可见）
+        // 删除该用户在 user-svc 拥有的全部数据：注册初始化产物、每日统计、训练目标、
+        // 历史快照与好友关系。跨服务数据由注销编排方逐服务调用，此处保持本服务内同事务原子。
         userAppConfigRepository.deleteByUserId(userId);
+        userDailyStatsRepository.deleteByUserId(userId);
+        trainingGoalRepository.deleteByUserId(userId);
+        userInfoSnapshotRepository.deleteByUserId(userId);
+        friendRelationRepository.deleteByUserIdOrFriendUserId(userId, userId);
         userInfoRepository.delete(user);
         return true;
     }
@@ -218,6 +237,14 @@ public class InternalUserServiceImpl implements InternalUserService {
             user.setLastLoginTime(new Date());
             userInfoRepository.save(user);
         });
+    }
+
+    /** 累计平均：无历史均值或无历史场次时直接采用新值，避免把缺失历史当成 0 摊低整体均值。 */
+    private static BigDecimal accumulateAverage(BigDecimal oldValue, int oldCount, BigDecimal newValue, int newCount) {
+        if (oldValue == null || oldCount <= 0) {
+            return newValue;
+        }
+        return weightedAverage(oldValue, oldCount, newValue, newCount);
     }
 
     private static BigDecimal weightedAverage(BigDecimal oldValue, int oldCount, BigDecimal newValue, int newCount) {

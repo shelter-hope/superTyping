@@ -9,8 +9,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import com.typinggame.game.domain.record.entity.GameRecord;
 
+/**
+ * 怪物数据访问。两处「按用户找候选父代 / 按用户清理」需要跨 record 表查询，
+ * 用原生 SQL 保持 game 域不 import record 实体（域边界在类依赖层守住；表仍属本服务）。
+ */
 @Repository
 public interface MonsterDataRepository extends JpaRepository<MonsterData, Integer> {
 
@@ -20,12 +23,14 @@ public interface MonsterDataRepository extends JpaRepository<MonsterData, Intege
 
     List<MonsterData> findByMonsterIdIn(List<Integer> monsterIds);
 
-    @Query("SELECT m FROM MonsterData m WHERE m.recordId IN (SELECT r.recordId FROM GameRecord r WHERE r.userId = :userId) ORDER BY m.score DESC, m.survivalTime DESC")
+    @Query(value = "SELECT m.* FROM monster_data m JOIN game_record r ON m.record_id = r.record_id "
+            + "WHERE r.user_id = :userId ORDER BY m.score DESC, m.survival_time DESC", nativeQuery = true)
     List<MonsterData> findCandidateParentsByUserId(Integer userId, Pageable pageable);
 
     void deleteByRecordId(Integer recordId);
 
     @Modifying
-    @Query("DELETE FROM MonsterData m WHERE m.recordId IN (SELECT r.recordId FROM GameRecord r WHERE r.userId = :userId)")
+    @Query(value = "DELETE m FROM monster_data m JOIN game_record r ON m.record_id = r.record_id "
+            + "WHERE r.user_id = :userId", nativeQuery = true)
     void deleteByUserId(Integer userId);
 }
