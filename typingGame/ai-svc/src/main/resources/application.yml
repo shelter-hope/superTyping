@@ -18,9 +18,48 @@ spring:
       - optional:classpath:config/config.properties
       - optional:classpath:config/jdbc.properties
 
+# AI 对话每日配额（按 Asia/Shanghai 自然日）；<=0 表示不限制，Redis 故障时放行
+ai:
+  quota:
+    daily-messages: ${AI_DAILY_MESSAGE_LIMIT:50}
+    daily-chars: ${AI_DAILY_CHAR_LIMIT:20000}
+  # 外部内容审核：POST {text} 到 url，响应 {allowed, reason}；默认关闭。
+  # 开启后本地关键词过滤通过才调用；审核失败默认按拒绝处理，fail-open 仅用于演练环境。
+  moderation:
+    enabled: ${AI_MODERATION_ENABLED:false}
+    url: ${AI_MODERATION_URL:}
+    api-key: ${AI_MODERATION_API_KEY:}
+    fail-open: ${AI_MODERATION_FAIL_OPEN:false}
+    timeout-ms: ${AI_MODERATION_TIMEOUT_MS:1500}
+  # 内容安全兜底：违禁词逗号分隔，输入命中拒绝、输出命中替换为 mask；默认空表示只限制长度
+  safety:
+    enabled: ${AI_SAFETY_ENABLED:true}
+    max-input-chars: ${AI_SAFETY_MAX_INPUT_CHARS:4000}
+    blocked-words: ${AI_SAFETY_BLOCKED_WORDS:}
+    mask: ${AI_SAFETY_MASK:***}
+
 springdoc:
   api-docs:
     enabled: true
     path: /v3/api-docs
   swagger-ui:
     enabled: false
+
+# 可观测基线：健康检查供容器编排探活，metrics/prometheus 供内部抓取（服务端口不对公网开放）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# traceId 由网关透传、TraceIdFilter 写入 MDC；日志级别列统一带 trace 便于跨服务检索
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId:-}]"

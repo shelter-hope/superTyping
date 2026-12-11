@@ -4,8 +4,10 @@ import com.typinggame.ai.config.AiLlmConfig;
 import com.typinggame.ai.repository.AiChatMessageRepository;
 import com.typinggame.ai.repository.AiConversationRepository;
 import com.typinggame.ai.service.AiService;
-import com.typinggame.ai.support.client.LlmWorkflowClient;
+import com.typinggame.ai.support.ai.AiCompletionGateway;
 import com.typinggame.ai.support.client.UserProfileClient;
+import com.typinggame.ai.support.quota.AiQuotaGuard;
+import com.typinggame.ai.support.safety.AiContentSafetyGuard;
 import com.typinggame.dto.ai.AiChatRequestDTO;
 import com.typinggame.dto.ai.AiChatResponseDTO;
 import org.junit.jupiter.api.Test;
@@ -33,10 +35,16 @@ class AiChatServiceImplTest {
     private AiService aiService;
 
     @Mock
-    private LlmWorkflowClient llmWorkflowClient;
+    private AiCompletionGateway aiCompletionGateway;
 
     @Mock
     private AiLlmConfig.AiLlmProperties aiLlmProperties;
+
+    @Mock
+    private AiQuotaGuard aiQuotaGuard;
+
+    @Mock
+    private AiContentSafetyGuard aiContentSafetyGuard;
 
     @InjectMocks
     private AiChatServiceImpl aiChatService;
@@ -50,7 +58,21 @@ class AiChatServiceImplTest {
 
         assertThat(response.getReply()).isEqualTo("请输入有效内容。");
         assertThat(response.getConversationId()).isZero();
-        verifyNoInteractions(conversationRepository, messageRepository, userProfileClient, llmWorkflowClient);
+        verifyNoInteractions(conversationRepository, messageRepository, userProfileClient, aiCompletionGateway);
+    }
+
+    @Test
+    void rejectsFlaggedContentWithoutTouchingStorageOrQuota() {
+        AiChatRequestDTO request = new AiChatRequestDTO();
+        request.setMessage("flagged");
+        org.mockito.Mockito.when(aiContentSafetyGuard.rejectReason("flagged"))
+                .thenReturn("输入包含不当内容，请调整后再试。");
+
+        AiChatResponseDTO response = aiChatService.chat(7, request);
+
+        assertThat(response.getReply()).isEqualTo("输入包含不当内容，请调整后再试。");
+        assertThat(response.getConversationId()).isZero();
+        verifyNoInteractions(conversationRepository, messageRepository, aiCompletionGateway, aiQuotaGuard);
     }
 
     @Test
@@ -59,6 +81,6 @@ class AiChatServiceImplTest {
 
         assertThat(response.getReply()).isEqualTo("请输入有效内容。");
         assertThat(response.getConversationId()).isZero();
-        verifyNoInteractions(conversationRepository, messageRepository, llmWorkflowClient);
+        verifyNoInteractions(conversationRepository, messageRepository, aiCompletionGateway);
     }
 }

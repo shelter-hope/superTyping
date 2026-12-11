@@ -3,6 +3,7 @@ package com.typinggame.ai.support.client;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.ai.config.AiLlmConfig;
+import com.typinggame.ai.support.ai.AiProviderException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpEntity;
@@ -18,7 +19,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 第三方 LLM / Coze workflow HTTP 封装；失败返回可读中文降级文案，不抛到业务层。
+ * Coze 工作流协议传输封装：只负责 HTTP 调用与响应解析，技术失败抛 {@link AiProviderException}
+ * 交由上层供应商网关决定是否切换备用供应商。
  */
 @Slf4j
 @Component
@@ -37,14 +39,16 @@ public class LlmWorkflowClient {
         this.objectMapper = objectMapper;
     }
 
-    public String complete(String systemPrompt, String userMessage) {
+    /** url 与 workflowId 均配置才算可用，避免空配置时发起无效请求。 */
+    public boolean isConfigured() {
         String url = properties.getLlm().getUrl();
-        if (url == null || url.isBlank()) {
-            return "LLM 未配置。请在服务端配置 ai.llm.url（例如 Coze workflow/run 地址）后使用。";
-        }
         String workflowId = properties.getLlm().getWorkflowId();
-        if (workflowId == null || workflowId.isBlank()) {
-            return "未配置 workflowId。请在 ai.llm.workflow-id 中配置你的第三方工作流 ID。";
+        return url != null && !url.isBlank() && workflowId != null && !workflowId.isBlank();
+    }
+
+    public String complete(String systemPrompt, String userMessage) {
+        if (!isConfigured()) {
+            throw new AiProviderException("Coze 工作流未配置 url 或 workflowId");
         }
         try {
             StringBuilder inputBuilder = new StringBuilder();
@@ -56,7 +60,7 @@ public class LlmWorkflowClient {
             Map<String, Object> params = new HashMap<>();
             params.put("input", inputBuilder.toString());
             Map<String, Object> body = new HashMap<>();
-            body.put("workflow_id", workflowId);
+            body.put("workflow_id", properties.getLlm().getWorkflowId());
             body.put("parameters", params);
 
             HttpHeaders headers = new HttpHeaders();
@@ -67,17 +71,19 @@ public class LlmWorkflowClient {
             }
 
             ResponseEntity<String> response = restTemplate.exchange(
-                    url, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                return parseReply(response.getBody());
+                    properties.getLlm().getUrl(), HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new AiProviderException("Coze 工作流返回异常状态：" + response.getStatusCode().value());
             }
-            return "LLM 调用失败，HTTP 状态码：" + response.getStatusCode().value();
+            return parseReply(response.getBody());
         } catch (ResourceAccessException e) {
             log.warn("LLM 调用超时或网络不可达: {}", e.getMessage());
-            return "LLM 服务暂时不可用，请稍后重试。";
+            throw new AiProviderException("Coze 工作流超时或网络不可达", e);
+        } catch (AiProviderException e) {
+            throw e;
         } catch (Exception e) {
             log.warn("LLM 调用失败: {}", e.getMessage());
-            return "LLM 服务调用失败，请稍后重试。";
+            throw new AiProviderException("Coze 工作流调用失败", e);
         }
     }
 
@@ -86,21 +92,21 @@ public class LlmWorkflowClient {
             JsonNode root = objectMapper.readTree(respBody);
             JsonNode dataNode = root.path("data");
             if (dataNode.isTextual()) {
-                return dataNode.asText();
+                return limitReply(dataNode.asText());
             }
             if (dataNode.isObject()) {
                 if (dataNode.has("output")) {
-                    return dataNode.path("output").asText();
+                    return limitReply(dataNode.path("output").asText());
                 }
                 if (dataNode.has("answer")) {
-                    return dataNode.path("answer").asText();
+                    return limitReply(dataNode.path("answer").asText());
                 }
             }
             if (root.has("output")) {
-                return root.path("output").asText();
+                return limitReply(root.path("output").asText());
             }
             if (root.has("result")) {
-                return root.path("result").asText();
+                return limitReply(root.path("result").asText());
             }
             return limitReply(respBody);
         } catch (Exception parseEx) {
@@ -111,7 +117,7 @@ public class LlmWorkflowClient {
 
     private String limitReply(String reply) {
         if (reply == null || reply.isBlank()) {
-            return "LLM 未返回有效内容，请稍后重试。";
+            throw new AiProviderException("Coze 工作流未返回有效内容");
         }
         return reply.length() > MAX_REPLY_LENGTH ? reply.substring(0, MAX_REPLY_LENGTH) : reply;
     }

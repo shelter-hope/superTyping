@@ -5,8 +5,10 @@ import com.typinggame.ai.dto.AiConversationPageDTO;
 import com.typinggame.ai.service.AiChatService;
 import com.typinggame.ai.service.AiConversationQueryService;
 import com.typinggame.ai.service.AiService;
+import com.typinggame.ai.support.quota.AiQuotaGuard;
 import com.typinggame.dto.ai.AiChatRequestDTO;
 import com.typinggame.dto.ai.AiChatResponseDTO;
+import com.typinggame.dto.ai.AiQuotaDTO;
 import com.typinggame.dto.ai.AiTrainingSummaryDTO;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,14 @@ public class AiController {
     private AiChatService aiChatService;
     @Autowired
     private AiConversationQueryService aiConversationQueryService;
+    @Autowired
+    private AiQuotaGuard aiQuotaGuard;
+
+    /** 今日配额快照：limit<=0 表示不限制，remaining=-1；Redis 故障时返回零值不阻断前端。 */
+    @GetMapping("/quota")
+    public ResponseEntity<ResultMessage<AiQuotaDTO>> getQuota() {
+        return ResponseEntity.ok(ResultMessage.success(aiQuotaGuard.snapshot(getCurrentUserId())));
+    }
 
     @GetMapping("/training-summary")
     public ResponseEntity<ResultMessage<AiTrainingSummaryDTO>> getTrainingSummary() {

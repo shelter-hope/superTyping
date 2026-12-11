@@ -25,6 +25,8 @@ public class SecurityConfig {
                 .permit("/swagger-ui/**")
                 .permit("/v3/api-docs/**")
                 .requireRole("/api/v1/internal/admin/**", "ADMIN")
+                // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
+                .permit("/api/v1/internal/accounts/**")
                 .build(http);
     }
 }
