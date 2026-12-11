@@ -1,11 +1,15 @@
 # typing-game 全栈编排（P4-3）
-# 基础设施：nacos（注册中心）、redis、mysql（8 个空 schema，表由各服务 Flyway V1 建立）
-# 业务服务：api-gateway + 8 个微服务，全部通过 deploy/docker/Dockerfile 统一构建
+# 基础设施：nacos（注册中心）、redis、mysql（9 个空 schema，表由各服务 Flyway V1 建立）
+# 业务服务：api-gateway + 7 个核心微服务；lab-svc（实验能力）与 civ-svc（独立子产品）
+# 默认不启动，分别使用 --profile lab / --profile civ 显式开启。
 #
 # 使用：
 #   mvn -q -DskipTests -DskipITs package
 #   docker compose up -d --build
+#   docker compose --profile lab up -d lab-svc              # 可选：实验能力
+#   docker compose --profile observability up -d             # 可选：Prometheus + Loki + Promtail + Grafana
 #   ./deploy/smoke.ps1
+#   Grafana http://localhost:3000（admin/admin）、Prometheus http://localhost:9090
 #
 # 说明：
 #   - 每个服务只连自己的 schema，见 spring.datasource.url；
@@ -15,6 +19,14 @@
 
 x-service-defaults: &service-defaults
   restart: unless-stopped
+  # 镜像来源：本地默认 missing（有本地构建即用本地镜像）；发布环境在 .env 设 IMAGE_PULL_POLICY=always 强制拉取
+  pull_policy: ${IMAGE_PULL_POLICY:-missing}
+  # 日志滚动：应用只写 stdout，由 Docker 按大小轮转，避免本地磁盘被日志撑满
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
   depends_on:
     mysql:
       condition: service_healthy
@@ -32,6 +44,9 @@ x-service-env: &service-env
   REDIS_HOST: redis
   REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
   JWT_SECRET: ${JWT_SECRET:-H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}
+  # Nacos 鉴权默认关闭，留空即不启用客户端认证；生产在 .env 同时注入服务端 NACOS_AUTH_* 与客户端账号口令
+  SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: ${NACOS_USERNAME:-}
+  SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: ${NACOS_PASSWORD:-}
 
 services:
   nacos:
@@ -43,7 +58,11 @@ services:
     environment:
       - PREFER_HOST_MODE=hostname
       - MODE=standalone
-      - NACOS_AUTH_ENABLE=false
+      # 生产通过 .env 打开鉴权（同时提供 token 与 identity，见 deploy/env/prod.env.example）
+      - NACOS_AUTH_ENABLE=${NACOS_AUTH_ENABLE:-false}
+      - NACOS_AUTH_TOKEN=${NACOS_AUTH_TOKEN:-}
+      - NACOS_AUTH_IDENTITY_KEY=${NACOS_AUTH_IDENTITY_KEY:-}
+      - NACOS_AUTH_IDENTITY_VALUE=${NACOS_AUTH_IDENTITY_VALUE:-}
     volumes:
       - nacos-data:/home/nacos/data
       - nacos-logs:/home/nacos/logs
@@ -94,11 +113,15 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: api-gateway
-    image: typing-game/api-gateway:local
+    image: ${IMAGE_PREFIX:-typing-game}/api-gateway:${IMAGE_TAG:-local}
     container_name: api-gateway
     environment:
       <<: *service-env
       SERVER_PORT: 8080
+      # 网关 IP/用户限流默认走 Redis 计数，多实例共享同一限额；Redis 故障时自动放行
+      GATEWAY_RATE_LIMIT_BACKEND: ${GATEWAY_RATE_LIMIT_BACKEND:-redis}
+      # 开放读 API 单密钥每秒上限；每日配额按密钥存在 api_key.daily_quota
+      OPEN_API_PER_SECOND: ${OPEN_API_PER_SECOND:-20}
     ports:
       - "8080:8080"
     healthcheck:
@@ -115,7 +138,7 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: user-svc
-    image: typing-game/user-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/user-svc:${IMAGE_TAG:-local}
     container_name: user-svc
     environment:
       <<: *service-env
@@ -136,11 +159,18 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: auth-svc
-    image: typing-game/auth-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/auth-svc:${IMAGE_TAG:-local}
     container_name: auth-svc
     environment:
       <<: *service-env
       MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_auth?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      # 账号注销跨服务清理：容器内用服务名 + 端口，覆盖 application-local.yml 的 localhost 默认值
+      USER_SVC_BASE_URL: http://user-svc:8081/user-svc
+      GAME_CORE_SVC_BASE_URL: http://game-core-svc:8082/game-core-svc
+      CHAT_SVC_BASE_URL: http://chat-svc:8084/chat-svc
+      AI_SVC_BASE_URL: http://ai-svc:8083/ai-svc
+      DICT_SVC_BASE_URL: http://dict-svc:8087/dict-svc
+      ADMIN_SVC_BASE_URL: http://admin-svc:8085/admin-svc
     ports:
       - "8088:8088"
     healthcheck:
@@ -157,11 +187,14 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: game-core-svc
-    image: typing-game/game-core-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/game-core-svc:${IMAGE_TAG:-local}
     container_name: game-core-svc
     environment:
       <<: *service-env
       MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_game?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      # 保留期清理默认关闭；开启后默认 dry-run，只统计不删除（见 docs/guides/operations-manual.md §6.7）
+      RETENTION_CLEANUP_ENABLED: ${RETENTION_CLEANUP_ENABLED:-false}
+      RETENTION_CLEANUP_DRY_RUN: ${RETENTION_CLEANUP_DRY_RUN:-true}
     ports:
       - "8082:8082"
     healthcheck:
@@ -178,11 +211,19 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: ai-svc
-    image: typing-game/ai-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/ai-svc:${IMAGE_TAG:-local}
     container_name: ai-svc
     environment:
       <<: *service-env
       MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_ai?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      # 外部内容审核：默认关闭；开启需同时提供 AI_MODERATION_URL（POST {text} → {allowed, reason}）
+      AI_MODERATION_ENABLED: ${AI_MODERATION_ENABLED:-false}
+      AI_MODERATION_URL: ${AI_MODERATION_URL:-}
+      AI_MODERATION_API_KEY: ${AI_MODERATION_API_KEY:-}
+      AI_MODERATION_FAIL_OPEN: ${AI_MODERATION_FAIL_OPEN:-false}
+      # 保留期清理默认关闭；开启后默认 dry-run，只统计不删除（见 docs/guides/operations-manual.md §6.7）
+      RETENTION_CLEANUP_ENABLED: ${RETENTION_CLEANUP_ENABLED:-false}
+      RETENTION_CLEANUP_DRY_RUN: ${RETENTION_CLEANUP_DRY_RUN:-true}
     ports:
       - "8083:8083"
     healthcheck:
@@ -199,11 +240,14 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: chat-svc
-    image: typing-game/chat-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/chat-svc:${IMAGE_TAG:-local}
     container_name: chat-svc
     environment:
       <<: *service-env
       MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_chat?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      # 保留期清理默认关闭；开启后默认 dry-run，只统计不删除（见 docs/guides/operations-manual.md §6.7）
+      RETENTION_CLEANUP_ENABLED: ${RETENTION_CLEANUP_ENABLED:-false}
+      RETENTION_CLEANUP_DRY_RUN: ${RETENTION_CLEANUP_DRY_RUN:-true}
     ports:
       - "8084:8084"
     healthcheck:
@@ -220,11 +264,14 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: admin-svc
-    image: typing-game/admin-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/admin-svc:${IMAGE_TAG:-local}
     container_name: admin-svc
     environment:
       <<: *service-env
       MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_admin?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      # 保留期清理默认关闭；开启后默认 dry-run，只统计不删除（见 docs/guides/operations-manual.md §6.7）
+      RETENTION_CLEANUP_ENABLED: ${RETENTION_CLEANUP_ENABLED:-false}
+      RETENTION_CLEANUP_DRY_RUN: ${RETENTION_CLEANUP_DRY_RUN:-true}
     ports:
       - "8085:8085"
     healthcheck:
@@ -234,14 +281,16 @@ services:
       retries: 12
       start_period: 40s
 
+  # 实验能力：生产默认不启动；前端还需显式开启 VITE_ENABLE_EXPERIMENTS=true
   lab-svc:
     <<: *service-defaults
+    profiles: ["lab"]
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: lab-svc
-    image: typing-game/lab-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/lab-svc:${IMAGE_TAG:-local}
     container_name: lab-svc
     environment:
       <<: *service-env
@@ -262,7 +311,7 @@ services:
       dockerfile: deploy/docker/Dockerfile
       args:
         SERVICE: dict-svc
-    image: typing-game/dict-svc:local
+    image: ${IMAGE_PREFIX:-typing-game}/dict-svc:${IMAGE_TAG:-local}
     container_name: dict-svc
     environment:
       <<: *service-env
@@ -276,11 +325,103 @@ services:
       retries: 12
       start_period: 40s
 
+  civ-svc:
+    <<: *service-defaults
+    profiles: ["civ"]
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: civ-svc
+    image: ${IMAGE_PREFIX:-typing-game}/civ-svc:${IMAGE_TAG:-local}
+    container_name: civ-svc
+    environment:
+      <<: *service-env
+      MYSQL_URL: jdbc:mysql://mysql:3306/typing_game_civ?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    ports:
+      - "8089:8089"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8089/civ-svc/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  # 可选观测栈：Prometheus 抓取 /actuator/prometheus + 告警；Loki/Promtail 集中日志；Grafana 统一看板
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: prometheus
+    profiles: ["observability"]
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - typing-game-network
+
+  # 集中日志后端：单机文件存储，保留 7 天（见 deploy/observability/loki-config.yml）
+  loki:
+    image: grafana/loki:3.1.1
+    container_name: loki
+    profiles: ["observability"]
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./deploy/observability/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+      - typing-game-network
+
+  # 日志采集：只读挂载 Docker socket，自动发现本栈容器并推送 Loki
+  promtail:
+    image: grafana/promtail:3.1.1
+    container_name: promtail
+    profiles: ["observability"]
+    command: ["-config.file=/etc/promtail/promtail-config.yml"]
+    volumes:
+      - ./deploy/observability/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail-positions:/var/lib/promtail
+    depends_on:
+      - loki
+    networks:
+      - typing-game-network
+
+  # 统一看板：自动装配 Prometheus/Loki 数据源与「键域运维总览」看板
+  grafana:
+    image: grafana/grafana:11.1.4
+    container_name: grafana
+    profiles: ["observability"]
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - typing-game-network
+
 volumes:
   nacos-data:
   nacos-logs:
   redis-data:
   mysql-data:
+  loki-data:
+  promtail-positions:
+  grafana-data:
 
 networks:
   typing-game-network:

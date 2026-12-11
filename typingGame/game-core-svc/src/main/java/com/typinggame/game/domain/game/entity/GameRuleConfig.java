@@ -25,6 +25,12 @@ public class GameRuleConfig {
     private String payload;
     @Column(nullable = false, length = 16)
     private String status;
+    /** 灰度比例 0-100；仅对 draft 版本生效，命中后该用户使用此版本参数。 */
+    @Column(name = "gray_percent", nullable = false)
+    private Integer grayPercent;
+    /** 灰度白名单用户 ID，逗号分隔；优先于比例命中。 */
+    @Column(name = "gray_user_ids", columnDefinition = "text")
+    private String grayUserIds;
     @Column(name = "update_id")
     private Integer updateId;
     @Column(name = "update_time")

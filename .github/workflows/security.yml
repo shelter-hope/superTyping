@@ -1,0 +1,54 @@
+name: Security
+
+# 依赖漏洞扫描（阶段 D）：用 Trivy 扫描后端 pom 与前端 lockfile 的已知漏洞。
+# 当前策略：只报告、不阻断（exit-code 0），报告作为 artifact 与运行摘要保留；
+# 待基线清理后把 exit-code 改为 1，使 CRITICAL/HIGH 可修复漏洞阻断合并。
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  schedule:
+    - cron: '0 1 * * 1' # 每周一 01:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-scan:
+    name: 依赖漏洞扫描
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy 文件系统扫描
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          output: trivy-report.txt
+          exit-code: '0'
+
+      - name: 写入运行摘要
+        if: always()
+        run: |
+          if [ -f trivy-report.txt ]; then
+            {
+              echo '## Trivy 依赖漏洞扫描'
+              echo '```'
+              cat trivy-report.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 上传扫描报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: trivy-report.txt
+          if-no-files-found: ignore
+          retention-days: 30

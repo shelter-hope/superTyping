@@ -1,0 +1,32 @@
+# 依赖更新：后端 Maven、前端 pnpm 与 GitHub Actions。
+# 目的：把依赖升级变成小步、可评审的 PR，避免长期积压后在发布前被迫大版本跳跃。
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /typingGame
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - backend
+
+  - package-ecosystem: npm
+    directory: /app-64
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - frontend
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - ci

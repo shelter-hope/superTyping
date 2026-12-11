@@ -1,0 +1,46 @@
+# Loki 单机配置（compose profile: observability）
+# 定位：本地/演示栈的集中日志后端，只依赖本地文件系统，不引入对象存储。
+# 生产环境请把 storage 换成 S3/OSS 并拆分 read/write 角色，本文件不作为生产配置。
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    # TSDB + schema v13 是 Loki 3.x 的默认组合，旧索引不再需要
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # 与 compactor 的 retention_period 保持一致：默认保留 7 天，避免本地磁盘被日志占满
+  retention_period: 168h
+  allow_structured_metadata: true
+
+compactor:
+  working_directory: /loki/compactor
+  delete_request_store: filesystem
+  retention_enabled: true
+
+# 关闭匿名统计上报，内网环境不访问外网
+analytics:
+  reporting_enabled: false

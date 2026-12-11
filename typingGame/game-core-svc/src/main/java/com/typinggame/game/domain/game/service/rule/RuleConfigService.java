@@ -14,8 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 领域服务接口。
@@ -30,6 +33,8 @@ public class RuleConfigService implements RuleConfigProvider {
     private final GameRuleConfigRepository repository;
     private final ObjectMapper objectMapper;
     private final Cache<String, ActiveRule> cache = Caffeine.newBuilder().maximumSize(16).build();
+    /** 灰度候选缓存：命中后不再每轮查库；发布/调整灰度时整体失效。 */
+    private final Cache<String, List<GrayCandidate>> grayCache = Caffeine.newBuilder().maximumSize(16).build();
 
     public RuleConfigService(GameRuleConfigRepository repository, ObjectMapper objectMapper) {
         this.repository = repository;
@@ -52,6 +57,26 @@ public class RuleConfigService implements RuleConfigProvider {
     public GeneticRule activeGenetic() {
         ActiveRule active = load(GENETIC, GeneticRule.class, new GeneticRule());
         return (GeneticRule) active.payload();
+    }
+
+    @Override
+    public DifficultyRule difficultyFor(Integer userId) {
+        return (DifficultyRule) resolve(DIFFICULTY, DifficultyRule.class, new DifficultyRule(), userId).payload();
+    }
+
+    @Override
+    public GeneticRule geneticFor(Integer userId) {
+        return (GeneticRule) resolve(GENETIC, GeneticRule.class, new GeneticRule(), userId).payload();
+    }
+
+    @Override
+    public int difficultyVersionFor(Integer userId) {
+        return resolve(DIFFICULTY, DifficultyRule.class, new DifficultyRule(), userId).version();
+    }
+
+    @Override
+    public int geneticVersionFor(Integer userId) {
+        return resolve(GENETIC, GeneticRule.class, new GeneticRule(), userId).version();
     }
 
     @Override
@@ -83,6 +108,8 @@ public class RuleConfigService implements RuleConfigProvider {
             row.put("status", config.getStatus());
             row.put("updateId", config.getUpdateId());
             row.put("updateTime", config.getUpdateTime());
+            row.put("grayPercent", config.getGrayPercent() == null ? 0 : config.getGrayPercent());
+            row.put("grayUserIds", new ArrayList<>(parseUserIds(config.getGrayUserIds())));
             row.put("payload", read(config.getPayload(), payloadType(key)));
             rows.add(row);
         }
@@ -102,6 +129,8 @@ public class RuleConfigService implements RuleConfigProvider {
         row.setVersion(next);
         row.setPayload(write(parsed));
         row.setStatus("draft");
+        row.setGrayPercent(0);
+        row.setGrayUserIds(null);
         row.setUpdateId(userId);
         row.setUpdateTime(new Date());
         repository.save(row);
@@ -138,19 +167,122 @@ public class RuleConfigService implements RuleConfigProvider {
         GameRuleConfig row = repository.findByRuleKeyAndVersion(key, version)
                 .orElseThrow(() -> new IllegalArgumentException("规则版本不存在"));
         parseAndValidate(key, read(row.getPayload(), payloadType(key)));
-        for (GameRuleConfig active : repository.findByRuleKeyAndStatus(key, "active")) {
-            if (!active.getId().equals(row.getId())) {
-                active.setStatus("draft");
-                repository.save(active);
+        // 发布即转正：旧 active 降为 draft，目标版本清空灰度标记，保证线上只有一份全量生效规则
+        for (GameRuleConfig candidate : repository.findByRuleKeyOrderByVersionDesc(key)) {
+            if (candidate.getId().equals(row.getId())) {
+                candidate.setStatus("active");
+            } else if ("active".equals(candidate.getStatus())) {
+                candidate.setStatus("draft");
             }
+            candidate.setGrayPercent(0);
+            candidate.setGrayUserIds(null);
+            repository.save(candidate);
         }
-        row.setStatus("active");
         row.setUpdateId(userId);
         row.setUpdateTime(new Date());
         repository.save(row);
         cache.invalidate(key);
+        grayCache.invalidate(key);
         log.info("rule published key={} version={}", key, version);
         return activeView(key);
+    }
+
+    /** 显式回滚：把历史版本重新发布为 active，审计语义与普通发布区分。 */
+    @Transactional
+    public Map<String, Object> rollback(String key, int version, Integer userId) {
+        Map<String, Object> view = publish(key, version, userId);
+        log.info("rule rollback key={} version={} operator={}", key, version, userId);
+        return view;
+    }
+
+    /**
+     * 为草稿版本开启灰度：白名单优先，其余用户按 userId 取模命中比例。
+     * 同一规则同时只允许一个灰度候选，重复设置会覆盖旧候选。
+     */
+    @Transactional
+    public Map<String, Object> configureGray(String key, int version, Integer percent, List<Integer> userIds) {
+        requireKey(key);
+        int ratio = percent == null ? 0 : percent;
+        if (ratio < 0 || ratio > 100) {
+            throw new IllegalArgumentException("灰度比例必须在 0-100 之间");
+        }
+        List<Integer> users = userIds == null ? List.of()
+                : userIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (users.size() > 500) {
+            throw new IllegalArgumentException("灰度白名单最多 500 人");
+        }
+        GameRuleConfig target = repository.findByRuleKeyAndVersion(key, version)
+                .orElseThrow(() -> new IllegalArgumentException("规则版本不存在"));
+        if ("active".equals(target.getStatus())) {
+            throw new IllegalArgumentException("生效版本无需灰度，请选择草稿版本");
+        }
+        if (ratio == 0 && users.isEmpty()) {
+            return clearGray(key);
+        }
+        for (GameRuleConfig candidate : repository.findByRuleKeyOrderByVersionDesc(key)) {
+            boolean hit = candidate.getId().equals(target.getId());
+            candidate.setGrayPercent(hit ? ratio : 0);
+            candidate.setGrayUserIds(hit ? join(users) : null);
+            repository.save(candidate);
+        }
+        grayCache.invalidate(key);
+        log.info("rule gray configured key={} version={} percent={} users={}", key, version, ratio, users.size());
+        return grayView(key);
+    }
+
+    /** 关闭规则灰度，所有用户回到 active 版本。 */
+    @Transactional
+    public Map<String, Object> clearGray(String key) {
+        requireKey(key);
+        for (GameRuleConfig candidate : repository.findByRuleKeyOrderByVersionDesc(key)) {
+            if ((candidate.getGrayPercent() != null && candidate.getGrayPercent() > 0)
+                    || (candidate.getGrayUserIds() != null && !candidate.getGrayUserIds().isBlank())) {
+                candidate.setGrayPercent(0);
+                candidate.setGrayUserIds(null);
+                repository.save(candidate);
+            }
+        }
+        grayCache.invalidate(key);
+        log.info("rule gray cleared key={}", key);
+        return grayView(key);
+    }
+
+    /** 当前灰度候选视图，供管理端回显；无灰度时返回空列表。 */
+    public Map<String, Object> grayView(String key) {
+        requireKey(key);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (GameRuleConfig config : repository.findByRuleKeyOrderByVersionDesc(key)) {
+            int percent = config.getGrayPercent() == null ? 0 : config.getGrayPercent();
+            Set<Integer> users = parseUserIds(config.getGrayUserIds());
+            if (percent <= 0 && users.isEmpty()) {
+                continue;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("version", config.getVersion());
+            row.put("percent", percent);
+            row.put("userIds", new ArrayList<>(users));
+            rows.add(row);
+        }
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("ruleKey", key);
+        view.put("grayVersions", rows);
+        return view;
+    }
+
+    /** 按历史版本仿真难度曲线，便于发布前对比候选版本与当前版本。 */
+    public Map<String, Object> simulateVersion(String key, int version, List<?> accuracies, List<?> speeds, int rounds) {
+        requireKey(key);
+        if (!DIFFICULTY.equals(key)) {
+            throw new IllegalArgumentException("仅难度规则支持仿真");
+        }
+        GameRuleConfig row = repository.findByRuleKeyAndVersion(key, version)
+                .orElseThrow(() -> new IllegalArgumentException("规则版本不存在"));
+        DifficultyRule rule = read(row.getPayload(), DifficultyRule.class);
+        RuleValidator.validateDifficulty(rule);
+        Map<String, Object> result = simulate(rule, accuracies, speeds, rounds);
+        result.put("version", version);
+        result.put("activeVersion", difficultyVersion());
+        return result;
     }
 
     public Map<String, Object> simulate(List<?> accuracies, List<?> speeds, int rounds) {
@@ -194,14 +326,66 @@ public class RuleConfigService implements RuleConfigProvider {
                 : load(GENETIC, GeneticRule.class, new GeneticRule());
     }
 
+    /**
+     * 灰度路由：白名单命中优先，其次按 userId 稳定取模落在比例内；未命中回落 active。
+     * 灰度配置损坏时只记告警并跳过该候选，绝不阻断对局主流程。
+     */
+    @SuppressWarnings("unchecked")
+    private ActiveRule resolve(String key, Class<?> type, Object fallback, Integer userId) {
+        Class<Object> payloadType = (Class<Object>) type;
+        ActiveRule active = load(key, payloadType, fallback);
+        if (userId == null) {
+            return active;
+        }
+        for (GrayCandidate candidate : grayRules(key, type)) {
+            boolean whitelisted = candidate.userIds().contains(userId);
+            boolean sampled = candidate.percent() > 0 && Math.floorMod(userId, 100) < candidate.percent();
+            if (whitelisted || sampled) {
+                log.info("rule gray hit key={} version={} userId={}", key, candidate.version(), userId);
+                return new ActiveRule(candidate.version(), candidate.payload());
+            }
+        }
+        return active;
+    }
+
+    private List<GrayCandidate> grayRules(String key, Class<?> type) {
+        return grayCache.get(key, ignored -> {
+            List<GrayCandidate> candidates = new ArrayList<>();
+            for (GameRuleConfig row : repository.findByRuleKeyOrderByVersionDesc(key)) {
+                int percent = row.getGrayPercent() == null ? 0 : row.getGrayPercent();
+                Set<Integer> users = parseUserIds(row.getGrayUserIds());
+                if (percent <= 0 && users.isEmpty()) {
+                    continue;
+                }
+                try {
+                    Object payload = read(row.getPayload(), type);
+                    validatePayload(payload);
+                    candidates.add(new GrayCandidate(row.getVersion(), payload, percent, users));
+                } catch (Exception exception) {
+                    log.warn("rule gray ignored key={} version={} reason={}",
+                            key, row.getVersion(), exception.getMessage());
+                }
+            }
+            return candidates;
+        });
+    }
+
+    private void validatePayload(Object payload) {
+        if (payload instanceof DifficultyRule difficulty) {
+            RuleValidator.validateDifficulty(difficulty);
+        }
+        if (payload instanceof GeneticRule genetic) {
+            RuleValidator.validateGenetic(genetic);
+        }
+    }
+
     private <T> ActiveRule load(String key, Class<T> type, T fallback) {
         return cache.get(key, ignored -> {
             try {
                 return repository.findFirstByRuleKeyAndStatusOrderByVersionDesc(key, "active")
                         .map(row -> {
                             T payload = read(row.getPayload(), type);
-                            if (payload instanceof DifficultyRule difficulty) RuleValidator.validateDifficulty(difficulty);
-                            if (payload instanceof GeneticRule genetic) RuleValidator.validateGenetic(genetic);
+                            validatePayload(payload);
                             log.info("rule hit key={} version={} source=db", key, row.getVersion());
                             return new ActiveRule(row.getVersion(), payload);
                         })
@@ -254,6 +438,26 @@ public class RuleConfigService implements RuleConfigProvider {
         }
     }
 
+    /** 白名单字符串解析；脏数据直接跳过，避免单个非法 ID 影响整体灰度。 */
+    private static Set<Integer> parseUserIds(String raw) {
+        Set<Integer> userIds = new LinkedHashSet<>();
+        if (raw == null || raw.isBlank()) {
+            return userIds;
+        }
+        for (String part : raw.split(",")) {
+            try {
+                userIds.add(Integer.parseInt(part.trim()));
+            } catch (NumberFormatException ignored) {
+                // 忽略非数字片段
+            }
+        }
+        return userIds;
+    }
+
+    private static String join(List<Integer> userIds) {
+        return userIds.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+    }
+
     private static List<Double> toDoubles(List<?> values) {
         if (values == null || values.isEmpty()) {
             return List.of();
@@ -272,5 +476,9 @@ public class RuleConfigService implements RuleConfigProvider {
     }
 
     private record ActiveRule(int version, Object payload) {
+    }
+
+    /** 灰度候选：版本、参数、比例与白名单快照，缓存后按请求用户逐次匹配。 */
+    private record GrayCandidate(int version, Object payload, int percent, Set<Integer> userIds) {
     }
 }

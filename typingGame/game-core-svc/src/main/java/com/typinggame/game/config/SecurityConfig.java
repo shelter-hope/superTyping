@@ -32,9 +32,13 @@ public class SecurityConfig {
                 .permit(HttpMethod.GET, "/api/v1/leaderboard/period")
                 .permit(HttpMethod.GET, "/api/v1/leaderboard/search")
                 .permit(HttpMethod.GET, "/api/v1/leaderboard/details")
+                // 开放读 API：凭据由网关统一校验（X-API-Key），服务侧仅放行读方法
+                .permit(HttpMethod.GET, "/api/v1/open/**")
                 .requireRole("/api/v1/internal/admin/**", "ADMIN")
                 .permit("/api/v1/internal/bootstrap-user/**")
                 .permit("/api/v1/internal/player-data/**")
+                // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
+                .permit("/api/v1/internal/accounts/**")
                 .build(http);
     }
 }

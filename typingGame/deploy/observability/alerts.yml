@@ -1,0 +1,65 @@
+# 最小告警集：可用性、5xx 比例、P95 延迟、限流与 JVM 堆。
+# 阈值按本地/演示栈设定，生产接入后需按 SLO 调整。
+groups:
+  - name: typing-game-availability
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "服务不可抓取：{{ $labels.job }}"
+          description: "{{ $labels.instance }} 已连续 1 分钟无法抓取指标，检查进程与网络。"
+
+  - name: typing-game-http
+    rules:
+      - alert: HighHttp5xxRate
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          /
+          clamp_min(sum by (application) (rate(http_server_requests_seconds_count[5m])), 0.001)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx 比例过高：{{ $labels.application }}"
+          description: "最近 5 分钟 5xx 占比超过 5%，检查服务日志与依赖。"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, application) (rate(http_server_requests_seconds_bucket[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 延迟超过 1s：{{ $labels.application }}"
+          description: "最近 5 分钟 P95 延迟超过 1 秒，检查慢查询与外部依赖。"
+
+      - alert: GatewayRateLimitSpike
+        expr: sum by (application) (rate(http_server_requests_seconds_count{status="429", application="api-gateway"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "网关限流触发频繁"
+          description: "最近 5 分钟 429 速率超过 1 次/秒，检查异常流量或阈值配置。"
+
+  - name: typing-game-jvm
+    rules:
+      - alert: JvmHeapHigh
+        expr: |
+          sum by (application) (jvm_memory_used_bytes{area="heap"})
+          /
+          clamp_min(sum by (application) (jvm_memory_max_bytes{area="heap"}), 1)
+          > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM 堆使用率超过 90%：{{ $labels.application }}"
+          description: "持续 10 分钟堆占用超过 90%，检查内存泄漏或调整堆参数。"

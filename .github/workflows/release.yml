@@ -1,0 +1,168 @@
+name: Release
+
+# 发布流水线（阶段 D）：构建全部后端 jar → 构建并推送镜像到 GHCR → 归档前端 dist。
+# 触发方式：
+#   1) Actions 页面手动运行 workflow_dispatch，必须输入版本号（如 2026.12.10 或 1.4.0）；
+#   2) 推送 v* 标签（如 v1.4.0），版本号取标签名。
+# 说明：
+#   - 镜像命名 ghcr.io/<owner>/<service>:<version>，服务名与 compose 中一致；
+#   - 需要仓库 Settings → Actions → Workflow permissions 允许写入 Packages（本文件已声明 permissions）；
+#   - 首次推送后需在 Packages 中确认镜像可见性（私有/公开）；
+#   - 本流程只负责构建与推送，不直接部署任何环境；部署与回滚步骤见 docs/guides/deploy-and-release.md。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版本号（写入镜像 tag，如 1.4.0）
+        required: true
+        type: string
+      push_latest:
+        description: 是否同时推送 latest 标签
+        required: false
+        default: true
+        type: boolean
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  JAVA_VERSION: '22'
+  NODE_VERSION: '20'
+
+jobs:
+  build-backend:
+    name: 构建后端 jar
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typingGame
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 JDK 22
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      - name: 打包全部可部署模块（跳过测试，测试由 CI 门禁负责）
+        run: mvn -B -DskipTests -DskipITs package
+      - name: 上传 jar 供镜像构建复用
+        uses: actions/upload-artifact@v4
+        with:
+          name: typing-game-jars
+          # upload-artifact 的路径相对仓库根（defaults.run.working-directory 不作用于 uses 步骤）
+          path: 'typingGame/*/target/*-0.0.1-SNAPSHOT.jar'
+          if-no-files-found: error
+          retention-days: 7
+
+  build-frontend:
+    name: 构建前端 dist
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app-64
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: app-64/pnpm-lock.yaml
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      - name: 生产构建
+        run: pnpm run build
+      - name: 上传 dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: app-64/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  images:
+    name: 构建并推送镜像 (${{ matrix.service }})
+    needs: build-backend
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 与 typingGame/pom.xml 中的可部署模块一一对应（网关 + 9 个服务）
+        service:
+          - api-gateway
+          - auth-svc
+          - user-svc
+          - game-core-svc
+          - ai-svc
+          - chat-svc
+          - admin-svc
+          - dict-svc
+          - lab-svc
+          - civ-svc
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载 jar
+        uses: actions/download-artifact@v4
+        with:
+          name: typing-game-jars
+          # 与 Dockerfile 的 COPY ${SERVICE}/target/... 相对路径保持一致
+          path: typingGame
+      - name: 计算镜像地址与标签
+        id: meta
+        run: |
+          PREFIX="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            PUSH_LATEST="${{ inputs.push_latest }}"
+          else
+            VERSION="${GITHUB_REF_NAME}"
+            PUSH_LATEST="true"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "版本号为空，无法发布" >&2
+            exit 1
+          fi
+          TAGS="${PREFIX}/${{ matrix.service }}:${VERSION}"
+          if [ "$PUSH_LATEST" = "true" ]; then
+            TAGS="${TAGS}"$'\n'"${PREFIX}/${{ matrix.service }}:latest"
+          fi
+          {
+            echo "prefix=$PREFIX"
+            echo "version=$VERSION"
+            echo "tags<<EOF"
+            echo "$TAGS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 构建并推送
+        uses: docker/build-push-action@v6
+        with:
+          context: typingGame
+          file: typingGame/deploy/docker/Dockerfile
+          build-args: |
+            SERVICE=${{ matrix.service }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}

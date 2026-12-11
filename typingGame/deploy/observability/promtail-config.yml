@@ -1,0 +1,35 @@
+# Promtail 采集配置（compose profile: observability）
+# 通过 Docker socket 自动发现本机容器日志，按 compose 服务名打标签，推送到 Loki。
+# 只挂载只读 socket；不采集宿主机其他路径，避免越权读取。
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: info
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 15s
+    relabel_configs:
+      # service 标签取自 compose 服务名，与 Prometheus 的 application 口径一致，便于指标/日志联动排查
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: service
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        target_label: compose_project
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: container
+      # 只保留 compose 管理的容器；IDE 直连启动的服务不在采集范围，见 observability.md §2
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        regex: ".+"
+        action: keep
+    pipeline_stages:
+      # Docker json-file 驱动的外层 JSON 需要先解包，日志正文才是应用输出
+      - docker: {}

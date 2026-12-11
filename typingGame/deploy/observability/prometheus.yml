@@ -1,0 +1,53 @@
+# Prometheus 抓取配置（compose profile: observability）
+# 目标为 compose 内服务名；服务端口仅内网可达，不随网关暴露。
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: api-gateway
+    static_configs:
+      - targets: ["api-gateway:8080"]
+
+  - job_name: user-svc
+    metrics_path: /user-svc/actuator/prometheus
+    static_configs:
+      - targets: ["user-svc:8081"]
+
+  - job_name: auth-svc
+    metrics_path: /auth-svc/actuator/prometheus
+    static_configs:
+      - targets: ["auth-svc:8088"]
+
+  - job_name: game-core-svc
+    metrics_path: /game-core-svc/actuator/prometheus
+    static_configs:
+      - targets: ["game-core-svc:8082"]
+
+  - job_name: ai-svc
+    metrics_path: /ai-svc/actuator/prometheus
+    static_configs:
+      - targets: ["ai-svc:8083"]
+
+  - job_name: chat-svc
+    metrics_path: /chat-svc/actuator/prometheus
+    static_configs:
+      - targets: ["chat-svc:8084"]
+
+  - job_name: admin-svc
+    metrics_path: /admin-svc/actuator/prometheus
+    static_configs:
+      - targets: ["admin-svc:8085"]
+
+  - job_name: lab-svc
+    metrics_path: /lab-svc/actuator/prometheus
+    static_configs:
+      - targets: ["lab-svc:8086"]
+
+  - job_name: dict-svc
+    metrics_path: /dict-svc/actuator/prometheus
+    static_configs:
+      - targets: ["dict-svc:8087"]
