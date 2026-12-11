@@ -1,19 +1,13 @@
 package com.typinggame.game.domain.model.service.impl;
 
 import com.typinggame.dto.game.GameAdjustParam;
-import com.typinggame.game.domain.game.entity.SystemMonsterCommoConfig;
-import com.typinggame.game.domain.model.entity.ModelConstant;
-import com.typinggame.game.domain.model.entity.ModelInitParams;
-import com.typinggame.game.domain.model.entity.UserModelParams;
 import com.typinggame.enums.GameMode;
-import com.typinggame.game.domain.model.repository.ModelConstantRepository;
-import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
-import com.typinggame.game.domain.game.service.MonsterCommoConfigService;
-import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.game.service.rule.DifficultyEngine;
 import com.typinggame.game.domain.game.service.rule.DifficultyRule;
 import com.typinggame.game.domain.game.service.rule.RuleConfigProvider;
 import com.typinggame.game.domain.model.service.DifficultyModelService;
+import com.typinggame.game.domain.model.service.ModelConfigService;
+import com.typinggame.game.domain.model.service.ModelConfigSnapshot;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -29,21 +23,12 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
     private static final BigDecimal DEFAULT_MIN_SPEED = BigDecimal.valueOf(0.8);
     private static final BigDecimal DEFAULT_MAX_SPEED = BigDecimal.valueOf(3.0);
 
-    private final ModelInitParamsRepository modelInitParamsRepository;
-    private final ModelConstantRepository modelConstantRepository;
-    private final MonsterCommoConfigService monsterCommoConfigService;
-    private final UserModelParamsRepository userModelParamsRepository;
+    private final ModelConfigService modelConfigService;
     private final RuleConfigProvider ruleConfigProvider;
 
-    public DifficultyModelServiceImpl(ModelInitParamsRepository modelInitParamsRepository,
-                                      ModelConstantRepository modelConstantRepository,
-                                      MonsterCommoConfigService monsterCommoConfigService,
-                                      UserModelParamsRepository userModelParamsRepository,
+    public DifficultyModelServiceImpl(ModelConfigService modelConfigService,
                                       RuleConfigProvider ruleConfigProvider) {
-        this.modelInitParamsRepository = modelInitParamsRepository;
-        this.modelConstantRepository = modelConstantRepository;
-        this.monsterCommoConfigService = monsterCommoConfigService;
-        this.userModelParamsRepository = userModelParamsRepository;
+        this.modelConfigService = modelConfigService;
         this.ruleConfigProvider = ruleConfigProvider;
     }
 
@@ -55,38 +40,36 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
     @Override
     public GameAdjustParam calculate(Integer userId, GameMode gameMode, int roundNum, Double recentAccuracy, Double recentSpeed, int weakCharCount, Double previousDifficulty) {
         DifficultyRule rule = copyRule(ruleConfigProvider.difficultyFor(userId));
-        ModelInitParams weights = loadInitParams(gameMode);
-        UserModelParams userParams = userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode.name()).orElse(null);
-        ModelConstant constants = modelConstantRepository.findAll().stream().findFirst().orElse(null);
-        SystemMonsterCommoConfig bounds = monsterCommoConfigService.getBounds();
-        if (constants != null && constants.getMaxSpeed() != null) rule.setMaxReferenceSpeed(constants.getMaxSpeed().doubleValue());
-        if (constants != null && constants.getRefPeakSpeed() != null) rule.setRefPeakSpeed(constants.getRefPeakSpeed().doubleValue());
+        ModelConfigSnapshot config = modelConfigService.resolve(userId, gameMode);
+        applyPlatformConstants(rule, config);
 
         double previous = previousDifficulty != null
                 ? previousDifficulty
-                : storedDifficulty(userParams, weights, rule);
+                : storedDifficulty(config, rule);
         double difficulty = DifficultyEngine.nextDifficulty(rule, previous, recentAccuracy, recentSpeed, roundNum, weakCharCount, 0);
-        return present(rule, difficulty, roundNum, bounds);
+        return present(rule, difficulty, roundNum, config);
     }
 
     @Override
     public GameAdjustParam project(Integer userId, GameMode gameMode, int roundNum, Double difficulty) {
         DifficultyRule rule = copyRule(ruleConfigProvider.difficultyFor(userId));
-        ModelInitParams weights = loadInitParams(gameMode);
-        UserModelParams userParams = userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode.name()).orElse(null);
-        ModelConstant constants = modelConstantRepository.findAll().stream().findFirst().orElse(null);
-        SystemMonsterCommoConfig bounds = monsterCommoConfigService.getBounds();
-        if (constants != null && constants.getMaxSpeed() != null) rule.setMaxReferenceSpeed(constants.getMaxSpeed().doubleValue());
-        if (constants != null && constants.getRefPeakSpeed() != null) rule.setRefPeakSpeed(constants.getRefPeakSpeed().doubleValue());
-        double resolved = difficulty != null ? difficulty : storedDifficulty(userParams, weights, rule);
-        return present(rule, resolved, roundNum, bounds);
+        ModelConfigSnapshot config = modelConfigService.resolve(userId, gameMode);
+        applyPlatformConstants(rule, config);
+        double resolved = difficulty != null ? difficulty : storedDifficulty(config, rule);
+        return present(rule, resolved, roundNum, config);
     }
 
-    private GameAdjustParam present(DifficultyRule rule, double difficulty, int roundNum, SystemMonsterCommoConfig bounds) {
-        BigDecimal minSpeed = bounds != null && bounds.getMinSpeed() != null ? bounds.getMinSpeed() : DEFAULT_MIN_SPEED;
-        BigDecimal maxMonsterSpeed = bounds != null && bounds.getMaxSpeed() != null ? bounds.getMaxSpeed() : DEFAULT_MAX_SPEED;
-        int minLength = bounds != null && bounds.getMinStrLength() != null ? bounds.getMinStrLength() : 1;
-        int maxLength = bounds != null && bounds.getMaxStrLength() != null ? bounds.getMaxStrLength() : 15;
+    /** 平台模型常量优先于规则默认值，保持与历史读取顺序一致。 */
+    private void applyPlatformConstants(DifficultyRule rule, ModelConfigSnapshot config) {
+        if (config.getMaxReferenceSpeed() != null) rule.setMaxReferenceSpeed(config.getMaxReferenceSpeed().doubleValue());
+        if (config.getRefPeakSpeed() != null) rule.setRefPeakSpeed(config.getRefPeakSpeed().doubleValue());
+    }
+
+    private GameAdjustParam present(DifficultyRule rule, double difficulty, int roundNum, ModelConfigSnapshot config) {
+        BigDecimal minSpeed = config.getMinSpeed() != null ? config.getMinSpeed() : DEFAULT_MIN_SPEED;
+        BigDecimal maxMonsterSpeed = config.getMaxSpeed() != null ? config.getMaxSpeed() : DEFAULT_MAX_SPEED;
+        int minLength = config.getMinStrLength() != null ? config.getMinStrLength() : 1;
+        int maxLength = config.getMaxStrLength() != null ? config.getMaxStrLength() : 15;
         DifficultyEngine.Outcome outcome = DifficultyEngine.outcome(rule, difficulty, minSpeed.doubleValue(), maxMonsterSpeed.doubleValue(), minLength, maxLength);
 
         GameAdjustParam param = new GameAdjustParam();
@@ -151,15 +134,14 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
         return copy;
     }
 
-    private ModelInitParams loadInitParams(GameMode gameMode) {
-        return modelInitParamsRepository.findByGameMode(gameMode.name()).stream().findFirst().orElseGet(ModelInitParams::new);
-    }
-
-    private double storedDifficulty(UserModelParams userParams, ModelInitParams weights, DifficultyRule rule) {
-        double difficulty = weight(firstNonNull(userParams == null ? null : userParams.getLastDifficulty(), weights.getInitDifficulty()), rule.getInitialDifficulty());
-        // 有历史难度且记录过最后对局时间时，按距上次对局的天数衰减，久未练习的玩家从更低难度重新热身。
-        if (userParams != null && userParams.getLastDifficulty() != null && userParams.getLastAdjustTime() != null) {
-            difficulty = DifficultyEngine.timeDecayedDifficulty(rule, difficulty, daysSince(userParams.getLastAdjustTime()));
+    /**
+     * 冷启动用模式初始难度，有历史时用用户上一轮难度并按距上次对局天数衰减。
+     */
+    private double storedDifficulty(ModelConfigSnapshot config, DifficultyRule rule) {
+        BigDecimal base = config.getLastDifficulty() != null ? config.getLastDifficulty() : config.getInitDifficulty();
+        double difficulty = weight(base, rule.getInitialDifficulty());
+        if (config.getLastDifficulty() != null && config.getLastAdjustTime() != null) {
+            difficulty = DifficultyEngine.timeDecayedDifficulty(rule, difficulty, daysSince(config.getLastAdjustTime()));
         }
         return difficulty;
     }
@@ -171,10 +153,6 @@ public class DifficultyModelServiceImpl implements DifficultyModelService {
 
     private double weight(BigDecimal value, double fallback) {
         return value == null ? fallback : value.doubleValue();
-    }
-
-    private BigDecimal firstNonNull(BigDecimal first, BigDecimal second) {
-        return first != null ? first : second;
     }
 
     private BigDecimal scale(double value) {

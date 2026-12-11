@@ -1,5 +1,6 @@
 package com.typinggame.game.domain.game.controller;
 
+import com.typinggame.dto.game.EffectiveGameConfigDTO;
 import com.typinggame.dto.game.GameCharTypeConfigDTO;
 import com.typinggame.dto.game.GameCharTypeConfigUpdateDTO;
 import com.typinggame.dto.game.GameRecommendDTO;
@@ -7,6 +8,7 @@ import com.typinggame.dto.game.NextRoundResponseDTO;
 import com.typinggame.dto.game.GameSessionCreateDTO;
 import com.typinggame.dto.game.GameSessionDTO;
 import com.typinggame.game.domain.game.service.GameConfigService;
+import com.typinggame.game.service.EffectiveConfigService;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,9 +32,22 @@ import java.util.List;
 public class GameConfigController {
 
     private final GameConfigService gameConfigService;
+    private final EffectiveConfigService effectiveConfigService;
 
-    public GameConfigController(GameConfigService gameConfigService) {
+    public GameConfigController(GameConfigService gameConfigService,
+                                EffectiveConfigService effectiveConfigService) {
         this.gameConfigService = gameConfigService;
+        this.effectiveConfigService = effectiveConfigService;
+    }
+
+    /**
+     * 查看当前登录用户在指定模式下最终生效的配置（平台 → 模式 → 用户），用于运营/客服排查。
+     * 只读；userId 取自认证上下文，不接受客户端指定他人。
+     */
+    @GetMapping("/effective")
+    public ResponseEntity<ResultMessage<EffectiveGameConfigDTO>> getEffectiveConfig(
+            @RequestParam(value = "gameMode", required = false, defaultValue = "endless") String gameMode) {
+        return ResponseEntity.ok(ResultMessage.success(effectiveConfigService.resolve(getCurrentUserId(), gameMode)));
     }
 
     @GetMapping("/char-types")

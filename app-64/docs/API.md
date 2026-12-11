@@ -115,6 +115,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | GET | `/game/config/next-round` | `getNextRound` | `sessionId?`、`roundNum`、`gameMode`、`customDictIds?`、`systemDictIds?`（数组由 axios 序列化） |
 | POST | `/game/config/sessions` | `createGameSession` | Body：`{ gameMode }`；返回 `GameSessionResponse`（含 `sessionId`） |
 | POST | `/game/rounds/{roundNum}/complete` | `completeGameRound` | Body：`{ roundNum, sessionId, planVersion, monsters }`；返回轮次结算结果 |
+| GET | `/game/config/effective` | —（运营/客服排查用，暂未接入前端） | `gameMode?`（默认 `endless`）；返回平台→模式→用户合并后的生效配置与 `sources` 来源标注 |
 | GET | `/game/config/char-types` | `getGameCharTypes` | `gameMode` |
 | PUT | `/game/config/char-types` | `updateGameCharTypes` | Body：`{ gameMode, charTypes: string[] }` |
 | POST | `/game/config` | `saveGameConfig` | Body：任意配置对象 |
@@ -128,7 +129,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 - `/game/config/char-types` 已持久化到 `game_char_type_configs`，按当前登录用户和游戏模式读取/更新。
 - `/game/config/next-round` 已按游戏模式选择词源策略：无尽/限时模式基于易错字符与字符类型生成；词库模式会按 `customDictIds`、`systemDictIds` 从 `dictionary_words`、`system_dictionary_words` 抽词。
 - 自定义词库抽词会校验词库归属，只允许当前登录用户使用自己的自定义词库。
-- 难度参数读取 `model_init_params`、`model_constants`、`system_monster_commo_configs`，缺失配置时使用安全兜底值。
+- 难度参数读取 `model_init_params`、`model_constants`、`system_monster_commo_configs`，缺失配置时使用安全兜底值；统一经 `ModelConfigService` 按平台→模式→用户解析，`/game/config/effective` 可查看生效值及来源标注。
 - `/game/records` 结算保存会同步维护 `user_daily_stats`、`user_model_params`、`user_model_adapt_logs`、`string_parents`，并在词库模式下按 `customDictIds` 回写 `dictionary_words` 练习指标。
 
 ---

@@ -289,7 +289,7 @@
 | I9 | 品牌与命名 | 三套名称 | 统一对外名与代码内标识：确定产品名、应用名、域名/包名映射 | 定位清晰 | 传播一致、降低认知成本 | 改名涉及文档与资源，需一次到位 | P0 |
 | I10 | 搜索能力 | 仅 IM 消息搜索 | 暂不建统一搜索平台；先把 `MessageSearchService` 抽为可复用接口，其他域需要时再扩展 | 避免过度设计 | 保留扩展点，不提前建设 | 过早平台化会拖慢主线 | P2 |
 
-**进展（截至 `dc2d5a7` + 2026-12-10 执行）**：I4 部分完成（`AdminDataTable`/`useAdminQuery` 统一，三分域未做）；I5 部分完成（管理端表格、AI 单内核、`ChatPage`/`PreparePage`/`HomePage` 逻辑下沉，应用级壳未统一）；I6 部分完成（前端类型按域拆分、OpenAPI 生成已完成评估，分页/错误码未统一）；I7 部分完成（游戏规则已具备草稿/发布/版本/按版本模拟/比例+白名单灰度/显式回滚，多实例缓存失效已通过 Redis Pub/Sub 广播在提交后失效；系统参数、模板、用户配置载体仍分散，统一读取未做）；I1 部分完成（`libs/kernel` `FilePolicy` 统一三处上传契约，对象存储与下载入口统一未做）；I2/I3/I8/I9/I10 相关能力见 §7 与 §9 进展。
+**进展（截至 `dc2d5a7` + 2026-12-10 执行）**：I4 部分完成（`AdminDataTable`/`useAdminQuery` 统一，三分域未做）；I5 部分完成（管理端表格、AI 单内核、`ChatPage`/`PreparePage`/`HomePage` 逻辑下沉，应用级壳未统一）；I6 部分完成（前端类型按域拆分、OpenAPI 生成已完成评估，分页/错误码未统一）；I7 部分完成（游戏规则已具备草稿/发布/版本/按版本模拟/比例+白名单灰度/显式回滚，多实例缓存失效已通过 Redis Pub/Sub 广播在提交后失效；游戏运行态配置已统一读取——平台→模式→用户分层解析、来源标注与只读接口，难度投影同步走同一门面；系统参数、配置模板、用户侧配置载体仍分散，统一读取未全覆盖）；I1 部分完成（`libs/kernel` `FilePolicy` 统一三处上传契约，对象存储与下载入口统一未做）；I2/I3/I8/I9/I10 相关能力见 §7 与 §9 进展。
 
 ---
 
@@ -343,7 +343,7 @@
 | 运营后台分层 | 平台/内容/数据三条线 | 角色模型 |
 | 规则版本与灰度 | 难度/遗传规则可回滚 | I7 |
 
-**进展（截至 `dc2d5a7` + 2026-12-10 执行）**：复盘对比已完成最小闭环（逐局趋势 + 结算页历史/同水平对比，分组报告未做）；后台分层已完成最小闭环（导航按平台/内容/数据分组，三域角色可见范围由 `AdminDomainPolicy` 服务端拦截，数据域只读、角色分配仅超级管理员；更细的审核/客服角色未做）；规则版本与灰度已完成最小闭环（草稿/发布/版本列表/按版本回放模拟/比例+白名单灰度/显式回滚，管理端可设置与关闭灰度，多实例缓存失效已通过 Redis Pub/Sub 广播；配置域统一读取未做）；训练目标已完成最小闭环（周/月目标 + 设置页入口 + 实时进度，专项训练包未做）；通知中心已完成最小闭环（系统私信/自助表情/系统通知合并列表、通知类型标签、全部已读、确定性去重，并修复自发自收消息无法标记已读的存量缺陷）；文件能力已完成上传契约统一（`FilePolicy` 覆盖头像/IM 附件/词库导入，对象存储未做）；数据导出已完成（T20：`GET /api/v1/export/my-data`，JSON/CSV，登录态鉴权、JSON `schemaVersion=1`、CSV UTF-8 BOM，对局上限 5000）。
+**进展（截至 `dc2d5a7` + 2026-12-10 执行）**：复盘对比已完成最小闭环（逐局趋势 + 结算页历史/同水平对比，分组报告未做）；后台分层已完成最小闭环（导航按平台/内容/数据分组，三域角色可见范围由 `AdminDomainPolicy` 服务端拦截，数据域只读、角色分配仅超级管理员；更细的审核/客服角色未做）；规则版本与灰度已完成最小闭环（草稿/发布/版本列表/按版本回放模拟/比例+白名单灰度/显式回滚，管理端可设置与关闭灰度，多实例缓存失效已通过 Redis Pub/Sub 广播；游戏运行态配置统一读取已完成，系统参数/配置模板/用户侧配置仍未统一）；训练目标已完成最小闭环（周/月目标 + 设置页入口 + 实时进度，专项训练包未做）；通知中心已完成最小闭环（系统私信/自助表情/系统通知合并列表、通知类型标签、全部已读、确定性去重，并修复自发自收消息无法标记已读的存量缺陷）；文件能力已完成上传契约统一（`FilePolicy` 覆盖头像/IM 附件/词库导入，对象存储未做）；数据导出已完成（T20：`GET /api/v1/export/my-data`，JSON/CSV，登录态鉴权、JSON `schemaVersion=1`、CSV UTF-8 BOM，对局上限 5000）。
 
 ### 7.3 中期演进做什么
 
@@ -526,6 +526,8 @@
 
 **规则缓存跨实例失效（2026-12-11）**：补齐 roadmap 登记的「规则灰度只在本实例缓存失效」缺口。game-core 新增 `RuleConfigInvalidationPublisher`（Redis Pub/Sub 频道 `game:rule-config:invalidate`，广播 `difficulty`/`genetic`/`*`）与 `RuleConfigInvalidationConfig`（`RedisMessageListenerContainer` 订阅后调用 `RuleConfigService.evict`）；发布、灰度、关闭灰度、回滚、管理端手动刷新均走 `invalidateEverywhere`：本实例立即失效以保证管理端回显新版本，广播在事务 `afterCommit` 后发出，避免其他实例按未提交快照回填缓存；订阅端只失效不预加载，控制广播风暴。Redis 不可用时广播只告警不阻断管理端操作，其他实例最迟在下次手动刷新或重启时收敛。新增 `RuleConfigInvalidationPublisherTest`（2 用例）并扩充 `RuleConfigServiceTest`（11 用例，覆盖全量失效、未知键忽略、刷新广播），`mvn -o -pl game-core-svc -am test` 92 用例与 `ArchitectureTest` 通过，后端全量 `mvn -o test` 10 个模块 BUILD SUCCESS；以 `local` profile 实际启动 game-core-svc（18.3s，`/game-core-svc/actuator/health` = UP），向 `game:rule-config:invalidate` 发布探针后订阅端记录 `rule invalidation ignored unknown key=probe-check` 且 `PUBLISH` 返回订阅数 1，证明订阅链路真实生效。运营手册 §6.2、部署限制表与 `typingGame/docs/internal-call-map.md` 已同步。
 
+**配置域统一读取（2026-12-11）**：新增 `ModelConfigService`/`ModelConfigSnapshot`（平台常量 → 模式参数 → 用户参数逐级合并；模式行存在但字段为 NULL 时保持 NULL，避免误用默认值改变历史行为；`sources` 标注 USER/MODE/PLATFORM/DEFAULT）与 `EffectiveConfigService`（跨 game/model 域聚合字符类型、模式怪物配置、规则版本与目标准确率），`DifficultyModelServiceImpl` 改为经同一门面取数，行为保持不变。新增 `GET /api/v1/game/config/effective?gameMode=`（登录态、只读，userId 取自认证上下文），首次提供可解释的生效配置视图。新增 7 个单测（分层优先级、缺省回退、脏 JSON 降级、来源标注），game-core 99 用例与 `ArchitectureTest` 通过；本机启动 user/auth/game-core 三服务并登录后调用接口，返回 `gameMode=endless monsterInitNum=3 initDifficulty=0.3 targetAccuracy=0.85`，无模式配置时全部来源为 DEFAULT，验证了三层解析与回退链路。配置本体不缓存以规避多实例不一致，规则缓存仍由 Redis 广播失效；`app-64/docs/API.md` 已登记接口。
+
 **下一步（阶段 D）**：在 staging 执行容量压测与 `005` 重算并留下基线记录；外部 AI 审核完成生产凭据联调（HTTP 适配已落地，默认关闭、失败默认拒绝）；账号注销与数据保留自动清理已完成（清理任务默认关闭，需按运营手册 §6.7 先在 staging dry-run 验证）。恢复演练已在本地临时实例完成数据层与服务层闭环（备份恢复 + 8 服务由恢复库启动 + 冒烟与写链路通过），仍待在 staging 用目标环境备份复演并留档后按季度归档；分布式追踪（Tempo/Jaeger）按需后置（开放 API 按密钥限流与每日配额已完成）。首次登录强制改密已完成（默认口令账号的令牌只放行改密/登出/me/刷新，其余 403；改密后重新登录）。阶段 C 全部完成：T18–T20、T22–T24、登录失败锁定、traceId 全链路、跨周期对比、AI/排行窗口口径文案、成就分享、专项训练包、AI 每日配额、AI 内容安全兜底、开放读 API 与 API Key 均已落地；可观测栈（Prometheus 告警 + Loki/Promtail 集中日志 + Grafana 总览看板 + 日志调级端点）已完成；开放 API 调用量统计（今日/近 7 天 + 按日明细）已完成。
 
-**仍未变化的事实**：系统参数/配置模板/用户配置载体仍多且无统一读取，模板无版本；规则缓存已支持跨实例失效（Redis Pub/Sub `game:rule-config:invalidate`，事务提交后广播，Redis 故障降级为本实例生效）；文件仅统一契约，存储仍为本地盘、未接对象存储/统一下载入口；备份/容灾/回滚手册已补，本地临时实例已完成数据层与服务层恢复演练，staging 目标环境演练待执行；计费/配额/客服未做；统计双源已建字典，历史派生数据已提供重算脚本（`deploy/migrations/005-recompute-user-summary.sql`，待目标环境执行）。
+**仍未变化的事实**：游戏运行态配置已统一读取（平台→模式→用户，`GET /api/v1/game/config/effective`）；系统参数/配置模板/用户侧配置载体仍多且未统一读取，模板无版本；规则缓存已支持跨实例失效（Redis Pub/Sub `game:rule-config:invalidate`，事务提交后广播，Redis 故障降级为本实例生效）；文件仅统一契约，存储仍为本地盘、未接对象存储/统一下载入口；备份/容灾/回滚手册已补，本地临时实例已完成数据层与服务层恢复演练，staging 目标环境演练待执行；计费/配额/客服未做；统计双源已建字典，历史派生数据已提供重算脚本（`deploy/migrations/005-recompute-user-summary.sql`，待目标环境执行）。
