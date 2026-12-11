@@ -371,7 +371,7 @@ MySQL 首次初始化只建 9 个空 schema（`DB/00-create-schemas.sql`，含�
 
 本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_auth`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`、`typing_game_civ`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
 
-服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 默认包含网关与 7 个核心服务及健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。
+服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 默认包含网关与 7 个核心服务及健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。种子账号被标记「首次登录强制改密」时，脚本会先走真实改密链路再验证业务接口，可用 `-Username/-Password/-NewPassword` 覆盖默认口令。
 
 ### 存量凭证迁移（auth-svc 切换前必做）
 

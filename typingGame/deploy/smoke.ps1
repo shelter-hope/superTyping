@@ -1,14 +1,20 @@
-﻿﻿# typing-game 冒烟脚本（P4-3）
+﻿# typing-game 冒烟脚本（P4-3）
 # 用途：compose 起栈后确认 8 个服务健康（网关 + 7 个核心微服务）+ 关键业务链路可用
 #       实验能力 lab-svc 默认不启动，需先 `docker compose --profile lab up -d lab-svc` 并加 -IncludeLab
 # 用法：
 #   pwsh ./deploy/smoke.ps1                # 默认 127.0.0.1
 #   pwsh ./deploy/smoke.ps1 -BaseUrl http://127.0.0.1:8080 -TimeoutSeconds 300
 #   pwsh ./deploy/smoke.ps1 -IncludeLab    # 同时检查实验服务 lab-svc
+#   pwsh ./deploy/smoke.ps1 -Username test -Password test123 -NewPassword 'Test@12345'
+#       种子账号被标记「首次登录强制改密」时，脚本先走真实改密链路再登录验证业务接口；
+#       重复运行会用 NewPassword 登录，避免第二次执行失败
 param(
     [string]$BaseUrl = "http://127.0.0.1:8080",
     [int]$TimeoutSeconds = 240,
-    [switch]$IncludeLab
+    [switch]$IncludeLab,
+    [string]$Username = "test",
+    [string]$Password = "test123",
+    [string]$NewPassword = "Test@12345"
 )
 
 $ErrorActionPreference = 'Continue'
@@ -45,6 +51,16 @@ function CheckPost([string]$name, [string]$url, [string]$body, [string]$expected
     } catch {
         Write-Host ("[FAIL] {0} -> {1}" -f $name, $_.Exception.Message) -ForegroundColor Red
         $script:failures++
+    }
+}
+
+# 登录并返回完整响应；失败返回 $null，由调用方决定是否回退尝试新口令
+function Invoke-Login([string]$user, [string]$pass) {
+    try {
+        return Invoke-RestMethod -Uri "$BaseUrl/api/v1/auth/login" -Method Post -ContentType 'application/json' `
+            -Body (@{ username = $user; password = $pass } | ConvertTo-Json) -TimeoutSec 10
+    } catch {
+        return $null
     }
 }
 
@@ -86,14 +102,40 @@ foreach ($svc in $services) {
 }
 
 Write-Host "`n== 2/3 业务链路（经网关）==" -ForegroundColor Cyan
-CheckPost '登录 test/test123' "$BaseUrl/api/v1/auth/login" '{"username":"test","password":"test123"}' '"accessToken"'
+$login = Invoke-Login $Username $Password
+if (-not $login) {
+    # 重复运行时种子口令已被改为 NewPassword，回退尝试新口令，保证冒烟可重复执行
+    $login = Invoke-Login $Username $NewPassword
+    if ($login) { $Password = $NewPassword }
+}
+if ($login) {
+    Write-Host ("[ OK ] 登录 {0} -> 200" -f $Username) -ForegroundColor Green
+} else {
+    Write-Host ("[FAIL] 登录 {0} 失败（旧口令与新口令均不可用）" -f $Username) -ForegroundColor Red
+    $script:failures++
+}
+
+# V3 迁移把种子账号标记为「首次登录必须改密」：此时业务接口 403 是预期安全拦截，
+# 冒烟必须先走真实改密链路，再用无标记的新令牌验证业务接口，否则测不到主链路。
+if ($login -and $login.data.mustChangePassword) {
+    try {
+        $changeBody = @{ oldPassword = $Password; newPassword = $NewPassword; confirmPassword = $NewPassword } | ConvertTo-Json
+        $changeResp = Invoke-WebRequest -Uri "$BaseUrl/api/v1/auth/change-password" -Method Post -ContentType 'application/json' `
+            -Body $changeBody -Headers @{ Authorization = "Bearer $($login.data.accessToken)" } -UseBasicParsing -TimeoutSec 10
+        Write-Host ("[ OK ] 强制改密 /api/v1/auth/change-password -> {0}" -f $changeResp.StatusCode) -ForegroundColor Green
+        $login = Invoke-Login $Username $NewPassword
+        if ($login) { $Password = $NewPassword } else {
+            Write-Host "[FAIL] 改密后重新登录失败" -ForegroundColor Red
+            $script:failures++
+        }
+    } catch {
+        Write-Host ("[FAIL] 强制改密 /api/v1/auth/change-password -> {0}" -f $_.Exception.Message) -ForegroundColor Red
+        $script:failures++
+    }
+}
 
 $token = ''
-try {
-    $login = Invoke-RestMethod -Uri "$BaseUrl/api/v1/auth/login" -Method Post -ContentType 'application/json' `
-        -Body '{"username":"test","password":"test123"}' -TimeoutSec 10
-    if ($login.data.accessToken) { $token = $login.data.accessToken } elseif ($login.data.token) { $token = $login.data.token }
-} catch { }
+if ($login -and $login.data.mustChangePassword -eq $false) { $token = $login.data.accessToken }
 
 if ($token) {
     $headers = @{ Authorization = "Bearer $token" }
