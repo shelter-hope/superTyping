@@ -19,6 +19,8 @@
 | 文档 | 内容 | 状态 |
 |------|------|------|
 | [overview/project-flow.md](overview/project-flow.md) | 注册、对局、结算流程（结构部分以 spec 为准） | 现状 |
+| [overview/product-definition.md](overview/product-definition.md) | 产品定位、用户、指标、非目标与命名规则（一页纸） | 现状（已确认） |
+| [overview/metrics-dictionary.md](overview/metrics-dictionary.md) | 统计指标字典：单位、公式、时间窗与唯一事实源 | 现状 |
 | [app-64/docs/prd.md](../app-64/docs/prd.md) | 产品需求（前端目录就地保留） | 现状 |
 
 ## C2 架构与设计
@@ -29,7 +31,10 @@
 | [architecture/production-architecture.md](architecture/production-architecture.md) | 生产形态：网关、鉴权、可观测性、容量 | 现状 |
 | [architecture/backend-structure-audit-and-plan.md](architecture/backend-structure-audit-and-plan.md) | 微服务规范化改造审计与路线 | 现状（进度） |
 | [architecture/cloud-native-evolution-plan.md](architecture/cloud-native-evolution-plan.md) | 云原生演进路线（容器/配置中心/CI） | 规划 |
-| [architecture/product-maturity-and-roadmap.md](architecture/product-maturity-and-roadmap.md) | 产品能力地图、成熟度评估、整合/分离清单与分阶段路线图 | 现状 + 规划 |
+| [architecture/product-maturity-and-roadmap.md](architecture/product-maturity-and-roadmap.md) | 产品能力地图、成熟度评估、整合/分离清单与分阶段路线图（含 2026-12 最新提交进展） | 现状 + 规划 |
+| [architecture/security-baseline.md](architecture/security-baseline.md) | 安全基线：配置密钥矩阵、默认账号、审计脱敏与上线检查清单 | 现状 |
+| [architecture/privacy-and-data-retention.md](architecture/privacy-and-data-retention.md) | 个人数据清单、保留期限、用户权利、第三方流向与合规缺口 | 现状 + 待执行 |
+| [architecture/lab-production-isolation.md](architecture/lab-production-isolation.md) | 实验室与生产隔离：定位声明、开关矩阵与验证步骤 | 现状 |
 | [architecture/code-structure-integration-plan.md](architecture/code-structure-integration-plan.md) | 代码级整合/分离清单、目标架构与可执行任务计划（含执行记录） | 现状 + 规划 |
 | [architecture/design-patterns.md](architecture/design-patterns.md) | 设计模式落点清单（含校正段） | 历史 |
 | [typingGame/README.md](../typingGame/README.md) | 后端模块、玩法、运行与存量凭证迁移 | 现状 |
@@ -65,6 +70,8 @@
 |------|------|------|
 | [README.md](../README.md) | 快速启动、环境要求、校验命令 | 现状 |
 | [smoke-report.md](../typingGame/docs/smoke-report.md) | 部署冒烟报告 | 现状 |
+| [observability.md](../typingGame/docs/observability.md) | 指标端点、Prometheus 抓取与告警、Loki 集中日志、Grafana 看板与排查顺序 | 现状 |
+| [guides/deploy-and-release.md](guides/deploy-and-release.md) | 多环境部署、GHCR 镜像发布流水线、环境变量模板与回滚步骤 | 现状 |
 
 ## C7 前端 UI 与接入手册
 
@@ -92,6 +99,15 @@
 | [archive/dead-code-scan-2026-12-01.md](archive/dead-code-scan-2026-12-01.md) | 死代码扫描报告 | 历史 |
 | [archive/项目公共约束.md](archive/项目公共约束.md) | 前后端开发约束（已并入 project-rules.md） | 历史 |
 | [archive/AI通用公共组件编码约束规范.md](archive/AI通用公共组件编码约束规范.md) | 公共组件编码约束（已并入 project-rules.md） | 历史 |
+
+## C9 手册与验收
+
+| 文档 | 内容 | 状态 |
+|------|------|------|
+| [guides/user-manual.md](guides/user-manual.md) | 用户手册：账号、训练闭环、档案、词库、目标、AI、社交、导出与常见问题 | 现状 |
+| [guides/operations-manual.md](guides/operations-manual.md) | 运营手册：系统边界、启停、发布、监控巡检、规则灰度、故障处置与例行任务 | 现状 |
+| [guides/acceptance-cases.md](guides/acceptance-cases.md) | 验收用例集：认证、训练、统计、导出、AI、社交、后台权限、隔离与恢复 | 现状 |
+| [guides/backup-and-recovery.md](guides/backup-and-recovery.md) | 备份/容灾/回滚手册：备份策略、恢复步骤、应用回滚与季度演练 | 现状 |
 
 ## 写作约定
 

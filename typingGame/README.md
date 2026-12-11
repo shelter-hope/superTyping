@@ -194,15 +194,15 @@ typingGame/
 | 服务名称 | 端口 | 职责 | 状态 |
 |----------|------|------|------|
 | api-gateway | 8080 | 统一入口、路由转发 | ✅ |
-| auth-svc | 8088 | 认证中心：注册、登录、令牌签发/刷新、IM 票据与应用票据（Phase 2.2 起承接 `/api/v1/auth/**`） | ✅ |
+| auth-svc | 8088 | 认证中心：注册、登录、令牌签发/刷新、IM 票据与应用票据、开放读 API Key（Phase 2.2 起承接 `/api/v1/auth/**`） | ✅ |
 | user-svc | 8081 | 用户管理、用户配置、好友管理、头像上传（认证能力已迁 auth-svc，旧端点 compat 期保留） | ✅ |
 | game-core-svc | 8082 | 游戏核心逻辑、游戏记录、统计分析、自适应算法、排行榜 | ✅ |
 | ai-svc | 8083 | AI 对话、训练建议、LLM 集成 | ✅ |
 | chat-svc | 8084 | 消息中心、通知、IM | ✅ |
 | admin-svc | 8085 | 管理后台聚合接口，代理调用各领域服务内部管理接口 | ✅ |
-| lab-svc | 8086 | 群体智能实验室：算法定义、参数 schema 与预设 | ✅ |
+| lab-svc | 8086 | 群体智能实验室：算法定义、参数 schema 与预设（实验能力，默认不启动） | ✅（`--profile lab`） |
 | dict-svc | 8087 | 系统词库、自定义词库、词条与词库文件 | ✅ |
-| civ-svc | 8089 | 文明树：时代、技术领域与技术节点的公开只读时间轴 | ✅ |
+| civ-svc | 8089 | 文明树：时代、技术领域与技术节点的公开只读时间轴（独立子产品） | ✅（`--profile civ`） |
 
 ---
 
@@ -219,6 +219,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | `/api/v1/friends/**` | user-svc | 好友管理 |
 | `/api/v1/game/**` | game-core-svc | 游戏核心逻辑、记录 |
 | `/api/v1/stats/**` | game-core-svc | 字符统计、趋势分析、训练建议 |
+| `/api/v1/export/**` | game-core-svc | 个人数据导出：`GET /api/v1/export/my-data?format=json\|csv`，导出主体只取登录态；JSON `schemaVersion=1`，CSV 带 UTF-8 BOM 与固定表头，对局上限 5000 |
 | `/api/v1/admin/**` | admin-svc | 管理后台聚合接口，转发到各服务 `/api/v1/internal/admin/**` |
 | `/api/v1/ai/**` | ai-svc | AI 助手对话 |
 | `/api/v1/messages/**` | chat-svc | 消息中心：单聊/群聊消息、会话历史（`conversation/{id}`、`/before`、`/around` 定位）、转发、搜索、免打扰、整会话已读、附件（图片/文件/语音/表情包）。`POST /messages/ws-ticket` 已废弃（Phase 2.3 标 `@Deprecated`），票据改由 auth-svc `POST /api/v1/auth/tickets/ws` 签发，消费侧契约不变 |
@@ -230,8 +231,12 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 | `/api/v1/model/**` | game-core-svc | 模型参数 |
 | `/api/v1/lab/**` | lab-svc | 群体智能算法与预设。算法 id：`boids`、`pso`、`ant-colony`、`genetic`。公开读：`GET /algorithms`、`GET /presets`。登录后可增删改自己的预设。后台 `/api/v1/admin/lab/**` 由 admin-svc 转发到 `/internal/admin/lab/**` |
 | `/api/v1/civ/**` | civ-svc | 文明树公开只读数据：`GET /api/v1/civ/tree` 一次返回时代、领域与技术节点（含原理、必然性、影响与学习资料） |
+| `/api/v1/open/leaderboard/**` | game-core-svc | 开放读：排行榜。必须携带 `X-API-Key`（scope `leaderboard:read`），网关 `OpenApiKeyFilter` 校验后转发并剥离密钥头；limit 收敛 1–100 |
+| `/api/v1/open/dictionaries/**` | dict-svc | 开放读：系统词库目录。必须携带 `X-API-Key`（scope `dictionary:read`）；仅系统词库元数据 |
 | `/uploads/**` | user-svc | 头像等上传文件 |
 | `/ws/**` | chat-svc | 即时通信 WebSocket，只使用 `/ws/im?token=`。票据接口仍保留，页面不再连接 `/ws` |
+
+> **账号注销内部链路**：`DELETE /api/v1/auth/account`（auth-svc，重验密码 + 用户名确认）依次调用 `DELETE /api/v1/internal/accounts/{userId}`（game-core / chat / ai / dict / admin）与 `DELETE /api/v1/internal/users/{userId}`（user-svc），全部成功后才删除凭证。内部接口幂等，仅集群内可达；网关对含 `/internal/` 的路径一律 404。
 
 ## 核心功能模块
 
@@ -345,7 +350,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 - **Maven 3.6+**：项目构建工具
 - **Docker & Docker Compose**：容器化部署（可选）
 
-`application-local.yml` 内置了本地默认值（`MYSQL_PASSWORD` / `JWT_SECRET` / `REDIS_PASSWORD`）。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD`。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`。
+`application-local.yml` 内置了本地默认值（`MYSQL_PASSWORD` / `JWT_SECRET` / `REDIS_PASSWORD`）。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD`。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`；可选观测栈 `docker compose --profile observability up -d` 提供 Prometheus、Loki/Promtail 集中日志与 Grafana 看板（`http://localhost:3000`），见 `docs/observability.md`。
 
 这条基线没有带上 Testcontainers。本环境没有 Docker，规则、词库和即时通讯的集成测试留在各自阶段的单元测试里。
 
@@ -358,13 +363,15 @@ cd typingGame
 docker-compose up -d
 ```
 
+默认栈为网关 + 7 个核心微服务，不含实验能力 `lab-svc` 与独立子产品 `civ-svc`；需要时用 `docker compose --profile lab up -d lab-svc` / `--profile civ` 显式启动。
+
 等待 Nacos、Redis、MySQL 等服务启动完成。
 
-MySQL 首次初始化只建 8 个空 schema（`DB/00-create-schemas.sql`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
+MySQL 首次初始化只建 9 个空 schema（`DB/00-create-schemas.sql`，含实验能力 `lab` 与独立子产品 `civ`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
 
-本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_auth`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
+本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_auth`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`、`typing_game_civ`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
 
-服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 已包含 8 个服务与健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）。
+服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 默认包含网关与 7 个核心服务及健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。
 
 ### 存量凭证迁移（auth-svc 切换前必做）
 
@@ -376,6 +383,18 @@ MySQL 首次初始化只建 8 个空 schema（`DB/00-create-schemas.sql`）；�
 4. 再执行 `002-user-password-nullable-up.sql` 把 `user_info.password` 改为可空，最后才切流 `/api/v1/auth/**`。
 
 回滚按 001/002 的 `-down.sql` 逆序执行（回退前先把 `auth_credential.password_hash` 回写 `user_info.password`，见 002-down 注释）。
+
+auth-svc 启动时还会执行 `V3__force_password_change.sql`：新增 `must_change_password` 列，并把仍匹配种子默认哈希的账号标记为需改密。带标记的账号登录后只能访问改密/登出/me/刷新与 actuator，其他请求返回 403；改密成功后标记清零，需用新密码重新登录。
+
+### 开放读 API Key（auth-svc）
+
+`typing_game_auth.api_key` 由 auth-svc 独占写入（Flyway `V2__api_key.sql`，每日配额列 `V4__api_key_daily_quota.sql`），回滚脚本 `deploy/migrations/004-api-key-down.sql` 与 `006-api-key-daily-quota-down.sql`。密钥明文只在创建响应返回一次，库中仅存 SHA-256 哈希与前缀。
+
+- 管理入口：`/api/v1/admin/api-keys`（admin-svc 代理到 auth-svc `/api/v1/internal/admin/api-keys`）。平台域可查看，**签发/吊销仅 `admin`**。
+- 调用量：列表返回 `todayCalls` / `last7dCalls`，`GET /api/v1/admin/api-keys/{id}/usage?days=7` 返回按日明细。计数在 auth-svc 校验通过后写 Redis（按 Asia/Shanghai 自然日、保留 8 天），Redis 故障时降级为 0，不影响鉴权。
+- 限流与配额：网关按密钥 SHA-256 摘要做固定窗口限流（`OPEN_API_PER_SECOND`，默认 20 次/秒），超限 429 且不调用 auth-svc；密钥 `dailyQuota`（0=不限）在 auth-svc 用 Redis Lua 原子判定，配额用尽同样返回 429。两者 Redis 故障时均放行并告警。
+- 校验入口：`POST /api/v1/internal/api-keys/validate`，仅集群内可达（网关对含 `/internal/` 的路径一律 404）。
+- 网关配置：`OPEN_API_AUTH_BASE_URL`（默认 `lb://auth-svc`）、`OPEN_API_VALIDATE_TIMEOUT_MS`（默认 800）、`OPEN_API_PER_SECOND`（默认 20）；auth-svc 不可用时开放读接口返回 503（fail-closed），不影响站内登录与对局。
 
 ### 构建与运行
 
@@ -453,21 +472,22 @@ java -jar admin-svc/target/admin-svc-0.0.1-SNAPSHOT.jar
 
 ### 部署方式
 
-- **本地开发**：使用 Docker Compose 启动基础设施，手动启动各服务
-- **Docker 部署**：为每个服务构建 Docker 镜像，使用 Docker Compose 编排
-- **Kubernetes 部署**：生产环境推荐使用 K8s 部署，支持自动扩缩容
+- **本地开发**：`docker compose up -d --build`，镜像标签默认 `typing-game/<svc>:local`
+- **staging / prod**：镜像由 `.github/workflows/release.yml` 构建并推送 GHCR，部署时用 `--env-file deploy/env/*.env` 注入镜像前缀、版本与密钥；同一份 `docker-compose.yml` 通过 `IMAGE_PREFIX` / `IMAGE_TAG` / `IMAGE_PULL_POLICY` 切换环境
+- 完整流程（发布、验收、回滚、已知限制）见 [多环境部署与发布手册](../docs/guides/deploy-and-release.md)
 
 ### 监控与日志
 
-- 使用 Spring Boot Actuator 进行系统监控
-- 配置日志记录，便于问题排查
-- 定期备份数据库
+- 各服务暴露 `/actuator/health`、`/actuator/metrics`、`/actuator/prometheus` 与 `/actuator/loggers`
+- 可选观测栈 `docker compose --profile observability up -d` 提供 Prometheus 告警、Loki/Promtail 集中日志与 Grafana 看板，见 [observability.md](docs/observability.md)
+- 定期执行 [备份/容灾/回滚手册](../docs/guides/backup-and-recovery.md) 的备份与演练
 
 ### 配置管理
 
-- 数据库连接信息通过各服务的 `application.yml` 配置
-- Redis 连接信息通过各服务的 `application.yml` 配置
-- JWT 密钥等敏感信息建议使用 Nacos 配置中心或环境变量管理
+- 数据库、Redis、Nacos 地址与口令通过环境变量注入（见 `docker-compose.yml` 的 `x-service-env` 与 `deploy/env/*.env.example`）
+- `JWT_SECRET`、AI 密钥等敏感信息只放环境变量，禁止入库；生产必须开启 Nacos 鉴权
+- 规则参数在管理台按版本维护，支持灰度与回滚（见运营手册 §6.2）
+- 数据保留期清理（game-core/chat/ai/admin）默认关闭且默认 dry-run，开启方式与验证步骤见运营手册 §6.7
 
 ---
 

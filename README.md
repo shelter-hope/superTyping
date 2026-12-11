@@ -1,8 +1,9 @@
-# ⌨️ 打字进化游戏
+# ⌨️ 键域（KeyDom）
 
 <div align="center">
-  <h1>打字进化游戏</h1>
+  <h1>键域（KeyDom）</h1>
   <p>不是刷题库的打字练习：每一局都由你自己的错字，进化出下一局。</p>
+  <p><sub>工程名：superTyping</sub></p>
 </div>
 
 ---
@@ -26,7 +27,7 @@
 
 ## 项目简介
 
-打字进化游戏是一个用「打怪」形式做打字训练的中文网页游戏。它没有固定题库：每一局出现的字符，都是根据你上一局的表现算出来的。
+键域（KeyDom）是一个用「打怪」形式做打字训练的中文网页游戏。它没有固定题库：每一局出现的字符，都是根据你上一局的表现算出来的。
 
 一局里，屏幕上会落下由字符组成的怪物，你要在它靠近前把字准确打出来。存活时长、消灭耗时和出错次数会被记录下来，成为下一轮的出题素材——从表现最好的几个字符串里切片重组（遗传），再把其中一部分替换成你个人最常打错的字（定向变异），难度系数 `Dₜ` 则跟着「准确率相对 85% 的偏差」自动收紧或放宽。练得越久，题目越像专门为你准备的。
 
@@ -38,7 +39,7 @@
 - **AI 教练**：读得到你的真实对局与字符分布，可以问「这周该练什么」「准确率卡在 70% 怎么破」，会话与历史都有留存
 - **群体智能实验室**：把不同参数和算法放进同一张实验台对跑，直观比较各自的进化效果
 
-工程上，前端是一个可插拔的应用工作台（功能以应用清单注册，支持接入独立部署的 iframe 应用），后端按领域拆成 8 个 Spring Boot 微服务，统一经 API 网关访问，每个服务独占自己的数据库 schema。想直接跑起来看效果，跳到 [快速启动](#快速启动)。
+工程上，前端是一个可插拔的应用工作台（功能以应用清单注册，支持接入独立部署的 iframe 应用），后端按领域拆成 8 个核心 Spring Boot 微服务（文明树为独立子产品 `civ-svc`），统一经 API 网关访问，每个服务独占自己的数据库 schema。想直接跑起来看效果，跳到 [快速启动](#快速启动)。
 
 ---
 
@@ -90,9 +91,10 @@
 | ai-svc | 8083 | `/ai-svc` | `http://localhost:8083/ai-svc/actuator/health` |
 | chat-svc | 8084 | `/chat-svc` | `http://localhost:8084/chat-svc/actuator/health` |
 | admin-svc | 8085 | `/admin-svc` | `http://localhost:8085/admin-svc/actuator/health` |
-| lab-svc | 8086 | `/lab-svc` | `http://localhost:8086/lab-svc/actuator/health` |
+| lab-svc（实验能力，默认不启动） | 8086 | `/lab-svc` | `http://localhost:8086/lab-svc/actuator/health` |
 | dict-svc | 8087 | `/dict-svc` | `http://localhost:8087/dict-svc/actuator/health` |
 | auth-svc | 8088 | `/auth-svc` | `http://localhost:8088/auth-svc/actuator/health` |
+| civ-svc（独立子产品） | 8089 | `/civ-svc` | `http://localhost:8089/civ-svc/actuator/health` |
 
 ---
 
@@ -129,7 +131,7 @@
 | 对象映射 | MapStruct | 1.5.5 | DTO / Entity |
 | 数值 | Commons Math3 | 3.6.1 | 难度与统计计算 |
 
-`typingGame/docker-compose.yml` 只拉起 Nacos、Redis、MySQL 与 8 个服务；Zipkin 与 RocketMQ 已在 P4 清理中移除，代码里也没有接入它们。
+`typingGame/docker-compose.yml` 默认拉起 Nacos、Redis、MySQL 与 8 个服务（网关 + 7 个核心微服务）；实验能力 `lab-svc` 用 `--profile lab`、独立子产品 `civ-svc` 用 `--profile civ` 显式开启。Zipkin 与 RocketMQ 已在 P4 清理中移除，代码里也没有接入它们。
 
 ---
 
@@ -194,15 +196,17 @@ cd typingGame
 docker compose up -d
 ```
 
+默认栈不含实验服务 `lab-svc` 与独立子产品 `civ-svc`。需要实验能力时执行 `docker compose --profile lab up -d lab-svc`，并在前端设置 `VITE_ENABLE_EXPERIMENTS=true`（见 [实验室与生产隔离声明](docs/architecture/lab-production-isolation.md)）。
+
 Compose 会创建网络和数据卷，并映射这些端口：
 
 | 组件 | 地址 | 本地默认凭据 |
 |------|------|----------------|
-| MySQL 8.0 | `127.0.0.1:3306` | root / `123456`。库按服务分为 `typing_game_user`、`typing_game_auth` 等 8 个 |
+| MySQL 8.0 | `127.0.0.1:3306` | root / `123456`。库按服务分为 `typing_game_user`、`typing_game_auth` 等 9 个（含 `typing_game_lab`、`typing_game_civ`） |
 | Redis 7.2 | `127.0.0.1:6379` | 密码 `123456` |
 | Nacos 2.3.0 | `http://127.0.0.1:8848/nacos` | 控制台 `nacos` / `nacos`。Compose 未开启鉴权（NACOS_AUTH_ENABLE=false） |
 
-首次创建 MySQL 数据卷时，入口脚本 `DB/00-create-schemas.sql` 只建 8 个空 schema；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立（`ddl-auto=validate`）。`DB/typing_word_game.sql` 是全库单文件基线，仅供人工查阅或应急建库，服务不会执行它。
+首次创建 MySQL 数据卷时，入口脚本 `DB/00-create-schemas.sql` 只建 9 个空 schema；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立（`ddl-auto=validate`）。`DB/typing_word_game.sql` 是全库单文件基线，仅供人工查阅或应急建库，服务不会执行它。
 
 服务配置默认连接 `root` / `123456`，与 Compose 的 root 密码一致。改密码时同时改 `MYSQL_PASSWORD`，或改各服务 `application-local.yml`。
 
@@ -237,7 +241,7 @@ mvn -pl user-svc -am spring-boot:run
 docker exec -i mysql mysql -uroot -p123456 < deploy/migrations/001-auth-credential-up.sql
 ```
 
-镜像构建用 `typingGame/deploy/docker/Dockerfile`（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`typingGame/docker-compose.yml` 已把 8 个服务和 Nacos/Redis/MySQL 编在一起，起栈后跑 `typingGame/deploy/smoke.ps1` 可做冒烟。表结构由各服务启动时的 Flyway 脚本建立，不再需要手工导入 SQL。
+镜像构建用 `typingGame/deploy/docker/Dockerfile`（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`typingGame/docker-compose.yml` 已把 8 个服务和 Nacos/Redis/MySQL 编在一起，起栈后跑 `typingGame/deploy/smoke.ps1` 可做冒烟。表结构由各服务启动时的 Flyway 脚本建立，不再需要手工导入 SQL。staging/prod 的镜像由 `.github/workflows/release.yml` 构建并推送 GHCR，部署与回滚见 [多环境部署与发布手册](docs/guides/deploy-and-release.md)。
 
 ### 3. 启动前端
 
@@ -251,9 +255,9 @@ pnpm dev
 
 ### 4. 确认联通
 
-1. Nacos 控制台能看到 `user-svc`、`auth-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`lab-svc`、`dict-svc`、`api-gateway`。
+1. Nacos 控制台能看到 `user-svc`、`auth-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`dict-svc`、`api-gateway`（启用 `--profile lab` 后另有 `lab-svc`）。
 2. `curl http://localhost:8080/actuator/health` 返回 UP。
-3. 用下面的种子账号登录。管理页是 `/admin`，需要 `admin` 角色。
+3. 用下面的种子账号登录。管理后台是 `/apps/admin`，需要管理角色。
 
 ---
 
@@ -327,7 +331,7 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 | `/apps/typing/dictionary` | 词库 | 是 |
 | `/apps/ai` | AI 智能体对话（多会话、历史回看） | 是 |
 | `/apps/ai/coach` | AI 训练顾问与摘要 | 是 |
-| `/apps/lab` | 群体智能实验室 | 是 |
+| `/apps/lab` | 群体智能实验室（实验能力，默认不注册，需 `VITE_ENABLE_EXPERIMENTS=true`） | 是 |
 | `/apps/social/messages`、`/apps/social/friends`、`/apps/social/chat/:friendId` | 消息、好友、私聊 | 是 |
 | `/apps/typing/settings` | 设置 | 是 |
 | `/apps/admin` | 管理后台 | 是，且角色为 admin |
@@ -373,7 +377,7 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 - 私聊只走 `ws://<网关>/ws/im?token=`。打开时发送、正在输入和回执都在这条连接上，关闭时发送回退 `POST /api/v1/messages`，历史每 3 秒轮询一次
 - 消息类型：文本、内置表情、图片和普通文件。图片和文件先上传到 `POST /api/v1/messages/attachments`，正文只存附件 id，下载要带登录令牌。发送方可以在 2 分钟内撤回，双方会话行一起标记
 - 好友申请可以带 200 字附言。拉黑后不能再发消息，只有拉黑方能解除。在线状态看 Redis `im:online:{userId}`
-- 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 8 个（含 `typing_game_auth`）；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
+- 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 9 个（含 `typing_game_auth`、`typing_game_lab`、`typing_game_civ`）；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
 - AI 对话读取真实对局和字符统计，会话与历史消息存在 ai-svc（`/api/v1/ai/conversations`）。未配置 `AI_LLM_API_KEY` 时只返回配置提示
 - `/admin` 覆盖用户、记录、词库、排行榜、统计、模型参数和日志趋势。领域查询在各服务的内部管理接口中完成
 
@@ -382,6 +386,8 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 ## 本地账号
 
 `user_info` 的 Flyway 初始化脚本写入了两个开发账号，只用于本机。密码校验发生在 `auth-svc`，所以要先执行上一节的一次性凭证迁移，否则登录会提示用户不存在或密码错误。任何共享或公网环境都要先改掉密码和 `JWT_SECRET`。
+
+> 首次登录强制改密：仍使用种子默认口令的账号登录后只能访问设置页与改密接口（其他业务请求返回 403），改密成功后需用新密码重新登录。
 
 | 用户名 | 密码 | 角色 |
 |--------|------|------|

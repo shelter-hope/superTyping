@@ -16,7 +16,7 @@
 | 项目信息 | 说明 |
 | :--- | :--- |
 | 技术栈 | Spring Boot 3.3 + Spring Security + JWT + Spring Data JPA + Redis + WebSocket |
-| 架构 | 微服务架构（9 个服务：API网关 + 8个微服务） |
+| 架构 | 微服务架构（9 个服务模块：API 网关 + 8 个微服务；默认部署网关 + 7 个核心服务，实验能力 `lab-svc` 与独立子产品 `civ-svc` 为可选 profile） |
 | 数据库 | MySQL 8.0+ |
 | API风格 | RESTful API + WebSocket |
 | 主要功能 | 用户认证、游戏记录管理、字符统计、词库管理、遗传进化算法、好友系统、AI对话系统 |

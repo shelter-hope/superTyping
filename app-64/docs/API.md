@@ -1,6 +1,6 @@
 # API 接口文档（与前端实现对齐）
 
-本文档依据当前仓库中的 **`src/db/client.ts`**、**`src/db/api.ts`** 及各服务文件整理，描述前端实际调用的接口。业务后端为 **Java（Spring Boot）REST**，路径前缀为 **`{VITE_BACKEND_BASE_URL}/api/v1`**。
+本文档依据当前仓库中的 **`src/db/client.ts`** 与 **`src/services/*.ts`** 整理（`src/db/api.ts` 已废弃，不再作为聚合出口），描述前端实际调用的接口。业务后端为 **Java（Spring Boot）REST**，路径前缀为 **`{VITE_BACKEND_BASE_URL}/api/v1`**。
 
 后端采用微服务架构，前端通过 **API Gateway** 统一访问各微服务。
 
@@ -45,13 +45,14 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | `src/services/user.ts` | 用户资料、配置 | user-svc |
 | `src/services/game.ts` | 游戏记录、排行榜、游戏配置 | game-core-svc |
 | `src/services/stats.ts` | 字符统计、行为分析、趋势 | game-core-svc |
+| `src/services/export.ts` | 个人数据导出（JSON/CSV 下载） | game-core-svc |
 | `src/services/dictionary.ts` | 词库管理 | dict-svc |
 | `src/services/friends.ts` | 好友关系：列表、搜索、申请、拉黑 | user-svc |
 | `src/services/im.ts` | 会话、消息、群聊、表情包、附件、未读通知 | chat-svc |
 | `src/services/ai.ts` | AI 助手、训练建议 | ai-svc |
 | `src/services/admin.ts` | 管理后台 | admin-svc |
 
-`src/db/api.ts` 作为统一出口，聚合导出所有服务。
+业务代码统一从 `src/services/<domain>.ts` 导入；`src/db/api.ts` 已废弃，禁止新增引用。
 
 ---
 
@@ -59,12 +60,15 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 | 方法 | 路径 | 前端函数 | 请求体 / 备注 |
 |------|------|----------|----------------|
-| POST | `/auth/login` | （`AuthContext`） | `{ username, password }` → `data`: `{ accessToken, user }` |
-| POST | `/auth/signup` | （`AuthContext`） | `{ username, password, nickname? }` |
+| POST | `/auth/login` | （`AuthContext`） | `{ username, password }` → `data`: `{ accessToken, refreshToken, mustChangePassword, user }`；连续 5 次账密错误后返回 429，默认冷却 15 分钟（`AUTH_LOGIN_MAX_FAILURES` / `AUTH_LOGIN_LOCK_MINUTES`） |
+| POST | `/auth/signup` | （`AuthContext`） | `{ username, password, nickname? }` → 同登录响应；自主注册 `mustChangePassword=false` |
 | GET | `/auth/me` | `getCurrentUser` | 需 Bearer；用于会话恢复 |
-| POST | `/auth/refresh` | （`db/client`） | Query：`refreshToken`；换发全新双 token |
+| POST | `/auth/refresh` | （`db/client`） | Query：`refreshToken`；换发全新双 token，并按凭证库最新状态回填 `mustChangePassword` |
 | POST | `/auth/logout` | `signOutRequest` | Query：`refreshToken?`；吊销 access/refresh 双 token |
-| POST | `/auth/change-password` | `changePassword` | Body：`{ oldPassword, newPassword, confirmPassword }`；需 Bearer |
+| POST | `/auth/change-password` | `changePassword` | Body：`{ oldPassword, newPassword, confirmPassword }`；需 Bearer；成功后清除强制改密标记 |
+| DELETE | `/auth/account` | `deleteAccountRequest` | Body：`{ password, confirmText }`；`confirmText` 必须等于当前用户名；需 Bearer。成功删除该用户全部个人数据并吊销所有令牌；任一服务清理失败返回 `503`，账号保留可重试 |
+
+> **强制改密**：`mustChangePassword=true` 时，带标记的令牌只允许访问 `change-password`、`logout`、`me`、`refresh`、`actuator` 与 `OPTIONS` 预检，其余请求返回 `403`，响应 `{"code":403,"msg":"首次登录需修改初始密码","data":null}`。前端 `ProtectedRoute` 会把用户引导到 `/settings`，改密成功后自动登出并跳转登录页。
 
 封装位置：登录/注册逻辑在 `AuthContext.tsx`，`getCurrentUser` 导出在 `auth.ts`。
 
@@ -90,6 +94,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | POST | `/user/config` | `saveUserConfig` | 任意配置对象；返回保存后的 `UserAppConfig` |
 | GET | `/user/config` | `getUserConfig` | 返回当前登录用户 `UserAppConfig`，不存在时后端自动创建默认配置 |
 | PATCH | `/user/sound-settings` | `updateSoundSettings` | `{ enabled: boolean }`，同步更新 `isMusic` 与 `isSoundEffect` |
+| GET | `/user/training-goals/current` | `getCurrentTrainingGoal` | 当前自然周 / 自然月的目标与进度；未设置时 `data` 为 `null` |
+| PUT | `/user/training-goals/current` | `saveCurrentTrainingGoal` | Body：`{ periodType: 'WEEK' \| 'MONTH', targetGames, targetAccuracy? }`；同周期幂等更新，切换周期归档旧目标 |
 
 ---
 
@@ -161,6 +167,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | GET | `/stats/accuracy-trend` | `getAccuracyTrend` | 同上 |
 | GET | `/stats/error-comparison` | `getErrorComparison` | `userId` |
 | GET | `/stats/key-confusion` | `getTopKeyConfusions` | `userId`、`limit`（默认 5） |
+| GET | `/stats/round-comparison` | `getRoundComparison` | `recordId`；仅本人对局，返回本局 vs 同模式历史均值/最佳 vs 同水平（准确率 ±5、近 30 天）玩家均值 |
+| GET | `/stats/period-comparison` | `getPeriodComparison` | `userId`、`period`: `week` \| `month`；返回本期与上一等长周期的场次/均速/准确率/错字/最佳积分及 delta，非 `month` 一律按 `week` |
+| GET | `/stats/training-pack` | `getTrainingPack` | `userId`；按最近 20 局与易错字符生成 3 节专项训练计划（BASELINE/ACCURACY/SPEED/CONSISTENCY），不写库；设置页可一键应用推荐配置并跳到准备页 |
 
 ---
 
@@ -205,7 +214,8 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | PATCH | `/messages/{messageId}/read` | `markMessageAsRead` | — |
 | POST | `/messages/read-by-friend` | `markAsReadByFriend` | Query：`friendId`。接收方已读后，发送方那一行也变为已读 |
 | GET | `/messages/unread-count` | `getUnreadCount` | — |
-| GET | `/messages/system` | `getSystemMessages` | — |
+| GET | `/messages/system` | `getSystemMessages` | 合并系统私信、自助表情与系统通知，按发送时间倒序并确定性去重；通知项含 `notificationType` |
+| POST | `/messages/system/read-all` | `markAllSystemMessagesAsRead` | 系统通知与自发自收系统私信全部已读，返回实际置读条数 |
 | POST | `/messages/forward` | `forwardMessage` | JSON：`messageId`、`targetUserId` / `targetGroupId`（二选一） |
 | GET | `/messages/search` | `searchMessages` | Query：`keyword`、`limit?` |
 | GET | `/messages/conversation/{conversationId}/before` | `getConversationMessagesBefore` | Query：`beforeId?`、`limit` |
@@ -222,9 +232,10 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | 方法 | 路径 | 前端函数 | Body |
 |------|------|----------|------|
 | GET | `/ai/training-summary` | `getAiTrainingSummary` | 返回 `AiTrainingSummary`（供提示词注入） |
-| POST | `/ai/chat` | `postAiChat` | `{ message, conversationId? }` → `AiChatResponse` |
+| POST | `/ai/chat` | `postAiChat` | `{ message, conversationId? }` → `AiChatResponse`；超出每日配额返回 429 |
 | GET | `/ai/conversations` | `listAiConversations` | Query：`page`、`pageSize`；返回 `AiConversationPage` |
 | GET | `/ai/conversations/{conversationId}/messages` | `listAiConversationMessages` | Query：`page`、`pageSize`；返回 `AiChatMessagePage` |
+| GET | `/ai/quota` | `getAiQuota` | 返回今日 AI 配额快照（次数/字符已用与剩余）；`limit<=0` 表示不限制 |
 
 说明：路由 **`/ai-assistant`**（`AIAssistantPage`）中的 **`features/aichat/CoachChat`** 通过 **`postAiChat`** 调用后端 **`POST /ai/chat`**，与本文档一致。
 
@@ -233,6 +244,17 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 ## 12. 管理后台 `/admin/*`
 
 以下均需 **管理员** 身份及有效 Bearer。当前后端由独立 `admin-svc` 提供聚合型 `/admin/**` 接口；`admin-svc` 不直接承载领域查询逻辑，而是按路径代理到各领域服务的 `/api/v1/internal/admin/**` 内部接口。列表类接口普遍返回 `{ items, total }`（`AdminPageResult<T>`），用户与游戏记录等兼容前端旧结构返回 `{ users, total }`、`{ records, total }`。
+
+**后台三分域与角色**（详见 `docs/architecture/security-baseline.md` §1.1）：
+
+| 角色 | 可访问范围 | 说明 |
+|------|------------|------|
+| `admin` | 全部后台接口 | 唯一可调用 `PATCH /admin/users/{userId}/role` 分配角色的角色 |
+| `platform_admin` | 平台管理域 | 用户与状态、系统参数、高级配置、操作日志、实验室 |
+| `content_admin` | 内容运营域 | 系统词库、系统公告、怪物配置、游戏规则 |
+| `data_admin` | 数据分析域 | 概览、记录、趋势、统计、排行与聊天/AI 数据，仅 GET |
+
+跨分区访问返回 **403**（`{ code: 403, msg: "当前角色无权访问「…」分区" }`）；`data_admin` 对数据域发起非 GET 请求同样返回 403。
 
 ### 12.1 用户与游戏记录
 
@@ -314,6 +336,14 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | PATCH | `/admin/movement-rules` | `updateMovementRules` |
 | GET | `/admin/difficulty-params` | `getDifficultyParams` |
 | PATCH | `/admin/difficulty-params` | `updateDifficultyParams` |
+| GET | `/admin/game-rules/{key}` | `adminGetGameRule` |
+| PUT | `/admin/game-rules/{key}` | `adminSaveGameRuleDraft` |
+| POST | `/admin/game-rules/{key}/publish` | `adminPublishGameRule` |
+| POST | `/admin/game-rules/{key}/rollback` | `adminRollbackGameRule`（回滚到指定历史版本） |
+| GET | `/admin/game-rules/{key}/versions` | `adminGetGameRuleVersions`（含 `grayPercent`/`grayUserIds`） |
+| PUT | `/admin/game-rules/{key}/gray` | `adminSetGameRuleGray`（草稿版本按比例/白名单灰度） |
+| DELETE | `/admin/game-rules/{key}/gray` | `adminClearGameRuleGray` |
+| POST | `/admin/game-rules/simulate` | `adminSimulateGameRule`（可传 `payload` 或 `version` 回放） |
 
 ### 12.8 配置模板
 
@@ -357,7 +387,43 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 表结构：`typingGame/DB/typing_word_game.sql`（lab 三张表已包含）。
 
-## 13. 微服务路由映射
+## 13. 个人数据导出 `/export/*`
+
+| 方法 | 路径 | 前端函数 | 说明 |
+|------|------|----------|------|
+| GET | `/export/my-data` | `downloadMyData` | Query：`format`: `json` \| `csv`（默认 `json`）。需 Bearer；导出主体只取登录态，不接受 `userId`。返回附件流：JSON 为 `application/json;charset=UTF-8`（`schemaVersion=1`，含 `profile`、`records`、`charStats`，对局上限 5000）；CSV 为 `text/csv;charset=UTF-8`（UTF-8 BOM + 固定表头 `recordId,gameMode,totalChars,correctChars,errorCount,avgSpeed,peakSpeed,avgAccuracy,peakAccuracy,totalScore,roundNum,gameDuration,playedAt`）。非法格式 400、未登录 401。 |
+
+---
+
+## 14. 开放读 API `/open/*`（API Key）
+
+供第三方只读集成使用，不依赖用户登录态。调用方在请求头携带 `X-API-Key`；网关 `OpenApiKeyFilter` 统一校验后转发，**明文密钥不会透传给下游服务**。
+
+| 方法 | 路径 | 所需 scope | 说明 |
+|------|------|-----------|------|
+| GET | `/open/leaderboard` | `leaderboard:read` | 排行榜只读。Query：`mode`（`endless`/`dictionary`/`limit`，默认 `endless`）、`period`（`total`/`week`/`month`，默认 `total`）、`limit`（1–100，默认 50，越界自动收敛） |
+| GET | `/open/dictionaries` | `dictionary:read` | 系统词库目录（含公开下载地址）；不包含任何用户自定义词库 |
+
+**错误语义**：缺少/无效/过期/已吊销密钥 → 401；scope 不足 → 403；未登记的开放路径 → 404；单密钥频率超限或当日配额用尽 → 429；鉴权服务（auth-svc）不可用 → 503（fail-closed，不放行）。
+
+**密钥管理**（管理后台「开放 API Key」页签；平台域可查看，签发/吊销仅超级管理员）：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/api-keys?userId=&page=&pageSize=` | 按归属用户分页查看（仅前缀与状态，无明文/哈希）；每项含 `scopes`、`dailyQuota`（0=不限）、`todayCalls`、`last7dCalls`（近 7 天含今日） |
+| POST | `/admin/api-keys` | Body：`{userId, name, scopes?, expireDays?, dailyQuota?}`；`scopes` 为空授予全部范围，`expireDays` 为空表示长期有效，`dailyQuota` 为空或 0 表示不限额；响应 `plainKey` **只出现一次** |
+| DELETE | `/admin/api-keys/{id}` | 吊销（幂等，置状态为 0，不物理删除） |
+| GET | `/admin/api-keys/{id}/usage?days=7` | 按自然日返回最近 N 天调用量（`days` 默认 7、最大 30），每项 `{date, calls}`；密钥不存在返回 404 |
+
+密钥格式为 `kd_` + 32 字节安全随机数（base64url），服务端仅保存 SHA-256 哈希与前 10 字符前缀。吊销后最长 0 秒生效（网关每次请求实时校验，无缓存）。
+
+调用量由 auth-svc 在校验通过后写入 Redis（`openapi:usage:<keyId>:<yyyy-MM-dd>`，按 Asia/Shanghai 自然日，保留 8 天）。统计只是运营观测：Redis 故障时计数降级为 0，不影响开放接口可用性；无效/吊销/过期的密钥调用不计入。
+
+**限流与配额**：网关对开放接口按密钥 SHA-256 摘要做固定窗口限流（默认 20 次/秒，`OPEN_API_PER_SECOND` 可调），超限直接 429，且不会调用 auth-svc、不消耗每日配额；密钥创建时可通过 `dailyQuota` 配置每日上限（0 或空为不限），auth-svc 用 Redis Lua 原子「先判断后自增」，配额用尽返回 429 且不刷新最近使用时间。Redis 故障时两者均放行（fail-open）并告警。
+
+---
+
+## 15. 微服务路由映射
 
 前端所有请求通过 API Gateway（`http://localhost:8080`）统一入口，按路径前缀路由到对应微服务：
 
@@ -372,29 +438,38 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | `/api/v1/leaderboard/*` | game-core-svc | 8082 |
 | `/api/v1/game/*` | game-core-svc | 8082 |
 | `/api/v1/stats/*` | game-core-svc | 8082 |
+| `/api/v1/export/*` | game-core-svc | 8082 |
 | `/api/v1/model/*` | game-core-svc | 8082 |
 | `/api/v1/dictionary/*` | dict-svc | 8087（兼容历史路径） |
 | `/api/v1/dictionaries/*` | dict-svc | 8087 |
 | `/api/v1/ai/*` | ai-svc | 8083 |
 | `/api/v1/admin/*` | admin-svc | 8085（代理到各服务 `/internal/admin/*`） |
 | `/api/v1/lab/*` | lab-svc | 8086 |
+| `/api/v1/open/leaderboard/*` | game-core-svc | 8082（必须携带 `X-API-Key`，由网关校验） |
+| `/api/v1/open/dictionaries/*` | dict-svc | 8087（必须携带 `X-API-Key`，由网关校验） |
 
 ---
 
-## 14. 前端封装索引
+## 16. 前端封装索引
 
 所有上述 REST 调用均通过 **`apiClient`** 发起；新增接口时请同步修改对应服务文件与本文件。
 
-服务文件入口：`src/db/api.ts`（聚合导出所有服务）
+服务文件入口：`src/services/`（按后端域拆分，唯一 HTTP 封装层）
 
 ---
 
-## 15. 修订说明
+## 17. 修订说明
 
 - 前端数据面已统一为 **Java `/api/v1`**，不再使用 Supabase 客户端。
 - API 服务层已按业务域拆分为多个文件，替代原单一 `api.ts`。
 - 后端已迁移至微服务架构，前端通过 API Gateway 统一访问各微服务。
 - `/admin/**` 已独立到 `admin-svc`，并通过内部 API 调用领域服务；各领域服务内部管理接口已按 Controller → InternalAdminService 分层，内部管理 Service 已去除直接 `EntityManager` 查询，改为 Repository-backed 实现。
 - 若后端路径或字段与表内不符，以运行中的 Java API 为准，并建议同时更正对应服务文件与本文件。
+- 新增个人数据导出 `GET /api/v1/export/my-data`（JSON/CSV，登录态鉴权，JSON `schemaVersion=1`），前端封装在 `src/services/export.ts`。
+- 新增跨周期对比 `GET /api/v1/stats/period-comparison`（本周/本月 vs 上一等长周期），前端封装 `getPeriodComparison`，趋势页新增「周期对比」区块。
+- 新增专项训练包 `GET /api/v1/stats/training-pack`（3 节确定性计划），设置页新增「专项训练包」区块，可一键应用推荐配置并跳到准备页（`?dict=recommend`）。
+- 新增 AI 每日配额（Redis 按用户+自然日计数，默认 50 次 / 20000 字符，`GET /api/v1/ai/quota` 可查剩余；超限 `POST /api/v1/ai/chat` 返回 429，Redis 故障放行）。
+- 新增开放读 API 与 API Key：第三方以 `X-API-Key` 访问 `/api/v1/open/leaderboard`、`/api/v1/open/dictionaries`，网关统一校验（scope 见 §14）；管理后台「开放 API Key」页签签发/吊销，明文仅创建时返回一次。
+- 新增开放 API 调用量统计：列表返回今日/近 7 天调用量，`GET /admin/api-keys/{id}/usage` 提供按日明细；计数存 Redis 并降级容错（见 §14）。
 
-**文档更新**：2026-07-02
+**文档更新**：2026-12-10

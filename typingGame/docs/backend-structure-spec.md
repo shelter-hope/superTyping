@@ -108,19 +108,18 @@ com.typinggame.game/
 - shared 层不归属任何域，不受切面约束，但仍受 7 包模板分层规则约束；
 - 领域分包只影响包结构，**对外 HTTP 路径、网关路由、服务端口全部不变**。
 
-存量例外：以下跨域 repository 直连是结算/统计/建模链路的现实数据依赖，登记在 `ArchitectureTest#CROSS_DOMAIN_REPOSITORY_WHITELIST`（白名单只允许缩短：收敛一条改走 service 接口，即删除对应一行）：
+跨域协作现状：T18 收口后 `ArchitectureTest#CROSS_DOMAIN_REPOSITORY_WHITELIST` 已清空，任何 domain 类直连他域 `repository` 都会失败。跨域读写统一经对方域 service 接口：
 
-| 方向 | 边 | 收敛方向 |
+| 方向 | 门面接口 | 承载能力 |
 |---|---|---|
-| record→leaderboard | GameRecordServiceImpl → GameLeaderboardEntryRepository | 结算落榜经 LeaderboardService 接口 |
-| record→game | GameRecordServiceImpl、GameRecordPostProcessServiceImpl → MonsterDataRepository / GameRoundRepository / StringParentRepository | 结算读对局上下文经 game 域接口 |
-| record→model | GameRecordPostProcessServiceImpl → ModelInitParamsRepository / UserModelAdaptLogRepository / UserModelParamsRepository | 自适应写参数经 DifficultyModelService |
-| record→stats | RecordAdminService → CharacterStatsRepository | 管理端修补经 stats 域接口 |
-| game→model | UserBootstrapServiceImpl → ModelInitParamsRepository / UserModelParamsRepository；GameRoundServiceImpl → UserModelAdaptLogRepository | 引导初始化与对局写入经 model 域接口 |
-| stats→record | StatsServiceImpl → GameRecordRepository | 趋势计算经 GameRecordService 接口 |
-| model→game | DifficultyModelServiceImpl → SystemMonsterCommoConfigRepository | 建模读配置经 game 域接口 |
+| stats→record | `record.service.GameRecordQueryService` | 趋势/复盘读取对局记录与同水平聚合 |
+| record→leaderboard | `leaderboard.service.LeaderboardService#syncBestEntry` | 结算同步最佳成绩 |
+| record→game | `game.service.MonsterDataService`、`StringParentService`、`GameRoundQueryService` | 怪物落库、父代回写、轮次难度读取 |
+| record→model | `model.service.UserModelService` | 模型参数读写与自适应日志 |
+| game→model | `model.service.UserModelService` | 用户引导初始化模型参数 |
+| model→game | `game.service.MonsterCommoConfigService` | 难度投影读取怪物边界配置 |
 
-另有两条**实体级外键边**不在白名单断言范围（属 JPA 数据模型，调整涉及表结构）：`game.entity.MonsterData → record.entity.GameRecord`、`model.entity.UserModelAdaptLog → record.entity.GameRecord`（均为 `@ManyToOne`）。
+实体层的跨域外键关系也已拆为标量字段：`model.entity.UserModelAdaptLog` 以 `gameRecordId` 关联对局，`game.entity.MonsterData` 不再引用 record 域实体。
 
 ### 3.4 kernel 管理与瘦身评审机制（平台化 P3 新增）
 
@@ -128,7 +127,8 @@ com.typinggame.game/
 
 1. 跨服务契约：DTO / VO / 枚举，准入条件是**至少 2 个服务实际引用**；
 2. 横切设施：`AdminFilter` / `AdminPageSupport`（JPA Specification 构建工具）、`BusinessException` / `GlobalExceptionHandler`（经各服务 `scanBasePackages` 扫描生效，无显式 import）；
-3. 不含：JPA 实体、业务组件（`@Service` / `@Repository` / `@Controller` / `@RestController`）、对任何服务模块的反向依赖。
+3. 横切工具：`FilePolicy`（文件上传统一契约：文件名清洗、扩展名/MIME 白名单、大小上限、存储路径越界防护），消费方为 `user-svc`（头像）、`chat-svc`（IM 附件）、`dict-svc`（词库导入）；各服务仍保留自己的存储目录、业务元数据与下载鉴权；
+4. 不含：JPA 实体、业务组件（`@Service` / `@Repository` / `@Controller` / `@RestController`）、对任何服务模块的反向依赖。
 
 **新增内容门禁**（`KernelArchitectureTest` 三条断言常驻 `mvn test`，另配人工流程）：
 
@@ -146,6 +146,7 @@ com.typinggame.game/
 | 盘点项 | 结论 | 处置 |
 |---|---|---|
 | 6 个横切/异常/IM 契约类（ResultMessage、AdminFilter、AdminPageSupport、BusinessException、ImContracts、PresenceKeys） | 保留 | 引用服务 2-8 个 |
+| FilePolicy（文件上传统一契约，T15 新增） | 保留 | user-svc / chat-svc / dict-svc 3 个服务引用 |
 | GlobalExceptionHandler | 保留 | 8 服务组件扫描生效 |
 | 11 个跨服务 DTO（UserProfileDTO、Dictionary 系 4 个、GameRecordSummaryDTO、WeakCharDTO、DailyStatsUpdateDTO、UserGameSummaryDTO、UserProfilesQueryDTO） | 保留 | 引用服务 2-5 个 |
 | BCryptUtil、枚举 CharType / ConversationType / MonsterType / ParamType | 死代码 | 本次删除（全仓零引用；密码哈希实际使用 auth-svc 的 `BCryptPasswordEncoder`） |
@@ -166,7 +167,7 @@ com.typinggame.game/
 5. 所有 `@Entity` 类必须位于 `..entity` 包（`api-gateway` 不引入 JPA，其版本不含本条，其余 9 个服务完全相同）；
 6. `controller` / `service` 不得依赖 `RestTemplate`（跨服务 HTTP 封装在 `support.client.*Client`）；
 7. 仅 game-core-svc：domain 切面内非 controller 类不得依赖任何 domain 的 `controller` 层（领域分包门面隔离，见 3.3 节）；
-8. 仅 game-core-svc：跨域 `repository` 直连必须登记在 `CROSS_DOMAIN_REPOSITORY_WHITELIST` 白名单（见 3.3 节），白名单外新增直接失败。
+8. 仅 game-core-svc：跨域 `repository` 直连必须登记在 `CROSS_DOMAIN_REPOSITORY_WHITELIST` 白名单（见 3.3 节）；该白名单现已清空，任何新增跨域 repository 直连都会直接失败。
 
 后续阶段追加（见第 9 节）：
 - P2：禁止跨服务 `com.typinggame.<其它服务>` 编译期依赖（由独立 `arch-tests` 模块检查，因为单服务 classpath 看不到其它服务）；
