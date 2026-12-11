@@ -40,9 +40,11 @@ public class MessageReadService {
             return false;
         }
         FriendChatMessage message = messageOptional.get();
-        // 会话行归属即权限：群消息行 receiver_id=0 哨兵，不能再用 receiver 比对
+        // 会话行归属即权限：群消息行 receiver_id=0 哨兵，不能再用 receiver 比对。
+        // 系统私信/自助表情是「自己发给自己」，必须允许标记，否则通知永远读不掉。
         boolean owns = userConversationRepository.findByIdAndUserId(message.getConversationId(), userId).isPresent();
-        if (!owns || Objects.equals(userId, message.getSenderId())) {
+        boolean selfAddressed = Objects.equals(message.getSenderId(), message.getReceiverId());
+        if (!owns || (Objects.equals(userId, message.getSenderId()) && !selfAddressed)) {
             return false;
         }
         if (Objects.equals(message.getReadStatus(), ReadStatus.READ.getCode())) {
@@ -75,8 +77,11 @@ public class MessageReadService {
             return;
         }
         List<FriendChatMessage> unread = friendChatMessageRepository
-                .findByConversationIdAndSenderIdNotAndReadStatus(
-                        conversationId, userId, ReadStatus.UNREAD.getCode());
+                .findByConversationIdAndReadStatus(conversationId, ReadStatus.UNREAD.getCode()).stream()
+                // 不标记本人发出的消息，但自发自收（系统私信）必须计入可读范围
+                .filter(message -> !Objects.equals(userId, message.getSenderId())
+                        || Objects.equals(message.getSenderId(), message.getReceiverId()))
+                .collect(Collectors.toList());
         if (!unread.isEmpty()) {
             LocalDateTime now = LocalDateTime.now();
             for (FriendChatMessage message : unread) {
@@ -92,6 +97,33 @@ public class MessageReadService {
         if (unreadCount != null) {
             imEventBus.pushUnread(userId, unreadCount.getAsInt());
         }
+    }
+
+    /**
+     * 系统私信/自助表情全部已读：这类消息自发自收，不在「非本人发送」口径内，
+     * 需单独批量置读；返回实际置读行数，并按需推送最新未读总数。
+     */
+    @Transactional
+    public int markAllSelfAddressedMessagesAsRead(Integer userId, IntSupplier unreadCount) {
+        List<FriendChatMessage> unread = friendChatMessageRepository
+                .findBySenderIdAndReceiverIdAndReadStatus(userId, userId, ReadStatus.UNREAD.getCode());
+        if (unread.isEmpty()) {
+            return 0;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (FriendChatMessage message : unread) {
+            message.setReadStatus(ReadStatus.READ.getCode());
+            message.setReadTime(now);
+        }
+        friendChatMessageRepository.saveAll(unread);
+        userConversationRepository.findByUserIdAndTargetUserId(userId, userId).ifPresent(conv -> {
+            conv.setUnreadCount(0);
+            userConversationRepository.save(conv);
+        });
+        if (unreadCount != null) {
+            imEventBus.pushUnread(userId, unreadCount.getAsInt());
+        }
+        return unread.size();
     }
 
     @Transactional

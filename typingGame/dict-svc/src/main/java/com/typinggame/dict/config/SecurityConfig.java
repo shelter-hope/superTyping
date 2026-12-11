@@ -27,7 +27,11 @@ public class SecurityConfig {
                 .permit("/swagger-ui/**")
                 .permit("/v3/api-docs/**")
                 .permit(HttpMethod.GET, "/api/v1/dictionaries/files/**")
+                // 开放读 API：凭据由网关统一校验（X-API-Key），服务侧仅放行读方法
+                .permit(HttpMethod.GET, "/api/v1/open/**")
                 .permit("/api/v1/internal/dictionaries/**")
+                // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
+                .permit("/api/v1/internal/accounts/**")
                 .requireRole("/api/v1/internal/admin/**", "ADMIN")
                 .build(http);
     }

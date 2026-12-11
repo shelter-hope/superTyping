@@ -62,6 +62,16 @@ class ImHandshakeInterceptorTest {
     }
 
     @Test
+    void passwordChangeTokenIsRejectedWith403() {
+        when(jwtTokenProvider.validateToken("pwd")).thenReturn(true);
+        when(jwtTokenProvider.isPasswordChangeRequired("pwd")).thenReturn(true);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertFalse(handshake("token=pwd", response, new HashMap<>()));
+        assertEquals(HttpStatus.FORBIDDEN.value(), response.getStatus());
+    }
+
+    @Test
     void validTicketIsConsumedAndUserIdStored() {
         when(wsTicketService.consume("one-time")).thenReturn(9);
         Map<String, Object> attributes = new HashMap<>();

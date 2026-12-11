@@ -41,6 +41,9 @@ public class SecurityConfig {
                 .permit("/api/v1/auth/tickets/exchange")
                 // 集群内服务调用；网关已屏蔽含 /internal/ 的外部请求
                 .permit("/api/v1/internal/auth/**")
+                // 开放读 API Key：网关校验入口 + admin-svc 代理的管理入口（管理员权限在 admin-svc 判定）
+                .permit("/api/v1/internal/api-keys/**")
+                .permit("/api/v1/internal/admin/api-keys/**")
                 .permit("/swagger-ui/**")
                 .permit("/v3/api-docs/**")
                 .build(http);

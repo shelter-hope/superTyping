@@ -10,10 +10,20 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
 public class JwtTokenProvider {
+
+    /** 角色白名单：user + 管理员体系（超级管理员与三域管理员）；未知值降级为 user，防止伪造令牌提权。 */
+    private static final Set<String> KNOWN_ROLES = Set.of(
+            "user", "admin", "platform_admin", "content_admin", "data_admin");
+
+    /** 「必须先修改密码」声明名：仅存在且为 true 时生效，缺省视为 false。 */
+    public static final String MUST_CHANGE_PASSWORD_CLAIM = "mustChangePassword";
+
     @Value("${jwt.secret}")
     private String jwtSecret;
 
@@ -28,14 +38,25 @@ public class JwtTokenProvider {
     }
 
     public String generateToken(Integer userId, String role) {
-        return Jwts.builder()
+        return generateToken(userId, role, false);
+    }
+
+    /**
+     * 签发 access token，并可选写入「必须修改密码」标记。
+     * 标记只作为下游过滤器的最小放行依据：带标记的令牌仅能访问改密/登出/me/刷新等白名单端点，
+     * 因此无需网关参与解析，旧令牌（无该 claim）自然按 false 处理，保持向后兼容。
+     */
+    public String generateToken(Integer userId, String role, boolean mustChangePassword) {
+        var builder = Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("role", normalizeRole(role))
                 .claim("tokenType", "access")
                 .id(UUID.randomUUID().toString())
-                .signWith(getSignInKey())
-                .expiration(new java.util.Date(System.currentTimeMillis() + jwtExpiration))
-                .compact();
+                .expiration(new java.util.Date(System.currentTimeMillis() + jwtExpiration));
+        if (mustChangePassword) {
+            builder.claim(MUST_CHANGE_PASSWORD_CLAIM, true);
+        }
+        return builder.signWith(getSignInKey()).compact();
     }
 
     /**
@@ -65,14 +86,24 @@ public class JwtTokenProvider {
     }
 
     public String generateRefreshToken(Integer userId, String role) {
-        return Jwts.builder()
+        return generateRefreshToken(userId, role, false);
+    }
+
+    /**
+     * 签发 refresh token；同样写入改密标记，保证「刷新后仍处于强制改密状态」不会因续签被绕过。
+     * 刷新链路本身允许通过（白名单），改密成功后才会重新签发无标记令牌。
+     */
+    public String generateRefreshToken(Integer userId, String role, boolean mustChangePassword) {
+        var builder = Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("role", normalizeRole(role))
                 .claim("tokenType", "refresh")
                 .id(UUID.randomUUID().toString())
-                .signWith(getSignInKey())
-                .expiration(new java.util.Date(System.currentTimeMillis() + jwtRefreshExpiration))
-                .compact();
+                .expiration(new java.util.Date(System.currentTimeMillis() + jwtRefreshExpiration));
+        if (mustChangePassword) {
+            builder.claim(MUST_CHANGE_PASSWORD_CLAIM, true);
+        }
+        return builder.signWith(getSignInKey()).compact();
     }
 
     public boolean validateToken(String token) {
@@ -107,6 +138,19 @@ public class JwtTokenProvider {
         return extractAllClaims(token).getId();
     }
 
+    /**
+     * 令牌是否要求先修改密码：claim 缺失或非 true 均返回 false（旧令牌/普通令牌不受影响）；
+     * 解析异常同样返回 false，避免异常令牌把请求误判为需改密（真伪由 validateToken 负责）。
+     */
+    public boolean isPasswordChangeRequired(String token) {
+        try {
+            Object flag = extractAllClaims(token).get(MUST_CHANGE_PASSWORD_CLAIM);
+            return Boolean.TRUE.equals(flag) || "true".equalsIgnoreCase(String.valueOf(flag));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public Date getExpiration(String token) {
         return extractAllClaims(token).getExpiration();
     }
@@ -125,7 +169,11 @@ public class JwtTokenProvider {
     }
 
     private String normalizeRole(String role) {
-        return "admin".equalsIgnoreCase(role) ? "admin" : "user";
+        if (role == null) {
+            return "user";
+        }
+        String normalized = role.trim().toLowerCase(Locale.ROOT);
+        return KNOWN_ROLES.contains(normalized) ? normalized : "user";
     }
 
     public long getJwtExpiration() {

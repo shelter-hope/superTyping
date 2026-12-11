@@ -1,5 +1,6 @@
 package com.typinggame.dict.controller;
 
+import com.typinggame.common.file.FilePolicy;
 import com.typinggame.dict.dto.CustomDictionaryView;
 import com.typinggame.dict.dto.SystemDictionaryView;
 import com.typinggame.dict.support.DictionaryViewMapper;
@@ -40,13 +41,13 @@ public class DictionaryController {
         this.dictionaryFileStore = dictionaryFileStore;
     }
 
-    /** 按文件名下载词库文件（内容由 FileStore 解析路径）。 */
+    /** 按文件名下载词库文件（内容由 FileStore 解析路径，响应类型走统一 MIME 表）。 */
     @GetMapping("/files/{name}")
     public ResponseEntity<Resource> file(@PathVariable String name) {
         FileSystemResource resource = new FileSystemResource(dictionaryFileStore.resolve(name));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + name + "\"")
-                .contentType(name.endsWith(".csv") ? MediaType.parseMediaType("text/csv") : MediaType.TEXT_PLAIN)
+                .contentType(MediaType.parseMediaType(FilePolicy.mediaTypeFor(FilePolicy.extensionOf(name))))
                 .body(resource);
     }
 

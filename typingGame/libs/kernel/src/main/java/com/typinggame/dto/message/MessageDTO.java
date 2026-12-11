@@ -19,6 +19,8 @@ public class MessageDTO {
     private LocalDateTime sendTime; // 发送时间
     private Boolean isRead; // 是否已读
     private String type;  // 类型 好友之间/管理员/系统 各有自己的类型
+    /** 系统通知子类型：1-好友申请 2-系统公告 3-游戏奖励 4-任务提醒 5-异常通知；非通知消息为 null */
+    private Integer notificationType;
     
     // For conversation list
     private Integer conversationId;

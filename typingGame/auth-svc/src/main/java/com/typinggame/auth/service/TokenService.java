@@ -19,8 +19,11 @@ public interface TokenService {
     /**
      * 统一组装 TokenResponseDTO；profile 为 null 时降级为仅含 userId/role 的 UserDTO
      * （资料 enrich 失败不阻断签发）。
+     *
+     * @param mustChangePassword 是否必须先改密：会同时写入双 token 的 JWT claim 与响应字段，
+     *                           前端据此引导跳转，下游安全过滤器据此拦截业务请求。
      */
-    TokenResponseDTO generateTokenResponse(Integer userId, String role, UserProfileDTO profile);
+    TokenResponseDTO generateTokenResponse(Integer userId, String role, UserProfileDTO profile, boolean mustChangePassword);
 
     /** 档案 → UserDTO 的统一映射（userId/username/nickname/avatar/role）。 */
     UserDTO toUserDTO(UserProfileDTO profile);

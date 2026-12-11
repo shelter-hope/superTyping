@@ -6,13 +6,14 @@ import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.service.application.GroupService;
 import com.typinggame.chat.support.storage.ChatFileStore;
 import com.typinggame.common.exception.BusinessException;
+import com.typinggame.common.file.FilePolicy;
 import com.typinggame.dto.message.ChatAttachmentDTO;
 import com.typinggame.chat.entity.ChatAttachment;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
-import java.util.Locale;
+import java.util.Set;
 
 /**
  * 领域服务接口。
@@ -21,6 +22,10 @@ import java.util.Locale;
 public class ChatAttachmentService {
     static final long IMAGE_LIMIT = 5L * 1024 * 1024;
     static final long FILE_LIMIT = 10L * 1024 * 1024;
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp");
+    private static final Set<String> FILE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "pdf", "txt", "zip");
+    private static final Set<String> VOICE_EXTENSIONS = Set.of("mp3", "wav", "m4a", "aac", "ogg", "webm");
+    private static final Set<String> STICKER_EXTENSIONS = Set.of("png", "gif", "webp");
 
     private final ChatAttachmentRepository repository;
     private final FriendChatMessageRepository messages;
@@ -49,44 +54,37 @@ public class ChatAttachmentService {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("请选择文件");
         }
-        String originalName = safeName(file.getOriginalFilename());
-        String extension = extensionOf(originalName);
+        String originalName = FilePolicy.sanitizeName(file.getOriginalFilename());
+        String extension = FilePolicy.extensionOf(originalName);
         StoredKind kind = forcedKind == null
                 ? classify(extension, file.getContentType())
                 : classifyForced(forcedKind, extension, file.getContentType());
-        long size = file.getSize();
-        long limit = limitFor(kind.kind());
-        if (size <= 0 || size > limit) {
-            throw new IllegalArgumentException(sizeHint(kind.kind()));
-        }
+        FilePolicy.Validated validated = FilePolicy.validate(originalName, file.getSize(), specFor(kind.kind()));
         String storedName = fileStore.save(file, extension);
         ChatAttachment attachment = new ChatAttachment();
         attachment.setOwnerId(ownerId);
-        attachment.setOriginalName(originalName);
+        attachment.setOriginalName(validated.originalName());
         attachment.setStoredName(storedName);
         attachment.setMediaType(kind.mediaType());
-        attachment.setSizeBytes(size);
+        attachment.setSizeBytes(validated.sizeBytes());
         attachment.setKind(kind.kind());
         repository.save(attachment);
         return toDto(attachment);
     }
 
-    /** 按消息类型限定大小上限（图片 5MB / 语音 2MB / 表情包 1MB / 文件 10MB）。 */
-    private static long limitFor(int kind) {
+    /** 附件类型对应的统一校验规格（扩展名白名单 + 大小上限 + 提示文案）。 */
+    private static FilePolicy.Spec specFor(int kind) {
         return switch (kind) {
-            case MessagePolicy.TYPE_IMAGE -> IMAGE_LIMIT;
-            case MessagePolicy.TYPE_VOICE -> MessagePolicy.VOICE_MAX_BYTES;
-            case MessagePolicy.TYPE_STICKER -> MessagePolicy.STICKER_MAX_BYTES;
-            default -> FILE_LIMIT;
-        };
-    }
-
-    private static String sizeHint(int kind) {
-        return switch (kind) {
-            case MessagePolicy.TYPE_IMAGE -> "图片不能超过 5MB";
-            case MessagePolicy.TYPE_VOICE -> "语音不能超过 2MB";
-            case MessagePolicy.TYPE_STICKER -> "表情包不能超过 1MB";
-            default -> "文件不能超过 10MB";
+            case MessagePolicy.TYPE_IMAGE -> new FilePolicy.Spec(
+                    IMAGE_LIMIT, IMAGE_EXTENSIONS, "图片不能超过 5MB", "只支持 jpg、png、gif、webp 图片");
+            case MessagePolicy.TYPE_VOICE -> new FilePolicy.Spec(
+                    MessagePolicy.VOICE_MAX_BYTES, VOICE_EXTENSIONS, "语音不能超过 2MB",
+                    "只支持 mp3、wav、m4a、aac、ogg、webm 语音");
+            case MessagePolicy.TYPE_STICKER -> new FilePolicy.Spec(
+                    MessagePolicy.STICKER_MAX_BYTES, STICKER_EXTENSIONS, "表情包不能超过 1MB",
+                    "表情包只支持 png、gif、webp");
+            default -> new FilePolicy.Spec(
+                    FILE_LIMIT, FILE_EXTENSIONS, "文件不能超过 10MB", "只支持 jpg、png、gif、webp、pdf、txt、zip");
         };
     }
 
@@ -101,36 +99,23 @@ public class ChatAttachmentService {
     }
 
     private static StoredKind voice(String extension, String contentType) {
-        String media = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
-        String defaultMedia = switch (extension) {
-            case "mp3" -> "audio/mpeg";
-            case "wav" -> "audio/wav";
-            case "m4a" -> "audio/mp4";
-            case "aac" -> "audio/aac";
-            case "ogg" -> "audio/ogg";
-            case "webm" -> "audio/webm";
-            default -> throw new IllegalArgumentException("只支持 mp3、wav、m4a、aac、ogg、webm 语音");
-        };
-        if (!media.isBlank() && !media.startsWith("audio/") && !"application/octet-stream".equals(media)) {
+        if (!VOICE_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("只支持 mp3、wav、m4a、aac、ogg、webm 语音");
+        }
+        if (!FilePolicy.matchesFamily(contentType, "audio/")) {
             throw new IllegalArgumentException("语音类型不匹配");
         }
-        return new StoredKind(MessagePolicy.TYPE_VOICE,
-                media.isBlank() || "application/octet-stream".equals(media) ? defaultMedia : media);
+        return new StoredKind(MessagePolicy.TYPE_VOICE, FilePolicy.mediaTypeFor(extension));
     }
 
     private static StoredKind sticker(String extension, String contentType) {
-        String media = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
-        String defaultMedia = switch (extension) {
-            case "png" -> "image/png";
-            case "gif" -> "image/gif";
-            case "webp" -> "image/webp";
-            default -> throw new IllegalArgumentException("表情包只支持 png、gif、webp");
-        };
-        if (!media.isBlank() && !media.startsWith("image/") && !"application/octet-stream".equals(media)) {
+        if (!STICKER_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("表情包只支持 png、gif、webp");
+        }
+        if (!FilePolicy.matchesFamily(contentType, "image/")) {
             throw new IllegalArgumentException("表情包类型不匹配");
         }
-        return new StoredKind(MessagePolicy.TYPE_STICKER,
-                media.isBlank() || "application/octet-stream".equals(media) ? defaultMedia : media);
+        return new StoredKind(MessagePolicy.TYPE_STICKER, FilePolicy.mediaTypeFor(extension));
     }
 
     public ChatAttachment requireForSend(Integer ownerId, String content, int kind) {
@@ -215,53 +200,21 @@ public class ChatAttachmentService {
         return dto;
     }
 
-    static String safeName(String original) {
-        String name = original == null ? "" : Path.of(original).getFileName().toString();
-        name = name.replaceAll("[\\r\\n\\\\\"']", "_").trim();
-        if (name.length() > 200) {
-            name = name.substring(name.length() - 200);
-        }
-        return name.isBlank() ? "file" : name;
-    }
-
-    private static String extensionOf(String name) {
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || dot == name.length() - 1) {
-            return "";
-        }
-        return name.substring(dot + 1).toLowerCase(Locale.ROOT);
-    }
-
     private static StoredKind classify(String extension, String contentType) {
-        String media = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
-        return switch (extension) {
-            case "jpg", "jpeg" -> image("image/jpeg", media);
-            case "png" -> image("image/png", media);
-            case "gif" -> image("image/gif", media);
-            case "webp" -> image("image/webp", media);
-            case "pdf" -> file("application/pdf", media);
-            case "txt" -> file("text/plain", media);
-            case "zip" -> file("application/zip", media);
-            default -> throw new IllegalArgumentException("只支持 jpg、png、gif、webp、pdf、txt、zip");
-        };
-    }
-
-    private static StoredKind image(String mediaType, String provided) {
-        if (!provided.isBlank() && !provided.startsWith("image/") && !"application/octet-stream".equals(provided)) {
-            throw new IllegalArgumentException("图片类型不匹配");
+        if (IMAGE_EXTENSIONS.contains(extension)) {
+            if (!FilePolicy.matchesFamily(contentType, "image/")) {
+                throw new IllegalArgumentException("图片类型不匹配");
+            }
+            return new StoredKind(MessagePolicy.TYPE_IMAGE, FilePolicy.mediaTypeFor(extension));
         }
-        return new StoredKind(MessagePolicy.TYPE_IMAGE, mediaType);
-    }
-
-    private static StoredKind file(String mediaType, String provided) {
-        if (!provided.isBlank()
-                && !"application/octet-stream".equals(provided)
-                && !provided.equals(mediaType)
-                && !(mediaType.equals("application/zip") && provided.equals("application/x-zip-compressed"))
-                && !(mediaType.equals("text/plain") && provided.startsWith("text/"))) {
-            throw new IllegalArgumentException("文件类型不匹配");
+        if (FILE_EXTENSIONS.contains(extension)) {
+            String mediaType = FilePolicy.mediaTypeFor(extension);
+            if (!FilePolicy.isCompatible(contentType, mediaType)) {
+                throw new IllegalArgumentException("文件类型不匹配");
+            }
+            return new StoredKind(MessagePolicy.TYPE_FILE, mediaType);
         }
-        return new StoredKind(MessagePolicy.TYPE_FILE, mediaType);
+        throw new IllegalArgumentException("只支持 jpg、png、gif、webp、pdf、txt、zip");
     }
 
     private record StoredKind(int kind, String mediaType) {

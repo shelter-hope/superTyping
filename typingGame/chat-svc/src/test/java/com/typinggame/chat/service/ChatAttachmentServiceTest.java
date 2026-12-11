@@ -7,7 +7,9 @@ import com.typinggame.chat.service.application.GroupService;
 import com.typinggame.chat.support.storage.ChatFileStore;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.chat.entity.ChatAttachment;
+import com.typinggame.dto.message.ChatAttachmentDTO;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Optional;
 
@@ -55,6 +57,27 @@ class ChatAttachmentServiceTest {
         assertEquals(3, service.requireForSend(1, "3", MessagePolicy.TYPE_IMAGE).getId());
         assertThrows(IllegalArgumentException.class, () -> service.requireForSend(5, "3", MessagePolicy.TYPE_IMAGE));
         assertThrows(IllegalArgumentException.class, () -> service.requireForSend(1, "3", MessagePolicy.TYPE_FILE));
+    }
+
+    @Test
+    void storeUsesUnifiedPolicyForKindAndMediaType() {
+        MockMultipartFile file = new MockMultipartFile("file", "photo.PNG", "image/png", new byte[]{1, 2, 3});
+
+        ChatAttachmentDTO dto = service.store(1, file, null);
+
+        assertEquals("photo.PNG", dto.getOriginalName());
+        assertEquals("image/png", dto.getMediaType());
+        assertEquals(MessagePolicy.TYPE_IMAGE, dto.getKind());
+        assertEquals(3L, dto.getSizeBytes());
+    }
+
+    @Test
+    void storeRejectsOversizeImageByUnifiedSizeHint() {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "big.png", "image/png", new byte[(int) ChatAttachmentService.IMAGE_LIMIT + 1]);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> service.store(1, file, null));
+        assertEquals("图片不能超过 5MB", error.getMessage());
     }
 
     private static ChatAttachment imageOwnedBy(int ownerId) {

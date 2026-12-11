@@ -30,4 +30,8 @@ public class BusinessException extends RuntimeException {
     public static BusinessException badRequest(String message) {
         return new BusinessException(400, message);
     }
+
+    public static BusinessException internalError(String message) {
+        return new BusinessException(500, message);
+    }
 }

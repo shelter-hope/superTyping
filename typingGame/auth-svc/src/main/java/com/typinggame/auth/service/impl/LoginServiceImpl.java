@@ -5,6 +5,7 @@ import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.service.LoginService;
 import com.typinggame.auth.service.TokenService;
 import com.typinggame.auth.support.client.UserProfileClient;
+import com.typinggame.auth.support.security.LoginAttemptGuard;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.auth.TokenResponseDTO;
 import com.typinggame.dto.auth.UserLoginDTO;
@@ -28,15 +29,18 @@ public class LoginServiceImpl implements LoginService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserProfileClient userProfileClient;
     private final TokenService tokenService;
+    private final LoginAttemptGuard loginAttemptGuard;
 
     public LoginServiceImpl(AuthCredentialRepository credentialRepository,
                             BCryptPasswordEncoder passwordEncoder,
                             UserProfileClient userProfileClient,
-                            TokenService tokenService) {
+                            TokenService tokenService,
+                            LoginAttemptGuard loginAttemptGuard) {
         this.credentialRepository = credentialRepository;
         this.passwordEncoder = passwordEncoder;
         this.userProfileClient = userProfileClient;
         this.tokenService = tokenService;
+        this.loginAttemptGuard = loginAttemptGuard;
     }
 
     @Override
@@ -50,28 +54,43 @@ public class LoginServiceImpl implements LoginService {
             throw BusinessException.badRequest("用户名长度必须在3-50个字符之间");
         }
 
+        // 先查锁定：命中冷却期直接 429，不再查用户与比对密码，避免被暴力撞库
+        loginAttemptGuard.ensureNotLocked(username);
+
         // 用户存在性查证：404 → 账密错误；user-svc 不可用 → 客户端抛 500，登录失败而非静默放行
-        UserProfileDTO profile = userProfileClient.getByUsername(username);
-        if (profile == null) {
-            throw BusinessException.unauthorized("用户名或密码错误");
+        UserProfileDTO profile;
+        AuthCredential credential;
+        try {
+            profile = userProfileClient.getByUsername(username);
+            if (profile == null) {
+                throw BusinessException.unauthorized("用户名或密码错误");
+            }
+            credential = credentialRepository.findByUserId(profile.getUserId())
+                    .orElseThrow(() -> BusinessException.unauthorized("用户名或密码错误"));
+            if (!passwordEncoder.matches(userLoginDTO.getPassword(), credential.getPasswordHash())) {
+                throw BusinessException.unauthorized("用户名或密码错误");
+            }
+        } catch (BusinessException exception) {
+            // 只对「账密错误」计数；user-svc 故障、参数错误等不计入，避免误锁
+            if (exception.getCode() == 401) {
+                loginAttemptGuard.recordFailure(username);
+                loginAttemptGuard.ensureNotLocked(username);
+            }
+            throw exception;
         }
 
-        AuthCredential credential = credentialRepository.findByUserId(profile.getUserId())
-                .orElseThrow(() -> BusinessException.unauthorized("用户名或密码错误"));
-
-        if (!passwordEncoder.matches(userLoginDTO.getPassword(), credential.getPasswordHash())) {
-            throw BusinessException.unauthorized("用户名或密码错误");
-        }
         if (credential.isDisabled() || Boolean.FALSE.equals(profile.getEnabled())) {
             throw BusinessException.forbidden("账号已被禁用，请联系管理员");
         }
 
+        loginAttemptGuard.clear(username);
         credential.setLastLoginAt(new Date());
         credentialRepository.save(credential);
         // user_info.last_login_time 旁路刷新：尽力调用，失败仅 warn，不阻断登录
         userProfileClient.touchLastLogin(profile.getUserId());
 
-        return tokenService.generateTokenResponse(profile.getUserId(), profile.getRole(), profile);
+        return tokenService.generateTokenResponse(profile.getUserId(), profile.getRole(), profile,
+                credential.requiresPasswordChange());
     }
 
     @Override

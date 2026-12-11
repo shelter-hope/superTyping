@@ -133,4 +133,16 @@ public class MessageServiceImpl implements MessageService {
     public boolean markNotificationAsRead(Integer userId, Integer notificationId) {
         return notificationQueryService.markNotificationAsRead(userId, notificationId);
     }
+
+    /**
+     * 通知中心「全部已读」：先批量置读系统通知，再处理自发自收的系统私信；
+     * 未读总数在两次更新之后重算并推送，避免前端红点与列表状态不一致。
+     */
+    @Override
+    public int markAllSystemMessagesAsRead(Integer userId) {
+        int notifications = notificationQueryService.markAllNotificationsAsRead(userId);
+        int messages = messageReadService.markAllSelfAddressedMessagesAsRead(userId,
+                () -> notificationQueryService.getUnreadCount(userId));
+        return notifications + messages;
+    }
 }

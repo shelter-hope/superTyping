@@ -1,10 +1,12 @@
 package com.typinggame.auth.controller;
 
+import com.typinggame.auth.service.AccountDeletionService;
 import com.typinggame.auth.service.LoginService;
 import com.typinggame.auth.service.RegisterService;
 import com.typinggame.auth.service.TokenService;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.auth.ChangePasswordDTO;
+import com.typinggame.dto.auth.DeleteAccountDTO;
 import com.typinggame.dto.auth.TokenResponseDTO;
 import com.typinggame.dto.auth.UserLoginDTO;
 import com.typinggame.dto.auth.UserRegisterDTO;
@@ -13,6 +15,7 @@ import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,11 +38,14 @@ public class AuthController {
     private final LoginService loginService;
     private final RegisterService registerService;
     private final TokenService tokenService;
+    private final AccountDeletionService accountDeletionService;
 
-    public AuthController(LoginService loginService, RegisterService registerService, TokenService tokenService) {
+    public AuthController(LoginService loginService, RegisterService registerService, TokenService tokenService,
+                          AccountDeletionService accountDeletionService) {
         this.loginService = loginService;
         this.registerService = registerService;
         this.tokenService = tokenService;
+        this.accountDeletionService = accountDeletionService;
     }
 
     /** 注册：跨服务建用户 + 本服务建凭证，成功即登录态（返回双 token + 用户资料）。 */
@@ -90,6 +96,18 @@ public class AuthController {
         Integer userId = parseUserId(authentication);
         boolean result = registerService.changePassword(userId, changePasswordDTO);
         return ResponseEntity.ok(ResultMessage.success(result));
+    }
+
+    /**
+     * 注销账号：必须重新输入密码与用户名确认。
+     * 成功即删除本服务凭证并吊销该用户全部令牌；任一服务清理失败返回 503，账号保留可重试。
+     */
+    @DeleteMapping("/account")
+    public ResponseEntity<ResultMessage<Void>> deleteAccount(@Valid @RequestBody DeleteAccountDTO deleteAccountDTO) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Integer userId = parseUserId(authentication);
+        accountDeletionService.deleteAccount(userId, deleteAccountDTO);
+        return ResponseEntity.ok(ResultMessage.success());
     }
 
     /** 认证上下文 → userId：匿名请求无 Authentication，此处直接 401 语义。 */

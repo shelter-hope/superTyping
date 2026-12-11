@@ -30,6 +30,8 @@ public class SecurityConfig {
                 // IM 握手 /ws/**：?ticket= 一次性票据由 WsTicketService 校验，?token= JWT 兜底由 ImHandshakeInterceptor 校验
                 .permit("/ws", "/ws/**")
                 .requireRole("/api/v1/internal/admin/**", "ADMIN")
+                // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
+                .permit("/api/v1/internal/accounts/**")
                 .build(http);
     }
 }

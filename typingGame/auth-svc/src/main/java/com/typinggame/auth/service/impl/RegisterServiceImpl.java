@@ -56,6 +56,8 @@ public class RegisterServiceImpl implements RegisterService {
             credential.setUserId(profile.getUserId());
             credential.setPasswordHash(passwordEncoder.encode(userRegisterDTO.getPassword()));
             credential.setStatus(AuthCredential.STATUS_ACTIVE);
+            // 自主注册的密码由用户设置，不存在默认口令风险；显式置 false 以满足 NOT NULL 约束
+            credential.setMustChangePassword(false);
             Date now = new Date();
             credential.setCreateTime(now);
             credential.setUpdateTime(now);
@@ -70,7 +72,7 @@ public class RegisterServiceImpl implements RegisterService {
             throw e;
         }
 
-        return tokenService.generateTokenResponse(profile.getUserId(), profile.getRole(), profile);
+        return tokenService.generateTokenResponse(profile.getUserId(), profile.getRole(), profile, false);
     }
 
     @Override
@@ -87,6 +89,8 @@ public class RegisterServiceImpl implements RegisterService {
         }
 
         credential.setPasswordHash(passwordEncoder.encode(changePasswordDTO.getNewPassword()));
+        // 改密成功即解除强制改密；客户端需重新登录换发无标记令牌，旧令牌仍带标记直至过期/吊销
+        credential.setMustChangePassword(false);
         credential.setUpdateTime(new Date());
         credentialRepository.save(credential);
         return true;

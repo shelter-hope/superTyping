@@ -12,8 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 领域服务接口。
@@ -58,7 +60,32 @@ public class NotificationQueryService {
                 .filter(n -> n.getExpireTime() == null || n.getExpireTime().isAfter(now))
                 .forEach(n -> result.add(messageDtoMapper.notificationToDto(n)));
         result.sort(Comparator.comparing(MessageDTO::getSendTime, Comparator.nullsLast(Comparator.reverseOrder())));
-        return result;
+        return dedupe(result);
+    }
+
+    /**
+     * 合并列表去重：通知按「类型+内容+发送时刻」收敛重复投放，消息按 clientMsgId 幂等键收敛，
+     * 无幂等键时退化为主键；保证同一业务事件在系统/好友/游戏事件合并视图中只出现一次。
+     */
+    private static List<MessageDTO> dedupe(List<MessageDTO> items) {
+        Set<String> seen = new HashSet<>();
+        List<MessageDTO> unique = new ArrayList<>(items.size());
+        for (MessageDTO dto : items) {
+            if (seen.add(dedupeKey(dto))) {
+                unique.add(dto);
+            }
+        }
+        return unique;
+    }
+
+    private static String dedupeKey(MessageDTO dto) {
+        if (MessageDtoMapper.NOTIFICATION_TYPE.equals(dto.getType())) {
+            return "notification|" + dto.getNotificationType() + "|" + dto.getContent() + "|" + dto.getSendTime();
+        }
+        if (dto.getClientMsgId() != null && !dto.getClientMsgId().isBlank()) {
+            return "message|" + dto.getSenderId() + "|" + dto.getClientMsgId();
+        }
+        return "message|" + dto.getId();
     }
 
     @Transactional
@@ -71,5 +98,11 @@ public class NotificationQueryService {
             }
             return true;
         }).orElse(false);
+    }
+
+    /** 通知中心「全部已读」的通知部分：返回实际置读行数，0 表示本就无未读。 */
+    @Transactional
+    public int markAllNotificationsAsRead(Integer userId) {
+        return systemNotificationRepository.markAllRead(userId, LocalDateTime.now());
     }
 }

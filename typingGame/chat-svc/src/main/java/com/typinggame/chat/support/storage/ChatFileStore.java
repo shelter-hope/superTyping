@@ -1,5 +1,6 @@
 package com.typinggame.chat.support.storage;
 
+import com.typinggame.common.file.FilePolicy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -10,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
-/** 聊天附件磁盘存储。业务元数据仍由 ChatAttachmentService 管理。 */
+/** 聊天附件磁盘存储。业务元数据仍由 ChatAttachmentService 管理；路径安全统一走 FilePolicy。 */
 @Component
 public class ChatFileStore {
     private final Path directory;
@@ -21,13 +22,9 @@ public class ChatFileStore {
 
     public String save(MultipartFile file, String extension) {
         String storedName = UUID.randomUUID() + "." + extension;
-        Path root = directory.toAbsolutePath().normalize();
-        Path target = root.resolve(storedName).normalize();
-        if (!target.startsWith(root)) {
-            throw new IllegalArgumentException("附件路径无效");
-        }
+        Path target = FilePolicy.resolveWithin(directory, storedName);
         try {
-            Files.createDirectories(root);
+            Files.createDirectories(directory.toAbsolutePath().normalize());
             try (InputStream input = file.getInputStream()) {
                 Files.copy(input, target);
             }
@@ -38,11 +35,19 @@ public class ChatFileStore {
     }
 
     public Path resolveExisting(String storedName) {
-        Path root = directory.toAbsolutePath().normalize();
-        Path path = root.resolve(storedName).normalize();
-        if (!path.startsWith(root) || !Files.isRegularFile(path)) {
-            return null;
+        return FilePolicy.resolveExisting(directory, storedName);
+    }
+
+    /**
+     * 账号注销：尽力删除磁盘文件；文件已不存在或路径非法都不影响数据库清理，
+     * 记录告警由调用方统一处理（避免单个坏文件阻断注销）。
+     */
+    public void deleteQuietly(String storedName) {
+        try {
+            Files.deleteIfExists(FilePolicy.resolveWithin(directory, storedName));
+        } catch (IOException | RuntimeException exception) {
+            org.slf4j.LoggerFactory.getLogger(ChatFileStore.class)
+                    .warn("聊天附件删除失败, storedName={}", storedName, exception);
         }
-        return path;
     }
 }

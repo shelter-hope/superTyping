@@ -32,4 +32,6 @@ public interface MessageService {
     Integer getUnreadCount(Integer userId);
     List<MessageDTO> getSystemMessages(Integer userId);
     boolean markNotificationAsRead(Integer userId, Integer notificationId);
+    /** 通知中心「全部已读」：系统通知表与自发自收的系统私信一并置读，返回实际处理条数。 */
+    int markAllSystemMessagesAsRead(Integer userId);
 }

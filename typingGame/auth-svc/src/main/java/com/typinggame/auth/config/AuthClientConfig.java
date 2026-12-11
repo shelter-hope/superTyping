@@ -21,4 +21,16 @@ public class AuthClientConfig {
                 .setReadTimeout(Duration.ofSeconds(3))
                 .build();
     }
+
+    /**
+     * 账号注销专用出站客户端：逐个服务清理数据可能较慢，放宽读取超时到 15s。
+     * 与登录主链路隔离，避免长事务占满认证请求线程。
+     */
+    @Bean
+    public RestTemplate accountDeletionRestTemplate(RestTemplateBuilder builder) {
+        return builder
+                .setConnectTimeout(Duration.ofSeconds(3))
+                .setReadTimeout(Duration.ofSeconds(15))
+                .build();
+    }
 }

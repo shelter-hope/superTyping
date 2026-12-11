@@ -49,6 +49,12 @@ public class ImHandshakeInterceptor implements HandshakeInterceptor {
             response.setStatusCode(HttpStatus.UNAUTHORIZED);
             return false;
         }
+        // ?token= 回退绕过 Servlet 过滤器，必须在此处同样执行强制改密拦截，
+        // 否则默认口令账号可直接建立 IM 连接
+        if (jwtTokenProvider.isPasswordChangeRequired(token)) {
+            response.setStatusCode(HttpStatus.FORBIDDEN);
+            return false;
+        }
         attributes.put(USER_ID_ATTR, jwtTokenProvider.getUserIdFromToken(token));
         return true;
     }

@@ -1,14 +1,17 @@
 package com.typinggame.dict.support.dictionary;
 
+import com.typinggame.common.file.FilePolicy;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class DictionaryTextParser {
-    public static final int MAX_BYTES = 1024 * 1024;
+    /** 词库文件大小上限与扩展名白名单统一由 FilePolicy 提供，避免与服务内规则漂移。 */
+    public static final int MAX_BYTES = (int) FilePolicy.DICTIONARY_MAX_BYTES;
+    public static final Set<String> ALLOWED_EXTENSIONS = Set.of("txt", "csv");
     private static final Pattern INVALID_CHAR = Pattern.compile("[\\x00-\\x1F\\x7F]");
     private static final int MAX_WORD_LENGTH = 100;
 
@@ -16,11 +19,8 @@ public final class DictionaryTextParser {
     }
 
     public static String extension(String filename) {
-        if (filename == null || !filename.contains(".")) {
-            throw new IllegalArgumentException("只接受 txt 或 csv 文件");
-        }
-        String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        if (!extension.equals("txt") && !extension.equals("csv")) {
+        String extension = FilePolicy.extensionOf(filename);
+        if (!ALLOWED_EXTENSIONS.contains(extension)) {
             throw new IllegalArgumentException("只接受 txt 或 csv 文件");
         }
         return extension;

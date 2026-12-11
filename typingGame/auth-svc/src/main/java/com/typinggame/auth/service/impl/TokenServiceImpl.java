@@ -1,5 +1,7 @@
 package com.typinggame.auth.service.impl;
 
+import com.typinggame.auth.entity.AuthCredential;
+import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.service.TokenService;
 import com.typinggame.auth.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
@@ -22,6 +24,7 @@ public class TokenServiceImpl implements TokenService {
     private final JwtTokenProvider jwtTokenProvider;
     private final TokenRevocationService tokenRevocationService;
     private final UserProfileClient userProfileClient;
+    private final AuthCredentialRepository credentialRepository;
 
     @Value("${jwt.expiration:86400000}")
     private long jwtExpiration;
@@ -31,10 +34,12 @@ public class TokenServiceImpl implements TokenService {
 
     public TokenServiceImpl(JwtTokenProvider jwtTokenProvider,
                             TokenRevocationService tokenRevocationService,
-                            UserProfileClient userProfileClient) {
+                            UserProfileClient userProfileClient,
+                            AuthCredentialRepository credentialRepository) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.tokenRevocationService = tokenRevocationService;
         this.userProfileClient = userProfileClient;
+        this.credentialRepository = credentialRepository;
     }
 
     @Override
@@ -47,6 +52,10 @@ public class TokenServiceImpl implements TokenService {
         }
 
         Integer userId = jwtTokenProvider.getUserIdFromToken(refreshToken);
+        // 账号注销后 userId 级标记未过期前，拒绝用旧刷新令牌换取新 token
+        if (tokenRevocationService.isUserRevoked(userId)) {
+            throw BusinessException.unauthorized("账号已注销");
+        }
 
         // 身份查证 fail-closed：用户被删/禁用则拒绝续签；角色取 user-svc 实时值（对齐旧实现的 DB 读取）
         UserProfileDTO profile = userProfileClient.getById(userId);
@@ -57,7 +66,12 @@ public class TokenServiceImpl implements TokenService {
             throw BusinessException.forbidden("账号已被禁用，请联系管理员");
         }
 
-        return generateTokenResponse(userId, profile.getRole(), profile);
+        // 改密标记取凭证库实时值：即便刷新前的令牌未带标记（如改密后未重新登录），
+        // 也能按最新状态续签；凭证行缺失按无需改密处理，避免误锁。
+        boolean mustChangePassword = credentialRepository.findByUserId(userId)
+                .map(AuthCredential::requiresPasswordChange)
+                .orElse(false);
+        return generateTokenResponse(userId, profile.getRole(), profile, mustChangePassword);
     }
 
     @Override
@@ -67,9 +81,10 @@ public class TokenServiceImpl implements TokenService {
     }
 
     @Override
-    public TokenResponseDTO generateTokenResponse(Integer userId, String role, UserProfileDTO profile) {
-        String accessToken = jwtTokenProvider.generateToken(userId, role);
-        String refreshToken = jwtTokenProvider.generateRefreshToken(userId, role);
+    public TokenResponseDTO generateTokenResponse(Integer userId, String role, UserProfileDTO profile,
+                                                  boolean mustChangePassword) {
+        String accessToken = jwtTokenProvider.generateToken(userId, role, mustChangePassword);
+        String refreshToken = jwtTokenProvider.generateRefreshToken(userId, role, mustChangePassword);
 
         TokenResponseDTO response = new TokenResponseDTO();
         response.setAccessToken(accessToken);
@@ -77,6 +92,7 @@ public class TokenServiceImpl implements TokenService {
         response.setExpiresIn(jwtExpiration);
         response.setRefreshExpiresIn(jwtRefreshExpiration);
         response.setTokenType("Bearer");
+        response.setMustChangePassword(mustChangePassword);
         UserDTO userDTO = toUserDTO(profile);
         // userId 以登录态为准（profile 降级缺失时也保证 user.userId 非空）
         userDTO.setUserId(userId);

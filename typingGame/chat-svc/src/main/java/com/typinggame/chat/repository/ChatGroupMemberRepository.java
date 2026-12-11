@@ -23,6 +23,12 @@ public interface ChatGroupMemberRepository extends JpaRepository<ChatGroupMember
     @Query("select m.groupId as groupId, count(m) as total from ChatGroupMember m where m.groupId in :groupIds group by m.groupId")
     List<GroupCountProjection> countByGroupIdIn(@Param("groupIds") Collection<Integer> groupIds);
 
+    /** 账号注销：移除该用户全部群成员关系。 */
+    void deleteByUserId(Integer userId);
+
+    /** 群解散：移除该群全部成员。 */
+    void deleteByGroupId(Integer groupId);
+
     /** 成员数统计投影：groupId → total。 */
     interface GroupCountProjection {
         Integer getGroupId();

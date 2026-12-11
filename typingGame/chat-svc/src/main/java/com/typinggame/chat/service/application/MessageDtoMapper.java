@@ -88,6 +88,7 @@ public class MessageDtoMapper {
         dto.setSendTime(n.getSendTime());
         dto.setIsRead(Boolean.TRUE.equals(n.getIsRead()));
         dto.setType(NOTIFICATION_TYPE);
+        dto.setNotificationType(n.getNotificationType());
         return dto;
     }
 

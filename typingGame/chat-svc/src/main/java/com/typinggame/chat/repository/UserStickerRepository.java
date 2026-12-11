@@ -11,4 +11,7 @@ public interface UserStickerRepository extends JpaRepository<UserSticker, Intege
     List<UserSticker> findByUserIdOrderBySortOrderAscIdAsc(Integer userId);
 
     java.util.Optional<UserSticker> findByIdAndUserId(Integer id, Integer userId);
+
+    /** 账号注销：删除该用户自定义表情。 */
+    void deleteByUserId(Integer userId);
 }

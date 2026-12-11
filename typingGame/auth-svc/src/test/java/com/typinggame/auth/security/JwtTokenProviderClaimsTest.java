@@ -13,6 +13,7 @@ import javax.crypto.SecretKey;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,5 +75,31 @@ class JwtTokenProviderClaimsTest {
         assertEquals("access", claims.get("tokenType", String.class));
         assertTrue(claims.getAudience() == null || claims.getAudience().isEmpty());
         assertNull(claims.get("scope"));
+    }
+
+    @Test
+    void passwordChangeFlagIsWrittenOnlyWhenRequested() {
+        String required = provider.generateToken(9, "user", true);
+        assertEquals(Boolean.TRUE, parse(required).get(JwtTokenProvider.MUST_CHANGE_PASSWORD_CLAIM, Boolean.class));
+        assertTrue(provider.isPasswordChangeRequired(required));
+
+        String normal = provider.generateToken(9, "user", false);
+        assertNull(parse(normal).get(JwtTokenProvider.MUST_CHANGE_PASSWORD_CLAIM));
+        assertFalse(provider.isPasswordChangeRequired(normal));
+    }
+
+    @Test
+    void refreshTokenCarriesPasswordChangeFlag() {
+        String refresh = provider.generateRefreshToken(9, "user", true);
+        Claims claims = parse(refresh);
+        assertEquals("refresh", claims.get("tokenType", String.class));
+        assertTrue(provider.isPasswordChangeRequired(refresh));
+    }
+
+    @Test
+    void legacyTokenWithoutFlagIsTreatedAsNotRequired() {
+        // 升级前签发的令牌不含 claim，必须按无需改密处理，避免老用户被误锁
+        assertFalse(provider.isPasswordChangeRequired(provider.generateToken(9, "user")));
+        assertFalse(provider.isPasswordChangeRequired("not-a-jwt"));
     }
 }

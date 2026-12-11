@@ -30,3 +30,22 @@ springdoc:
 # entry-url 与 allowed-origins 必填，缺失条目被端点跳过、其余照常返回（读失败降级语义）。
 workbench:
   remote-apps: {}
+
+# 可观测基线：健康检查供容器编排探活，metrics/prometheus 供内部抓取（服务端口不对公网开放）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# traceId 由网关透传、TraceIdFilter 写入 MDC；日志级别列统一带 trace 便于跨服务检索
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId:-}]"

@@ -30,6 +30,12 @@ auth:
   # 容器/集群环境不加载本 profile，仍回落到 UserProfileClient 默认的 http://user-svc/user-svc。
   client:
     user-svc-base-url: ${USER_SVC_BASE_URL:http://localhost:8081/user-svc}
+    # 账号注销跨服务清理：本地直跑没有 Docker DNS，统一用 localhost + context-path
+    game-core-svc-base-url: ${GAME_CORE_SVC_BASE_URL:http://localhost:8082/game-core-svc}
+    chat-svc-base-url: ${CHAT_SVC_BASE_URL:http://localhost:8084/chat-svc}
+    ai-svc-base-url: ${AI_SVC_BASE_URL:http://localhost:8083/ai-svc}
+    dict-svc-base-url: ${DICT_SVC_BASE_URL:http://localhost:8087/dict-svc}
+    admin-svc-base-url: ${ADMIN_SVC_BASE_URL:http://localhost:8085/admin-svc}
   ticket:
     clients:
       workbench:

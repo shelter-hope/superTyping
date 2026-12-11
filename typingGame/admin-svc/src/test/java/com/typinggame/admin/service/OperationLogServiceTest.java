@@ -52,6 +52,28 @@ class OperationLogServiceTest {
     }
 
     @Test
+    void redactsSensitiveJsonFieldsBeforePersisting() {
+        String body = "{\"username\":\"admin\",\"password\":\"admin123\",\"newPassword\":\"x\",\"token\":\"abc.def\"}";
+
+        service.record(1, "POST", "/api/v1/admin/users", null, body, 200, "127.0.0.1", 8);
+
+        String stored = saved().getRequestBody();
+        assertFalse(stored.contains("admin123"));
+        assertFalse(stored.contains("abc.def"));
+        assertTrue(stored.contains("\"username\":\"admin\""));
+        assertTrue(stored.contains("\"password\":\"***\""));
+    }
+
+    @Test
+    void redactsSensitiveQueryParamsBeforePersisting() {
+        service.record(1, "POST", "/api/v1/admin/remote/apps", "token=secret-token&page=1", "{}", 200, null, 5);
+
+        String query = saved().getQueryString();
+        assertFalse(query.contains("secret-token"));
+        assertEquals("token=***&page=1", query);
+    }
+
+    @Test
     void repositoryErrorDoesNotPropagate() {
         when(repository.save(any())).thenThrow(new IllegalStateException("db down"));
 

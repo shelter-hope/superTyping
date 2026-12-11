@@ -37,6 +37,13 @@ public class AuthCredential {
 
     private Integer status; // 凭证状态（1正常/0禁用），null 视为正常
 
+    /**
+     * 是否必须先修改密码：默认口令（种子账号）由迁移脚本置 1，修改成功后清零。
+     * 登录时写入 JWT 声明，由安全过滤器在除改密/登出/me/刷新外的请求上返回 403。
+     */
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword; // 1=需改密；null 兼容历史行，按 false 处理
+
     @Column(name = "last_login_at")
     private Date lastLoginAt; // 最近登录时间（凭证视角，登录成功时更新）
 
@@ -52,5 +59,11 @@ public class AuthCredential {
     @JsonIgnore
     public boolean isDisabled() {
         return status != null && status == STATUS_DISABLED;
+    }
+
+    /** 是否处于「必须改密」状态；null 视为 false，避免历史数据升级后误锁。 */
+    @JsonIgnore
+    public boolean requiresPasswordChange() {
+        return Boolean.TRUE.equals(mustChangePassword);
     }
 }

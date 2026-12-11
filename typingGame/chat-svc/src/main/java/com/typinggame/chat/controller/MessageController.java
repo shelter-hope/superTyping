@@ -248,6 +248,13 @@ public class MessageController {
         return ResponseEntity.ok(ResultMessage.success(result));
     }
 
+    /** 系统消息全部已读（通知表 + 自发自收系统私信），返回实际置读条数。 */
+    @PostMapping("/system/read-all")
+    public ResponseEntity<ResultMessage<Integer>> markAllSystemMessagesAsRead() {
+        return ResponseEntity.ok(ResultMessage.success(
+                messageService.markAllSystemMessagesAsRead(getCurrentUserId())));
+    }
+
     /** @提及名单 JSON 数组转整数ID列表，非法项忽略，交由服务层归一。 */
     private static List<Integer> parseIds(Object raw) {
         if (!(raw instanceof List<?> list)) {
