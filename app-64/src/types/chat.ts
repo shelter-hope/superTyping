@@ -38,6 +38,8 @@ export interface MessageDTO {
   sendTime: string;
   isRead: boolean;
   type: string;
+  /** 系统通知子类型：1-好友申请 2-系统公告 3-游戏奖励 4-任务提醒 5-异常通知；非通知消息为空 */
+  notificationType?: number | null;
   conversationId?: number;
   unreadCount?: number;
   clientMsgId?: string;

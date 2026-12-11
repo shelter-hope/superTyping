@@ -31,6 +31,22 @@ export async function postAiChat(message: string, conversationId?: number): Prom
   return response.data.data;
 }
 
+/** AI 每日配额快照：limit<=0 表示不限制，remaining=-1；Redis 故障时返回零值。 */
+export interface AiQuota {
+  dailyMessageLimit: number;
+  messagesUsed: number;
+  remainingMessages: number;
+  dailyCharLimit: number;
+  charsUsed: number;
+  remainingChars: number;
+}
+
+/** 拉取当前用户今日 AI 配额，用于展示每日额度与剩余量。 */
+export async function getAiQuota(): Promise<AiQuota | null> {
+  const response = await apiClient.get('/ai/quota');
+  return response.data.data ?? null;
+}
+
 /** 会话列表条目（GET /ai/conversations，置顶优先、最近消息倒序）。 */
 export interface AiConversationItem {
   conversationId: number;

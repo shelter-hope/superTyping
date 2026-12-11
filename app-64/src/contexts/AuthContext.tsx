@@ -7,12 +7,14 @@ import type { ApiError } from '@/db/client';
 import { subscribeSessionExpired } from '@/db/sessionEvents';
 import {
   fetchCurrentUser,
+  isPasswordChangeRequired,
   resolveUserId,
   signInRequest,
   signOutRequest,
   signUpRequest,
   type AuthSession,
 } from '@/services/auth';
+import { isAdminRole, isSuperAdminRole } from '@/features/auth/roles';
 
 interface AuthContextType {
   user: Profile | null;
@@ -21,7 +23,12 @@ interface AuthContextType {
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (username: string, password: string, nickname?: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** 任意后台管理员（超级管理员或三域管理员） */
   isAdmin: boolean;
+  /** 超级管理员：可管理全部后台分区与角色分配 */
+  isSuperAdmin: boolean;
+  /** 是否必须先修改初始密码（后端已强制拦截业务接口，此处仅用于前端引导） */
+  mustChangePassword: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,6 +36,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -41,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return subscribeSessionExpired(() => {
       setUser(null);
       setProfile(null);
+      setMustChangePassword(false);
       setLoading(false);
       const { pathname, search } = window.location;
       if (pathname !== '/login') {
@@ -53,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem('auth_token');
     if (token) {
       try {
+        // 先按本地 token 恢复改密标记：即使资料接口因强制改密被拦截，也能正确进入引导页
+        setMustChangePassword(isPasswordChangeRequired(token));
         const account = await fetchCurrentUser();
         // /auth/me 返回 AuthUser（基础字段），可直接作为首屏 Profile（可选字段留空后续补全）
         setUser(account);
@@ -73,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(null);
         setProfile(null);
+        setMustChangePassword(false);
       }
     }
     setLoading(false);
@@ -101,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const initialProfile = session.user;
     setUser(initialProfile);
     setProfile(initialProfile);
+    // 后端响应字段优先；缺失时回退解析 token，兼容旧响应
+    setMustChangePassword(session.mustChangePassword ?? isPasswordChangeRequired(session.accessToken));
     return resolveUserId(session.user);
   }
 
@@ -143,10 +157,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('refresh_token');
       setUser(null);
       setProfile(null);
+      setMustChangePassword(false);
     }
   }
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = isAdminRole(profile?.role);
+  const isSuperAdmin = isSuperAdminRole(profile?.role);
 
   return (
     <AuthContext.Provider
@@ -158,6 +174,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUp,
         signOut,
         isAdmin,
+        isSuperAdmin,
+        mustChangePassword,
       }}
     >
       {children}

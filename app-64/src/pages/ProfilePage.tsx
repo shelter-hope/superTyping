@@ -2,16 +2,19 @@
 // 左栏身份块 → 右栏发丝线指标 / 近期进步 / 最近对局 / 易错字符 / 训练摘要
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Loader2, MessageCircle, Sparkles } from 'lucide-react';
+import { Copy, Download, Loader2, MessageCircle, Share2, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import UserAvatar from '@/components/profile/UserAvatar';
 import EditProfileDialog from '@/components/profile/EditProfileDialog';
 import { getDisplayName } from '@/lib/avatars';
+import { isAdminRole, USER_ROLE_LABELS } from '@/features/auth/roles';
 import { useToast } from '@/hooks/use-toast';
 import { formatNum } from '@/utils';
 import { getAiTrainingSummary } from '@/services/ai';
+import { downloadMyData, type ExportFormat } from '@/services/export';
+import { buildAchievementSummary, downloadAchievementCard } from '@/features/profile/achievement-card';
 import { getUserGameRecords } from '@/services/game';
 import { getErrorComparison, getMostErrorCharacters, getTopKeyConfusions, type KeyConfusionPair } from '@/services/stats';
 import { getUserStats, type UserStats } from '@/services/user';
@@ -63,6 +66,8 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [aiSummary, setAiSummary] = useState<AiTrainingSummary | null>(null);
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [sharing, setSharing] = useState(false);
   const { toast } = useToast();
 
   const displayProfile = profile || user;
@@ -86,6 +91,70 @@ export default function ProfilePage() {
     navigator.clipboard.writeText(aiSummary.contextForPrompt).then(
       () => toast({ title: '已复制', description: '训练摘要已复制到剪贴板。' }),
       () => toast({ title: '复制失败', variant: 'destructive' })
+    );
+  }
+
+  /** 导出本人训练数据：后端按登录态确定用户，浏览器拿到 Blob 后直接下载。 */
+  async function handleExport(format: ExportFormat) {
+    if (exporting) return;
+    setExporting(format);
+    try {
+      const blob = await downloadMyData(format);
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `keydom-personal-data-${stamp}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast({ title: '已开始下载', description: `导出格式：${format.toUpperCase()}` });
+    } catch (e) {
+      console.error('导出个人数据失败:', e);
+      toast({ title: '导出失败', description: e instanceof Error ? e.message : '请稍后重试', variant: 'destructive' });
+    } finally {
+      setExporting(null);
+    }
+  }
+
+  /** 成就卡输入统一从档案页已加载的数据组装，未加载完成时返回 null 由调用方兜底。 */
+  function buildShareInput() {
+    if (!displayProfile) return null;
+    return {
+      displayName: getDisplayName(displayProfile),
+      username: displayProfile.username,
+      totalGames: userStats?.totalGames ?? 0,
+      averageAccuracy: userStats?.averageAccuracy ?? 0,
+      bestScore: userStats?.bestScore ?? 0,
+      totalCharactersTyped: userStats?.totalCharactersTyped ?? 0,
+      totalWordsTyped: userStats?.totalWordsTyped ?? 0,
+      ranking: userStats?.ranking ?? null,
+      signature: displayProfile.signature ?? null,
+    };
+  }
+
+  async function handleDownloadAchievement() {
+    const input = buildShareInput();
+    if (!input || sharing) return;
+    setSharing(true);
+    try {
+      await downloadAchievementCard(input);
+      toast({ title: '成就卡已生成', description: 'PNG 已开始下载，可直接分享。' });
+    } catch (e) {
+      console.error('生成成就卡失败:', e);
+      toast({ title: '生成失败', description: e instanceof Error ? e.message : '请稍后重试', variant: 'destructive' });
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  function handleCopyAchievement() {
+    const input = buildShareInput();
+    if (!input) return;
+    navigator.clipboard.writeText(buildAchievementSummary(input)).then(
+      () => toast({ title: '已复制', description: '成就文案已复制到剪贴板。' }),
+      () => toast({ title: '复制失败', description: '浏览器未授予剪贴板权限。', variant: 'destructive' })
     );
   }
 
@@ -200,9 +269,9 @@ export default function ProfilePage() {
             <div className="min-w-0 pt-0.5">
               <h2 className="font-serif text-[24px] leading-tight break-words">{getDisplayName(displayProfile)}</h2>
               <p className="mono-num mt-2 text-[12px] text-muted-foreground">@{displayProfile.username}</p>
-              {displayProfile.role === 'admin' ? (
+              {isAdminRole(displayProfile.role) ? (
                 <span className="label-mono mt-3 inline-block border border-accent/40 px-1.5 py-1 text-[12px] text-accent">
-                  管理员 · admin
+                  {USER_ROLE_LABELS[displayProfile.role]} · {displayProfile.role}
                 </span>
               ) : (
                 <span className="label-mono mt-3 inline-block border border-border px-1.5 py-1 text-[12px]">
@@ -360,7 +429,7 @@ export default function ProfilePage() {
           <section className="mt-10 border-t border-border pt-6">
             <SectionHeading title="训练摘要" note="ai context" />
             <p className="mt-3 max-w-xl text-[13px] leading-[1.95] text-muted-foreground">
-              获取你的打字训练摘要，可复制到 ChatGPT、Claude 等 AI 助手的系统提示中；或直接使用站内 AI 对话。
+              获取你的打字训练摘要（基于最近 20 局生成），可复制到 ChatGPT、Claude 等 AI 助手的系统提示中；或直接使用站内 AI 对话。
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -399,6 +468,68 @@ export default function ProfilePage() {
                 ) : null}
               </div>
             )}
+          </section>
+
+          <section className="mt-10 border-t border-border pt-6">
+            <SectionHeading title="成就分享" note="share · 成就卡" />
+            <p className="mt-3 max-w-xl text-[13px] leading-[1.95] text-muted-foreground">
+              把总对局、平均准确率、最高分与排名生成一张 1080×1440 的成就卡，或复制文字版到社交平台。
+              数据与档案页一致，不会额外请求后端。
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadAchievement}
+                disabled={!userStats || sharing}
+              >
+                {sharing ? <Loader2 className="animate-spin" /> : <Share2 />}
+                {sharing ? '生成中…' : '生成成就卡'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyAchievement}
+                disabled={!userStats}
+              >
+                <Copy />
+                复制成就文案
+              </Button>
+            </div>
+            {!userStats ? (
+              <p className="mt-3 text-[12px] text-muted-foreground">暂无统计数据，先完成一局训练。</p>
+            ) : null}
+          </section>
+
+          <section className="mt-10 border-t border-border pt-6">
+            <SectionHeading title="数据导出" note="export · 本人数据" />
+            <p className="mt-3 max-w-xl text-[13px] leading-[1.95] text-muted-foreground">
+              导出你的对局记录与字符统计。JSON 含完整结构，CSV 为对局明细表，可直接用表格软件打开。
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleExport('json')}
+                disabled={exporting !== null}
+              >
+                {exporting === 'json' ? <Loader2 className="animate-spin" /> : <Download />}
+                {exporting === 'json' ? '导出中…' : '导出 JSON'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleExport('csv')}
+                disabled={exporting !== null}
+              >
+                {exporting === 'csv' ? <Loader2 className="animate-spin" /> : <Download />}
+                {exporting === 'csv' ? '导出中…' : '导出 CSV'}
+              </Button>
+            </div>
           </section>
         </div>
       </div>

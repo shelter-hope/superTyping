@@ -41,19 +41,26 @@ export const PROFILE_PRESETS = [
 ];
 
 export interface RuleSimulatorProps {
-  /** 返回草稿参数；勾选「用草稿参数」时调用，返回值直接作为候选规则发给后端 */
+  /** 返回草稿参数；选「草稿参数」时调用，返回值直接作为候选规则发给后端 */
   getDraftPayload?: () => Record<string, unknown> | null;
   initialCurve?: GameRuleSimulationPoint[];
   initialVersion?: number | null;
+  /** 历史版本，供发布前按版本回放 */
+  versions?: Array<{ version: number; status: string }>;
 }
 
-export default function RuleSimulator({ getDraftPayload, initialCurve, initialVersion = null }: RuleSimulatorProps) {
+export default function RuleSimulator({
+  getDraftPayload,
+  initialCurve,
+  initialVersion = null,
+  versions = [],
+}: RuleSimulatorProps) {
   const [curve, setCurve] = useState<GameRuleSimulationPoint[]>(initialCurve ?? []);
   const [curveVersion, setCurveVersion] = useState<number | null>(initialVersion);
   const [accuracies, setAccuracies] = useState(PROFILE_PRESETS[1].accuracies);
   const [speeds, setSpeeds] = useState(PROFILE_PRESETS[1].speeds);
   const [rounds, setRounds] = useState(8);
-  const [useDraft, setUseDraft] = useState(false);
+  const [mode, setMode] = useState('active');
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,8 +71,15 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
     setSimulating(true);
     setError(null);
     try {
-      const payload = useDraft ? (getDraftPayload?.() ?? undefined) : undefined;
-      const result = await adminSimulateGameRule(parseSeries(accuracies), parseSeries(speeds), rounds, payload);
+      const historicalVersion = mode !== 'active' && mode !== 'draft' ? Number(mode) : undefined;
+      const payload = mode === 'draft' ? (getDraftPayload?.() ?? undefined) : undefined;
+      const result = await adminSimulateGameRule(
+        parseSeries(accuracies),
+        parseSeries(speeds),
+        rounds,
+        payload,
+        historicalVersion != null ? { key: 'difficulty', version: historicalVersion } : undefined,
+      );
       setCurve(result.curve);
       setCurveVersion(result.version);
     } catch (thrown) {
@@ -92,7 +106,7 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
           <p className="label-mono">仿真 · SIMULATOR</p>
           <h2 id="simulate-title" className="mt-2 font-serif text-2xl">调参台：先看曲线，再存草稿</h2>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            推演用的是服务端的同一套调节器。默认按线上生效规则跑；勾选「用草稿参数」就能拿表单里还没保存的值试算，看准了再存。
+            推演用的是服务端的同一套调节器。默认按线上生效规则跑；选「草稿参数」可拿表单里还没保存的值试算，选历史版本可回放发布前的曲线。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -130,17 +144,21 @@ export default function RuleSimulator({ getDraftPayload, initialCurve, initialVe
             <span className="text-muted-foreground">每轮速度 cpm（可留空）</span>
             <Input value={speeds} onChange={(event) => setSpeeds(event.target.value)} />
           </label>
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={useDraft}
-              onChange={(event) => setUseDraft(event.target.checked)}
-            />
-            <span>
-              用草稿参数（不落库）
-              <span className="block text-[12px] text-muted-foreground">读取上方难度表单的当前值；校验不过会直接报错</span>
-            </span>
+          <label className="block space-y-1 text-sm">
+            <span className="text-muted-foreground">规则来源</span>
+            <select
+              className="flex h-10 w-full rounded-[2px] border border-border bg-transparent px-3 py-2 text-[14px] text-foreground outline-none"
+              value={mode}
+              onChange={(event) => setMode(event.target.value)}
+            >
+              <option value="active">线上生效</option>
+              <option value="draft">草稿参数（不落库）</option>
+              {versions.map((item) => (
+                <option key={item.version} value={String(item.version)}>
+                  v{item.version}（{item.status}）
+                </option>
+              ))}
+            </select>
           </label>
           <Button type="button" onClick={() => void simulate()} disabled={simulating} className="w-full">
             {simulating ? '推演中…' : '推演曲线'}

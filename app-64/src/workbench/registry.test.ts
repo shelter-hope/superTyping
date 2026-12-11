@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildWorkbenchRoutes } from './buildRoutes';
 import { enabledApps, findAppByPath, workbenchApps } from './registry';
 import { APP_CATEGORIES, APP_PERMISSIONS } from './types';
 
@@ -73,6 +74,23 @@ describe('workbench registry 护栏', () => {
         expect(app.routes, `${app.id} 远程应用不得手写 routes`).toHaveLength(0);
       }
     }
+  });
+
+  it('独立子产品不出现在启动台，但保留直链解析', () => {
+    const visibleIds = enabledApps({ user: null, isAdmin: false }).map((app) => app.id);
+    expect(visibleIds).not.toContain('civ');
+    expect(findAppByPath('/apps/civ')?.id).toBe('civ');
+  });
+
+  it('实验应用在未开启 VITE_ENABLE_EXPERIMENTS 时不进入启动台', () => {
+    const visibleIds = enabledApps({ user: { userId: 1 }, isAdmin: true }).map((app) => app.id);
+    expect(visibleIds).not.toContain('lab');
+  });
+
+  it('实验应用在默认构建下不注册路由与旧路径别名', () => {
+    const paths = buildWorkbenchRoutes().map((route) => route.path);
+    expect(paths).not.toContain('/apps/lab');
+    expect(paths).not.toContain('/lab');
   });
 
   it('enabled 过滤后 order 仍严格递增（启动台渲染顺序稳定）', () => {

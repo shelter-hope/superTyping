@@ -3,6 +3,7 @@
  */
 import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
 import type { Profile } from '@/types/database';
+import type { TrainingGoal, TrainingGoalInput } from '@/types/user';
 
 export async function getProfile(userId: number): Promise<Profile | null> {
   const response = await apiClient.get(`/profiles/${userId}`);
@@ -58,5 +59,17 @@ export async function getUserConfig(): Promise<any> {
 
 export async function updateSoundSettings(settings: { enabled: boolean }): Promise<boolean> {
   const response = await apiClient.patch('/user/sound-settings', settings);
+  return response.data.data;
+}
+
+/** 读取当前自然周 / 自然月的训练目标与进度；未设置时返回 null。 */
+export async function getCurrentTrainingGoal(): Promise<TrainingGoal | null> {
+  const response = await apiClient.get('/user/training-goals/current');
+  return response.data.data ?? null;
+}
+
+/** 设置 / 覆盖当前周期训练目标（同周期重复提交只更新目标值）。 */
+export async function saveCurrentTrainingGoal(input: TrainingGoalInput): Promise<TrainingGoal> {
+  const response = await apiClient.put('/user/training-goals/current', input);
   return response.data.data;
 }

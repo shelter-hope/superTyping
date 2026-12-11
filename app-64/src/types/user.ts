@@ -17,7 +17,8 @@ export interface Profile {
   createTime?: string;
 }
 
-export type UserRole = 'user' | 'admin';
+/** 账号角色：user 普通用户；admin 超级管理员；其余三域管理员只能看到对应后台分区。 */
+export type UserRole = 'user' | 'admin' | 'platform_admin' | 'content_admin' | 'data_admin';
 
 /** 用户应用配置，对应 UserAppConfig */
 export interface UserAppConfig {
@@ -47,4 +48,36 @@ export interface UserGameModeConfigSummary {
   monsterTypePro: string;
   createTime?: string;
   updateTime?: string;
+}
+
+/** 训练目标周期：WEEK 自然周（周一至周日）/ MONTH 自然月 */
+export type TrainingGoalPeriod = 'WEEK' | 'MONTH';
+
+/** 训练目标设置入参，对应后端 TrainingGoalRequestDTO */
+export interface TrainingGoalInput {
+  periodType: TrainingGoalPeriod;
+  targetGames: number;
+  /** 目标准确率（%），不传表示不设准确率目标 */
+  targetAccuracy?: number | null;
+}
+
+/** 训练目标与当前进度，对应后端 TrainingGoalView */
+export interface TrainingGoal {
+  goalId: number;
+  periodType: TrainingGoalPeriod;
+  targetGames: number;
+  targetAccuracy: number | null;
+  startDate: string;
+  endDate: string;
+  status: 'ACTIVE' | 'ARCHIVED';
+  daysTotal: number;
+  daysElapsed: number;
+  daysLeft: number;
+  gamesDone: number;
+  /** 周期内按场次加权的平均准确率（%），无对局时为 null */
+  accuracy: number | null;
+  gamesProgressPercent: number;
+  gamesAchieved: boolean;
+  accuracyAchieved: boolean | null;
+  achieved: boolean;
 }

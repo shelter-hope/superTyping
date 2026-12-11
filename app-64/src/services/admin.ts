@@ -2,6 +2,7 @@
  * admin 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
 import { apiClient } from '@/db/client';
+import type { ApiKeyCreated, ApiKeyEntry, ApiKeyUsagePoint } from '@/types/admin';
 import type {
   Profile,
   GameRecord,
@@ -32,6 +33,45 @@ import type {
 export interface AdminPageResult<T> {
   items: T[];
   total: number;
+}
+
+export interface AdminApiKeyCreatePayload {
+  userId: number;
+  name: string;
+  /** 空表示授予全部可用 scope（leaderboard:read / dictionary:read）。 */
+  scopes?: string[];
+  /** 空表示长期有效，1–365 天。 */
+  expireDays?: number;
+  /** 每日调用配额，空或 0 表示不限额。 */
+  dailyQuota?: number;
+}
+
+/** 查询指定用户的开放读 API Key（仅平台域可读，写操作需超级管理员）。 */
+export async function adminGetApiKeys(params: {
+  userId: number;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminPageResult<ApiKeyEntry>> {
+  const response = await apiClient.get('/admin/api-keys', { params });
+  return response.data.data;
+}
+
+/** 签发密钥：响应中的 plainKey 只出现一次，需提示管理员立即保存。 */
+export async function adminCreateApiKey(payload: AdminApiKeyCreatePayload): Promise<ApiKeyCreated> {
+  const response = await apiClient.post('/admin/api-keys', payload);
+  return response.data.data;
+}
+
+/** 吊销密钥（幂等）：仅置为吊销状态，保留审计记录。 */
+export async function adminRevokeApiKey(id: number): Promise<boolean> {
+  const response = await apiClient.delete(`/admin/api-keys/${id}`);
+  return response.data.data;
+}
+
+/** 调用量明细：最近 days 天（默认 7、后端上限 30）按自然日统计，仅平台域可读。 */
+export async function adminGetApiKeyUsage(id: number, days = 7): Promise<ApiKeyUsagePoint[]> {
+  const response = await apiClient.get(`/admin/api-keys/${id}/usage`, { params: { days } });
+  return response.data.data;
 }
 
 export async function adminGetSystemParams(params: {
@@ -482,7 +522,35 @@ export async function adminPublishGameRule(key: 'difficulty' | 'genetic', versio
 
 export async function adminGetGameRuleVersions(key: 'difficulty' | 'genetic') {
   const response = await apiClient.get(`/admin/game-rules/${key}/versions`);
-  return response.data.data as Array<{ version: number; status: string; payload: Record<string, unknown> }>;
+  return response.data.data as Array<{
+    version: number;
+    status: string;
+    payload: Record<string, unknown>;
+    grayPercent: number;
+    grayUserIds: number[];
+  }>;
+}
+
+/** 显式回滚：把历史版本重新发布为生效版本（审计语义与普通发布区分）。 */
+export async function adminRollbackGameRule(key: 'difficulty' | 'genetic', version: number) {
+  const response = await apiClient.post(`/admin/game-rules/${key}/rollback`, { version });
+  return response.data.data;
+}
+
+/** 为草稿版本设置灰度：白名单优先，其余用户按比例命中；percent=0 且白名单为空等价关闭。 */
+export async function adminSetGameRuleGray(
+  key: 'difficulty' | 'genetic',
+  version: number,
+  percent: number,
+  userIds: number[],
+) {
+  const response = await apiClient.put(`/admin/game-rules/${key}/gray`, { version, percent, userIds });
+  return response.data.data as { ruleKey: string; grayVersions: Array<{ version: number; percent: number; userIds: number[] }> };
+}
+
+export async function adminClearGameRuleGray(key: 'difficulty' | 'genetic') {
+  const response = await apiClient.delete(`/admin/game-rules/${key}/gray`);
+  return response.data.data as { ruleKey: string; grayVersions: Array<{ version: number; percent: number; userIds: number[] }> };
 }
 
 /** 一次仿真里的单轮结果；ratio 字段是百分数，四类相加为 100 */
@@ -498,22 +566,24 @@ export interface GameRuleSimulationPoint {
 }
 
 /**
- * 推演难度曲线。传 payload 时用这份「候选规则」模拟（不落库），
- * 不传则用线上生效的规则。
+ * 推演难度曲线。传 payload 时用这份「候选规则」模拟（不落库）；
+ * 传 options.version 时按历史版本模拟；都不传则用线上生效规则。
  */
 export async function adminSimulateGameRule(
   accuracies: number[],
   speeds: number[],
   rounds: number,
   payload?: Record<string, unknown>,
+  options?: { key?: 'difficulty' | 'genetic'; version?: number },
 ) {
   const response = await apiClient.post('/admin/game-rules/simulate', {
     accuracies,
     speeds,
     rounds,
+    ...(options?.version != null ? { key: options.key ?? 'difficulty', version: options.version } : {}),
     ...(payload ? { payload } : {}),
   });
-  return response.data.data as { version: number; curve: GameRuleSimulationPoint[] };
+  return response.data.data as { version: number; activeVersion?: number; curve: GameRuleSimulationPoint[] };
 }
 
 export async function adminCreateSystemDictionary(body: { name: string; description?: string; category?: string; isActive?: boolean }) {

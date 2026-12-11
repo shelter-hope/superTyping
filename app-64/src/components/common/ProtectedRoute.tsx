@@ -9,12 +9,21 @@ interface ProtectedRouteProps {
   requireAdmin?: boolean;
 }
 
+/** 强制改密期间仍可访问的页面：设置页（含 `/settings` 及其应用内别名）与登录/注册页。 */
+const PASSWORD_CHANGE_ALLOWED_PATHS = [
+  '/settings',
+  '/apps/settings',
+  '/apps/typing/settings',
+  '/login',
+  '/register',
+];
+
 export default function ProtectedRoute({
   children,
   requireAuth = false,
   requireAdmin = false,
 }: ProtectedRouteProps) {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, loading, isAdmin, mustChangePassword, signOut } = useAuth();
   const location = useLocation();
 
   // 仅受保护路由等待认证加载；公开页直接渲染，避免登录页/首页双重加载态（F-16）
@@ -22,6 +31,31 @@ export default function ProtectedRoute({
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // 首次登录 / 默认口令：除设置页与登录注册外一律引导改密（后端过滤器同样会拦截业务接口）
+  if (user && mustChangePassword && !PASSWORD_CHANGE_ALLOWED_PATHS.includes(location.pathname)) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="label-mono text-[12px] text-muted-foreground">403 · PASSWORD CHANGE REQUIRED</p>
+        <p className="display-serif text-[18px]">首次登录需要先修改初始密码</p>
+        <p className="max-w-sm text-[13px] leading-[1.8] text-muted-foreground">
+          当前账号仍在使用初始默认密码。为保障账号安全，请先在设置页设置新密码，再用新密码重新登录。
+        </p>
+        <div className="mt-1 flex items-center gap-4">
+          <Link to="/settings" className="text-[13px] underline underline-offset-4">
+            前往设置修改密码
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="text-[13px] text-muted-foreground underline underline-offset-4"
+          >
+            退出登录
+          </button>
+        </div>
       </div>
     );
   }

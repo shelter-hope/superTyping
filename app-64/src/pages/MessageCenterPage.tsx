@@ -13,7 +13,7 @@
  * 版式：纸与墨。信箱式分栏标签页，全部列表为发丝线横线行。
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,7 +24,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useImSocket } from '@/hooks/use-im-socket';
 import type { MessageDTO, FriendRequestDTO } from '@/types/database';
-import { getSystemMessages, getConversations, markMessageAsRead, markNotificationAsRead, setConversationMute } from '@/services/im';
+import { getSystemMessages, getConversations, markMessageAsRead, markNotificationAsRead, markAllSystemMessagesAsRead, setConversationMute } from '@/services/im';
+import { notificationTypeName } from '@/features/im/notificationTypes';
 import { getFriendRequests, handleFriendRequest } from '@/services/friends';
 import { SearchDialog } from '@/features/im/SearchDialog';
 import { CreateGroupDialog } from '@/features/im/GroupDialogs';
@@ -48,10 +49,12 @@ function SectionHead({
   eyebrow,
   title,
   count,
+  action,
 }: {
   eyebrow: string;
   title: string;
   count: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
@@ -59,7 +62,10 @@ function SectionHead({
         <p className="label-mono text-[12px]">{eyebrow}</p>
         <h2 className="mt-1 font-serif text-[17px] leading-none">{title}</h2>
       </div>
-      <span className="mono-num text-[12px] text-muted-foreground">{count}</span>
+      <div className="flex items-center gap-3">
+        <span className="mono-num text-[12px] text-muted-foreground">{count}</span>
+        {action}
+      </div>
     </div>
   );
 }
@@ -78,6 +84,7 @@ export default function MessageCenterPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
 
   // 进入消息中心时拉取数据，保证未读数是最新的。
   // 不再按 pathname 判断：实际路由为 /apps/social/messages（旧 /messages 只是重定向别名），
@@ -176,6 +183,21 @@ export default function MessageCenterPage() {
       loadSystemMessages();
     } catch (error) {
       console.error('标记已读失败:', error);
+    }
+  }
+
+  async function onMarkAllAsRead() {
+    setMarkingAll(true);
+    try {
+      const count = await markAllSystemMessagesAsRead();
+      toast({ title: count > 0 ? `已将 ${count} 条系统消息标为已读` : '没有未读系统消息' });
+      // 已读会同时影响通知表与自助系统私信，重新拉取列表和会话未读，避免红点残留
+      await Promise.all([loadSystemMessages(), loadConversations()]);
+    } catch (error) {
+      console.error('全部已读失败:', error);
+      toast({ title: '操作失败', description: '无法标记全部系统消息', variant: 'destructive' });
+    } finally {
+      setMarkingAll(false);
     }
   }
 
@@ -411,6 +433,18 @@ export default function MessageCenterPage() {
             eyebrow="系统消息 · SYSTEM"
             title="系统通知"
             count={`${systemMessages.length} 条 · ${unreadSystemCount} 条未读`}
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-[12px]"
+                disabled={unreadSystemCount === 0 || markingAll}
+                onClick={onMarkAllAsRead}
+              >
+                {markingAll && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                全部已读
+              </Button>
+            }
           />
           <ScrollArea className="mt-4 h-[60vh] min-h-[320px] border-y border-border sm:h-[520px]">
             {systemMessages.length === 0 ? (
@@ -423,6 +457,11 @@ export default function MessageCenterPage() {
                     className="flex items-start justify-between gap-4 px-1 py-4"
                   >
                     <div className="min-w-0 flex-1">
+                      {message.type === 'notification' && (
+                        <span className="label-mono mb-1 inline-block border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                          {notificationTypeName(message.notificationType)}
+                        </span>
+                      )}
                       <p
                         className={`text-[13px] leading-6 ${
                           message.isRead ? 'text-muted-foreground' : 'text-foreground'

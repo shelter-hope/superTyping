@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/PageState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -27,25 +28,6 @@ function displayName(entry: LeaderboardEntry) {
 
 function entryKey(entry: LeaderboardEntry) {
   return String(entry.recordId ?? entry.entryId ?? entry.userId);
-}
-
-/** 载入态：一个等宽小标签 + 一根扫光细线，不用转圈图标 */
-function LoadingNote({ label }: { label: string }) {
-  return (
-    <div className="mt-10">
-      <div className="flex items-center gap-3">
-        <span className="label-mono text-[12px]">{label}</span>
-        <span className="block h-[1px] w-24 overflow-hidden bg-border">
-          <span className="block h-full w-1/3 animate-loading-sweep bg-foreground" />
-        </span>
-      </div>
-      <div className="mt-8 border-t border-border">
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="h-10 border-b border-border" />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export default function LeaderboardPage() {
@@ -170,7 +152,7 @@ export default function LeaderboardPage() {
   function renderLeaderboard(entries: LeaderboardEntry[]) {
     if (entries.length === 0) {
       return (
-        <p className="border-y border-border py-10 text-[13px] text-muted-foreground">暂无排行数据</p>
+        <EmptyState label="暂无排行数据" />
       );
     }
 
@@ -248,18 +230,21 @@ export default function LeaderboardPage() {
       <PageHeader
         eyebrow="竞技 · RANKING"
         title="排行榜"
-        description="每种模式分别按总分排行，只展示前 50 名。搜索可以定位到榜单里的某一个玩家。"
+        description="每种模式按历史最佳单局总分排行（不限时间），每人每种模式只取最高分那一局；只展示前 50 名。搜索可以定位到榜单里的某一个玩家。"
       />
 
       {loading ? (
-        <LoadingNote label="载入榜单 · LOADING" />
+        <LoadingState label="载入榜单 · LOADING" />
       ) : error ? (
-        <div className="mt-10 border-y border-border py-10 text-center">
-          <p className="text-[13px] text-muted-foreground">榜单加载失败：{error}</p>
-          <Button className="mt-4" variant="outline" size="sm" onClick={() => void loadLeaderboards()}>
-            重试
-          </Button>
-        </div>
+        <ErrorState
+          label="榜单加载失败"
+          error={error}
+          action={
+            <Button variant="outline" size="sm" onClick={() => void loadLeaderboards()}>
+              重试
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">

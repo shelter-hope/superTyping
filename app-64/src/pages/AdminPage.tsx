@@ -17,6 +17,7 @@ import {
   FlaskConical,
   Microscope,
   KeyRound,
+  type LucideIcon,
 } from 'lucide-react';
 import GameRuleManagement from '@/components/admin/GameRuleManagement';
 import UserManagement from '@/components/admin/UserManagement';
@@ -31,71 +32,60 @@ import CharacterStatsOverview from '@/components/admin/CharacterStatsOverview';
 import KeyConfusionManagement from '@/components/admin/KeyConfusionManagement';
 import NotificationManagement from '@/components/admin/NotificationManagement';
 import OperationLogView from '@/components/admin/OperationLogView';
+import ApiKeyManagement from '@/components/admin/ApiKeyManagement';
 import AdvancedConfigManagement from '@/components/admin/AdvancedConfigManagement';
 import LabManagement from '@/components/admin/LabManagement';
 import { adminGetOverview, type AdminOverview } from '@/services/admin';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  ADMIN_DOMAIN_LABELS,
+  ADMIN_DOMAIN_ORDER,
+  ADMIN_TAB_DOMAINS,
+  roleAdminDomains,
+  type AdminTabId,
+} from '@/features/admin/adminDomains';
+import { USER_ROLE_LABELS } from '@/features/auth/roles';
 
-type TabType =
-  | 'dashboard'
-  | 'users'
-  | 'records'
-  | 'monsters'
-  | 'trend'
-  | 'systemParams'
-  | 'systemDicts'
-  | 'leaderboard'
-  | 'charStats'
-  | 'keyConfusion'
-  | 'notifications'
-  | 'advanced'
-  | 'logs'
-  | 'rules'
-  | 'lab';
+interface AdminTab {
+  id: AdminTabId;
+  name: string;
+  icon: LucideIcon;
+}
 
-const TAB_IDS: TabType[] = [
-  'dashboard',
-  'users',
-  'records',
-  'monsters',
-  'trend',
-  'systemParams',
-  'systemDicts',
-  'leaderboard',
-  'charStats',
-  'keyConfusion',
-  'notifications',
-  'advanced',
-  'logs',
-  'rules',
-  'lab',
+const TABS: AdminTab[] = [
+  { id: 'dashboard', name: '数据概览', icon: LayoutDashboard },
+  { id: 'users', name: '用户管理', icon: Users },
+  { id: 'records', name: '游戏记录', icon: FileText },
+  { id: 'monsters', name: '怪物配置', icon: Bug },
+  { id: 'trend', name: 'Dₜ趋势', icon: TrendingUp },
+  { id: 'systemParams', name: '系统参数', icon: SlidersHorizontal },
+  { id: 'apiKeys', name: '开放 API Key', icon: KeyRound },
+  { id: 'advanced', name: '高级配置', icon: Settings2 },
+  { id: 'systemDicts', name: '系统词库', icon: BookOpen },
+  { id: 'leaderboard', name: '排行榜条目', icon: BarChart3 },
+  { id: 'charStats', name: '字符统计', icon: BarChart3 },
+  { id: 'keyConfusion', name: '按键混淆', icon: KeyRound },
+  { id: 'notifications', name: '系统公告', icon: Megaphone },
+  { id: 'logs', name: '操作日志', icon: ScrollText },
+  { id: 'rules', name: '规则引擎', icon: FlaskConical },
+  { id: 'lab', name: '实验室管理', icon: Microscope },
 ];
 
 export default function AdminPage() {
   const [params, setParams] = useSearchParams();
-  const requested = params.get('tab') as TabType | null;
-  const activeTab: TabType = requested && TAB_IDS.includes(requested) ? requested : 'dashboard';
-  function setActiveTab(tab: TabType) {
+  const { profile } = useAuth();
+  // 导航只展示当前角色可访问的分区；服务端仍会按 AdminDomainPolicy 二次校验（前端过滤不作为安全边界）。
+  const allowedDomains = roleAdminDomains(profile?.role);
+  const visibleTabs = TABS.filter((tab) => allowedDomains.includes(ADMIN_TAB_DOMAINS[tab.id]));
+  const requestedTab = params.get('tab') as AdminTabId | null;
+  const activeTab = requestedTab && visibleTabs.some((tab) => tab.id === requestedTab)
+    ? requestedTab
+    : visibleTabs[0]?.id;
+  function setActiveTab(tab: AdminTabId) {
     setParams({ tab });
   }
-
-  const tabs = [
-    { id: 'dashboard' as TabType, name: '数据概览', icon: LayoutDashboard },
-    { id: 'users' as TabType, name: '用户管理', icon: Users },
-    { id: 'records' as TabType, name: '游戏记录', icon: FileText },
-    { id: 'monsters' as TabType, name: '怪物配置', icon: Bug },
-    { id: 'trend' as TabType, name: 'Dₜ趋势', icon: TrendingUp },
-    { id: 'systemParams' as TabType, name: '系统参数', icon: SlidersHorizontal },
-    { id: 'advanced' as TabType, name: '高级配置', icon: Settings2 },
-    { id: 'systemDicts' as TabType, name: '系统词库', icon: BookOpen },
-    { id: 'leaderboard' as TabType, name: '排行榜条目', icon: BarChart3 },
-    { id: 'charStats' as TabType, name: '字符统计', icon: BarChart3 },
-    { id: 'keyConfusion' as TabType, name: '按键混淆', icon: KeyRound },
-    { id: 'notifications' as TabType, name: '系统公告', icon: Megaphone },
-    { id: 'logs' as TabType, name: '操作日志', icon: ScrollText },
-    { id: 'rules' as TabType, name: '规则引擎', icon: FlaskConical },
-    { id: 'lab' as TabType, name: '实验室管理', icon: Microscope },
-  ];
+  const roleLabel = profile?.role ? USER_ROLE_LABELS[profile.role] : null;
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] flex-col md:flex-row">
@@ -106,35 +96,58 @@ export default function AdminPage() {
             <span className="label-mono text-muted-foreground">后台 · ADMIN</span>
           </div>
           <h2 className="mt-3 font-serif text-xl leading-none">管理台</h2>
+          {roleLabel ? (
+            <p className="mt-2 text-[12px] text-muted-foreground">{roleLabel}</p>
+          ) : null}
 
-          <nav className="mt-5 flex gap-1 overflow-x-auto border-t border-border pt-2 md:block md:gap-0 md:overflow-visible">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 items-center gap-2 border-b border-transparent px-2 py-2 text-left text-[13px] transition-colors md:w-full md:justify-between md:px-0 ${
-                    active
-                      ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    {tab.name}
-                  </span>
-                  {active ? <span className="text-[12px] text-accent">●</span> : null}
-                </button>
-              );
-            })}
+          <nav className="mt-5 space-y-3 border-t border-border pt-3 md:space-y-4">
+            {ADMIN_DOMAIN_ORDER.filter((domain) => allowedDomains.includes(domain)).map((domain) => (
+              <div key={domain}>
+                <p className="label-mono text-[11px] text-muted-foreground">
+                  {ADMIN_DOMAIN_LABELS[domain]}
+                </p>
+                <div className="mt-1 flex gap-1 overflow-x-auto md:block">
+                  {visibleTabs
+                    .filter((tab) => ADMIN_TAB_DOMAINS[tab.id] === domain)
+                    .map((tab) => {
+                      const Icon = tab.icon;
+                      const active = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`flex shrink-0 items-center gap-2 border-b border-transparent px-2 py-2 text-left text-[13px] transition-colors md:w-full md:justify-between md:px-0 ${
+                            active
+                              ? 'text-foreground'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            {tab.name}
+                          </span>
+                          {active ? <span className="text-[12px] text-accent">●</span> : null}
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-8 md:px-10">
+        {activeTab === undefined ? (
+          <div className="border border-border px-6 py-10">
+            <p className="label-mono text-muted-foreground">访问受限</p>
+            <h1 className="mt-2 font-serif text-2xl">当前账号没有后台分区权限</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              请联系超级管理员分配平台管理、内容运营或数据分析角色。
+            </p>
+          </div>
+        ) : null}
         {activeTab === 'dashboard' && <DashboardView />}
         {activeTab === 'users' && <UserManagement />}
         {activeTab === 'records' && <GameRecordManagement />}
@@ -146,6 +159,7 @@ export default function AdminPage() {
           </div>
         )}
         {activeTab === 'systemParams' && <SystemParamsManagement />}
+        {activeTab === 'apiKeys' && <ApiKeyManagement />}
         {activeTab === 'advanced' && <AdvancedConfigManagement />}
         {activeTab === 'systemDicts' && <SystemDictionaryManagement />}
         {activeTab === 'leaderboard' && <LeaderboardManagement />}

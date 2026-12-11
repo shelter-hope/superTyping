@@ -233,6 +233,12 @@ export async function markNotificationAsRead(notificationId: number): Promise<bo
   return response.data.data;
 }
 
+/** 系统消息全部已读（通知表 + 自发自收系统私信），返回实际置读条数。 */
+export async function markAllSystemMessagesAsRead(): Promise<number> {
+  const response = await apiClient.post('/messages/system/read-all');
+  return response.data.data ?? 0;
+}
+
 export async function markAsReadByFriend(friendId: number): Promise<boolean> {
   const response = await apiClient.post('/messages/read-by-friend', null, {
     params: { friendId },

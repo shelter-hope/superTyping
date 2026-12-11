@@ -1,4 +1,5 @@
 import type { GameRecordUploadResult } from '@/services/game';
+import type { RoundComparison } from '@/services/stats';
 import type { CharacterStat, GameStats } from '@/game/types';
 import ErrorDistributionChart from '@/components/stats/ErrorDistributionChart';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,8 @@ interface GameResultViewProps {
   stats: GameStats;
   characterStats: CharacterStat[];
   uploadResult: GameRecordUploadResult | null;
+  comparison: RoundComparison | null;
+  comparisonLoading: boolean;
   showDetailedResult: boolean;
   onShowDetails: () => void;
   onBackToSummary: () => void;
@@ -102,10 +105,144 @@ function CharacterRanking({ title, note, stats, mode }: { title: string; note: s
   );
 }
 
+function formatMetric(value: number | null | undefined, digits: number): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  return digits > 0 ? value.toFixed(digits) : Math.round(value).toString();
+}
+
+function formatDelta(value: number, digits: number): string {
+  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
+}
+
+function deltaTone(value: number): string {
+  return value > 0 ? 'text-success' : value < 0 ? 'text-accent' : 'text-muted-foreground';
+}
+
+function HistoryRow({
+  label,
+  current,
+  avg,
+  best,
+  digits,
+}: {
+  label: string;
+  current?: number | null;
+  avg?: number | null;
+  best?: number | null;
+  digits: number;
+}) {
+  const delta = current != null && avg != null ? current - avg : null;
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="mono-num">
+        均值 {formatMetric(avg, digits)}
+        <span className="ml-2 text-muted-foreground">最佳 {formatMetric(best, digits)}</span>
+        {delta != null ? <span className={`ml-3 ${deltaTone(delta)}`}>{formatDelta(delta, digits)}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+function DeltaRow({
+  label,
+  current,
+  baseline,
+  digits,
+}: {
+  label: string;
+  current?: number | null;
+  baseline?: number | null;
+  digits: number;
+}) {
+  const delta = current != null && baseline != null ? current - baseline : null;
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="mono-num">
+        {formatMetric(baseline, digits)}
+        {delta != null ? <span className={`ml-3 ${deltaTone(delta)}`}>{formatDelta(delta, digits)}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+/** 结算页对比：本局 vs 本人同模式历史 vs 同水平（准确率相近）玩家；都无数据时不占位。 */
+function ComparisonSection({ comparison }: { comparison: RoundComparison }) {
+  const historyGames = comparison.historyGames ?? 0;
+  const peerGames = comparison.peerGames ?? 0;
+  if (historyGames === 0 && peerGames === 0) {
+    return null;
+  }
+  return (
+    <section className="mt-4 border border-border">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-3">
+        <span className="label-mono text-muted-foreground">对比 · COMPARISON</span>
+        <span className="label-mono text-muted-foreground">本局 vs 历史 vs 同水平</span>
+      </div>
+      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="px-5 py-4">
+          <div className="label-mono text-muted-foreground">
+            个人历史 · 同模式{historyGames > 0 ? ` · ${historyGames} 局` : ''}
+          </div>
+          {historyGames > 0 ? (
+            <div className="mt-3 space-y-2">
+              <HistoryRow
+                label="得分"
+                current={comparison.currentScore}
+                avg={comparison.historyAvgScore}
+                best={comparison.historyBestScore}
+                digits={0}
+              />
+              <HistoryRow
+                label="速度 CPM"
+                current={comparison.currentAvgSpeed}
+                avg={comparison.historyAvgSpeed}
+                best={comparison.historyBestSpeed}
+                digits={0}
+              />
+              <HistoryRow
+                label="准确率 %"
+                current={comparison.currentAvgAccuracy}
+                avg={comparison.historyAvgAccuracy}
+                best={comparison.historyBestAccuracy}
+                digits={1}
+              />
+            </div>
+          ) : (
+            <p className="mt-3 text-[13px] leading-6 text-muted-foreground">这是本模式的第一局，暂无历史均值。</p>
+          )}
+        </div>
+        <div className="px-5 py-4">
+          <div className="label-mono text-muted-foreground">
+            同水平玩家{peerGames > 0 ? ` · 近 30 天 ${peerGames} 局` : ''}
+          </div>
+          {peerGames > 0 ? (
+            <>
+              <div className="mt-3 space-y-2">
+                <DeltaRow label="平均得分" current={comparison.currentScore} baseline={comparison.peerAvgScore} digits={0} />
+                <DeltaRow label="平均速度 CPM" current={comparison.currentAvgSpeed} baseline={comparison.peerAvgSpeed} digits={0} />
+                <DeltaRow label="平均准确率 %" current={comparison.currentAvgAccuracy} baseline={comparison.peerAvgAccuracy} digits={1} />
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+                口径：同模式、准确率相差 ≤ {formatMetric(comparison.peerAccuracyBand, 0)} 个百分点、近 30 天、排除本人；右侧为本局差值。
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 text-[13px] leading-6 text-muted-foreground">样本不足，暂无同水平对比。</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function GameResultView({
   stats,
   characterStats,
   uploadResult,
+  comparison,
+  comparisonLoading,
   showDetailedResult,
   onShowDetails,
   onBackToSummary,
@@ -141,6 +278,12 @@ export function GameResultView({
         <div className="mt-8">
           <SummaryRow stats={stats} difficulty={difficulty} />
         </div>
+
+        {comparisonLoading ? (
+          <p className="mt-3 text-[12px] text-muted-foreground">正在对比历史与同水平玩家…</p>
+        ) : comparison ? (
+          <ComparisonSection comparison={comparison} />
+        ) : null}
 
         <section className="mt-8 border border-border">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-3">

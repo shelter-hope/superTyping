@@ -1,9 +1,11 @@
 // 历史趋势页面 - 使用后端统计接口
 import { useEffect, useState } from 'react';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
+import { EmptyState, LoadingState } from '@/components/common/PageState';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { getErrorComparison, getRoundTrend, getTrainingSuggestions, getTrendData } from '@/services/stats';
+import { getErrorComparison, getPeriodComparison, getRoundTrend, getTrainingSuggestions, getTrendData } from '@/services/stats';
+import type { PeriodComparison } from '@/services/stats';
 import { roundTrendPointsToChartData, trendPointsToChartData } from '@/utils/trendData';
 import type { ChartDataPoint } from '@/utils/trendData';
 import { formatNum } from '@/utils';
@@ -41,25 +43,6 @@ const GRANULARITIES: Array<{ value: Granularity; label: string }> = [
   { value: 'round', label: '逐局' },
 ];
 
-/** 载入态：一个等宽小标签 + 一根扫光细线，不用转圈图标 */
-function LoadingNote({ label }: { label: string }) {
-  return (
-    <div className="mt-10">
-      <div className="flex items-center gap-3">
-        <span className="label-mono text-[12px]">{label}</span>
-        <span className="block h-[1px] w-24 overflow-hidden bg-border">
-          <span className="block h-full w-1/3 animate-loading-sweep bg-foreground" />
-        </span>
-      </div>
-      <div className="mt-8 border-t border-border">
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="h-10 border-b border-border" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function TrendsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -69,6 +52,8 @@ export default function TrendsPage() {
   const [thisWeekErrors, setThisWeekErrors] = useState(0);
   const [lastWeekErrors, setLastWeekErrors] = useState(0);
   const [trainingSuggestion, setTrainingSuggestion] = useState<TrainingSuggestion | null>(null);
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const [periodComparison, setPeriodComparison] = useState<PeriodComparison | null>(null);
 
   const userId = user?.userId;
 
@@ -84,6 +69,12 @@ export default function TrendsPage() {
       loadTrainingSuggestion();
     }
   }, [userId]);
+
+  useEffect(() => {
+    if (userId != null) {
+      loadPeriodComparison(period);
+    }
+  }, [userId, period]);
 
   async function loadChartData(range: TimeRange, mode: Granularity) {
     if (userId == null) return;
@@ -129,6 +120,29 @@ export default function TrendsPage() {
     }
   }
 
+  async function loadPeriodComparison(value: 'week' | 'month') {
+    if (userId == null) return;
+    try {
+      const res = await getPeriodComparison(userId, value);
+      setPeriodComparison(res ?? null);
+    } catch (error) {
+      console.error('加载周期对比失败:', error);
+      setPeriodComparison(null);
+    }
+  }
+
+  function deltaText(value: number | undefined, digits: number, unit = '') {
+    if (value == null) return '—';
+    const sign = value > 0 ? '+' : '';
+    return `${sign}${value.toFixed(digits)}${unit}`;
+  }
+
+  function deltaTone(value: number | undefined, lowerIsBetter = false) {
+    if (!value) return 'text-muted-foreground';
+    const bad = lowerIsBetter ? value > 0 : value < 0;
+    return bad ? 'text-accent' : 'text-foreground';
+  }
+
   const suggestion = trainingSuggestion;
   const focusChars = suggestion?.focusChars?.slice(0, 10) ?? [];
   const hasSuggestion =
@@ -140,6 +154,39 @@ export default function TrendsPage() {
   const hasCharts = chartData.length > 0;
   const recentPoints = chartData.slice(-8).reverse();
   const currentRange = RANGES.find((range) => range.value === timeRange) ?? RANGES[1];
+
+  const periodRows = periodComparison
+    ? [
+        {
+          label: '平均速度',
+          current: `${formatNum(periodComparison.currentAvgSpeed, 1)} 字符/分`,
+          previous: `${formatNum(periodComparison.previousAvgSpeed, 1)} 字符/分`,
+          delta: deltaText(periodComparison.speedDelta, 1),
+          deltaClass: deltaTone(periodComparison.speedDelta),
+        },
+        {
+          label: '平均准确率',
+          current: `${formatNum(periodComparison.currentAvgAccuracy, 1)}%`,
+          previous: `${formatNum(periodComparison.previousAvgAccuracy, 1)}%`,
+          delta: deltaText(periodComparison.accuracyDelta, 1, '%'),
+          deltaClass: deltaTone(periodComparison.accuracyDelta),
+        },
+        {
+          label: '错字数',
+          current: `${periodComparison.currentErrors ?? 0}`,
+          previous: `${periodComparison.previousErrors ?? 0}`,
+          delta: deltaText(periodComparison.errorsDelta, 0),
+          deltaClass: deltaTone(periodComparison.errorsDelta, true),
+        },
+        {
+          label: '最佳积分',
+          current: `${periodComparison.currentBestScore ?? 0}`,
+          previous: `${periodComparison.previousBestScore ?? 0}`,
+          delta: deltaText(periodComparison.bestScoreDelta, 0),
+          deltaClass: deltaTone(periodComparison.bestScoreDelta),
+        },
+      ]
+    : [];
 
   return (
     <PageBody>
@@ -154,7 +201,7 @@ export default function TrendsPage() {
           请先登录后查看趋势分析
         </p>
       ) : loading && chartData.length === 0 ? (
-        <LoadingNote label="载入趋势 · LOADING" />
+        <LoadingState label="载入趋势 · LOADING" />
       ) : (
         <>
           {suggestion && hasSuggestion ? (
@@ -226,6 +273,83 @@ export default function TrendsPage() {
               </div>
             </section>
           ) : null}
+
+          <section className="mt-12 border-t border-border pt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <h2 className="font-serif text-xl leading-none">周期对比</h2>
+                <span className="label-mono text-[12px]">PERIODS</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex border border-border">
+                  {(['week', 'month'] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-pressed={period === item}
+                      onClick={() => setPeriod(item)}
+                      className={`px-3 py-1 text-[12px] transition-colors ${
+                        period === item
+                          ? 'bg-foreground text-background'
+                          : 'bg-background text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {item === 'week' ? '本周' : '本月'}
+                    </button>
+                  ))}
+                </div>
+                <span className="label-mono text-[12px]">
+                  {periodComparison?.currentStartDate ?? '—'} 至 {periodComparison?.currentEndDate ?? '—'}
+                </span>
+              </div>
+            </div>
+
+            {periodComparison ? (
+              <>
+                <div className="hidden grid-cols-[minmax(0,1fr)_8rem_8rem_5rem] items-center gap-4 border-b border-border py-2 md:grid">
+                  <span className="label-mono text-[12px]">指标</span>
+                  <span className="label-mono text-[12px] text-right">
+                    {periodComparison.currentLabel ?? '本期'}
+                  </span>
+                  <span className="label-mono text-[12px] text-right">
+                    {periodComparison.previousLabel ?? '上期'}
+                  </span>
+                  <span className="label-mono text-[12px] text-right">变化</span>
+                </div>
+
+                <dl className="divide-y divide-border border-b border-border">
+                  {periodRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5 md:grid-cols-[minmax(0,1fr)_8rem_8rem_5rem] md:items-center"
+                    >
+                      <dt className="text-[13px]">{row.label}</dt>
+                      <dd className="mono-num text-right text-[13px]">
+                        <span className="text-[12px] text-muted-foreground md:hidden">本期 </span>
+                        {row.current}
+                      </dd>
+                      <dd className="mono-num hidden text-right text-[13px] text-muted-foreground md:block">
+                        {row.previous}
+                      </dd>
+                      <dd className={`mono-num text-right text-[13px] ${row.deltaClass}`}>
+                        <span className="text-[12px] text-muted-foreground md:hidden">
+                          上期 {row.previous} ·{' '}
+                        </span>
+                        {row.delta}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-3 text-[12px] text-muted-foreground">
+                  本期 {periodComparison.currentGames ?? 0} 局 · 上期 {periodComparison.previousGames ?? 0} 局；
+                  变化 = 本期 - 上期，错字下降记为改善。
+                </p>
+              </>
+            ) : (
+              <p className="text-[13px] text-muted-foreground">周期对比暂无数据</p>
+            )}
+          </section>
 
           <section className="mt-12 border-t border-border pt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
@@ -339,9 +463,7 @@ export default function TrendsPage() {
                     </section>
                   </div>
                 ) : (
-                  <p className="border-t border-border pt-8 text-[13px] text-muted-foreground">
-                    该时间范围内暂无数据
-                  </p>
+                  <EmptyState label="该时间范围内暂无数据" />
                 )}
               </TabsContent>
             </Tabs>

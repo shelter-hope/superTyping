@@ -41,6 +41,8 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { isAdminRole, USER_ROLE_LABELS } from '@/features/auth/roles';
 import { Search, Edit, Trash2, Shield, ShieldOff, Loader2, Ban, CircleCheck } from 'lucide-react';
 import UserAvatar from '@/components/profile/UserAvatar';
 
@@ -55,6 +57,8 @@ export default function UserManagement() {
   const [statusFilter, setStatusFilter] = useState<'all' | '1' | '0'>('all');
   const [editForm, setEditForm] = useState({ nickname: '', signature: '', role: 'user' as UserRole });
   const { toast } = useToast();
+  // 角色分配只开放给超级管理员；平台管理员可维护资料与状态，但不能提权。
+  const { isSuperAdmin } = useAuth();
 
   useEffect(() => {
     loadUsers();
@@ -122,12 +126,13 @@ export default function UserManagement() {
   }
 
   async function handleToggleRole(user: Profile) {
-    const newRole: UserRole = user.role === 'admin' ? 'user' : 'admin';
+    const makeAdmin = !isAdminRole(user.role);
+    const newRole: UserRole = makeAdmin ? 'admin' : 'user';
     try {
       await adminUpdateUserRole(user.userId, newRole);
       toast({
         title: '角色已更新',
-        description: `用户 ${user.username} 已${newRole === 'admin' ? '设为' : '取消'}管理员`,
+        description: `用户 ${user.username} 已${makeAdmin ? '设为' : '取消'}管理员`,
       });
       loadUsers();
     } catch (error) {
@@ -242,8 +247,8 @@ export default function UserManagement() {
                       <TableCell className="font-medium">{user.username}</TableCell>
                       <TableCell>{user.nickname || '-'}</TableCell>
                       <TableCell>
-                        <span className={user.role === 'admin' ? 'text-primary font-medium' : ''}>
-                          {user.role === 'admin' ? '管理员' : '普通用户'}
+                        <span className={isAdminRole(user.role) ? 'text-primary font-medium' : ''}>
+                          {USER_ROLE_LABELS[user.role]}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -267,9 +272,11 @@ export default function UserManagement() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            title={isAdminRole(user.role) ? '取消管理员身份' : '设为超级管理员'}
+                            disabled={!isSuperAdmin}
                             onClick={() => handleToggleRole(user)}
                           >
-                            {user.role === 'admin' ? (
+                            {isAdminRole(user.role) ? (
                               <ShieldOff className="w-4 h-4" />
                             ) : (
                               <Shield className="w-4 h-4" />
@@ -279,7 +286,7 @@ export default function UserManagement() {
                             variant="ghost"
                             size="sm"
                             title={user.status === 0 ? '启用账号' : '禁用账号'}
-                            disabled={user.role === 'admin' && user.status !== 0}
+                            disabled={isAdminRole(user.role) && user.status !== 0}
                             onClick={() => handleToggleStatus(user)}
                           >
                             {user.status === 0 ? (
@@ -371,18 +378,27 @@ export default function UserManagement() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="role">角色</Label>
-                <Select
-                  value={editForm.role}
-                  onValueChange={(value) => setEditForm({ ...editForm, role: value as UserRole })}
-                >
-                  <SelectTrigger id="role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="user">普通用户</SelectItem>
-                    <SelectItem value="admin">管理员</SelectItem>
-                  </SelectContent>
-                </Select>
+                {isSuperAdmin ? (
+                  <Select
+                    value={editForm.role}
+                    onValueChange={(value) => setEditForm({ ...editForm, role: value as UserRole })}
+                  >
+                    <SelectTrigger id="role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">{USER_ROLE_LABELS.user}</SelectItem>
+                      <SelectItem value="admin">{USER_ROLE_LABELS.admin}</SelectItem>
+                      <SelectItem value="platform_admin">{USER_ROLE_LABELS.platform_admin}</SelectItem>
+                      <SelectItem value="content_admin">{USER_ROLE_LABELS.content_admin}</SelectItem>
+                      <SelectItem value="data_admin">{USER_ROLE_LABELS.data_admin}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="border border-border px-3 py-2 text-sm text-muted-foreground">
+                    {USER_ROLE_LABELS[editingUser?.role ?? 'user']}（仅超级管理员可调整角色）
+                  </p>
+                )}
               </div>
             </div>
             <DialogFooter>

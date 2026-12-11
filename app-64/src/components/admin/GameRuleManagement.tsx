@@ -7,10 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
+  adminClearGameRuleGray,
   adminGetGameRule,
   adminGetGameRuleVersions,
   adminPublishGameRule,
+  adminRollbackGameRule,
   adminSaveGameRuleDraft,
+  adminSetGameRuleGray,
 } from '@/services/admin';
 import {
   difficultyFieldGroups,
@@ -24,13 +27,18 @@ import {
 const SELECT_CLASS =
   'flex h-10 w-full rounded-[2px] border border-border bg-transparent px-3 py-2 text-[14px] text-foreground outline-none transition-[border-color] hover:border-foreground/35 focus-visible:border-foreground';
 
+type VersionRow = { version: number; status: string; grayPercent: number; grayUserIds: number[] };
+type GrayInput = { percent: string; userIds: string };
+
 export default function GameRuleManagement() {
   const { toast } = useToast();
-  const [versions, setVersions] = useState<Array<{ version: number; status: string }>>([]);
+  const [versions, setVersions] = useState<VersionRow[]>([]);
+  const [grayInputs, setGrayInputs] = useState<Record<number, GrayInput>>({});
   const difficultyForm = useForm<DifficultyRuleInput, unknown, DifficultyRuleForm>({
     resolver: zodResolver(difficultyRuleSchema),
   });
   const geneticForm = useForm<GeneticRuleForm>({ resolver: zodResolver(geneticRuleSchema) });
+  const activeVersion = versions.find((row) => row.status === 'active')?.version;
 
   useEffect(() => {
     void reload();
@@ -50,7 +58,16 @@ export default function GameRuleManagement() {
       ]);
       difficultyForm.reset(difficulty.payload as DifficultyRuleForm);
       geneticForm.reset(genetic.payload as GeneticRuleForm);
-      setVersions(history.map((row) => ({ version: row.version, status: row.status })));
+      setVersions(history.map((row) => ({
+        version: row.version,
+        status: row.status,
+        grayPercent: row.grayPercent ?? 0,
+        grayUserIds: row.grayUserIds ?? [],
+      })));
+      setGrayInputs(Object.fromEntries(history.map((row) => [
+        row.version,
+        { percent: String(row.grayPercent ?? 0), userIds: (row.grayUserIds ?? []).join(',') },
+      ])));
     } catch (error) {
       reportError('规则加载失败', error);
     }
@@ -82,6 +99,49 @@ export default function GameRuleManagement() {
       await reload();
     } catch (error) {
       reportError('发布失败', error);
+    }
+  }
+
+  async function rollback(version: number) {
+    try {
+      await adminRollbackGameRule('difficulty', version);
+      toast({ title: '已回滚', description: `难度规则已回滚到 v${version}` });
+      await reload();
+    } catch (error) {
+      reportError('回滚失败', error);
+    }
+  }
+
+  function updateGrayInput(version: number, patch: Partial<GrayInput>) {
+    setGrayInputs((current) => {
+      const existing = current[version] ?? { percent: '0', userIds: '' };
+      return { ...current, [version]: { ...existing, ...patch } };
+    });
+  }
+
+  async function saveGray(version: number) {
+    const input = grayInputs[version] ?? { percent: '0', userIds: '' };
+    const percent = Math.max(0, Math.min(100, Number(input.percent) || 0));
+    const userIds = input.userIds
+      .split(',')
+      .map((item) => Number(item.trim()))
+      .filter((item) => Number.isInteger(item) && item > 0);
+    try {
+      await adminSetGameRuleGray('difficulty', version, percent, userIds);
+      toast({ title: '灰度已设置', description: `v${version}：比例 ${percent}%，白名单 ${userIds.length} 人` });
+      await reload();
+    } catch (error) {
+      reportError('灰度设置失败', error);
+    }
+  }
+
+  async function clearGray() {
+    try {
+      await adminClearGameRuleGray('difficulty');
+      toast({ title: '已关闭灰度', description: '所有用户回到生效版本' });
+      await reload();
+    } catch (error) {
+      reportError('关闭灰度失败', error);
     }
   }
 
@@ -192,27 +252,74 @@ export default function GameRuleManagement() {
         <CardHeader>
           <CardTitle>版本与回滚</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {versions.map((version) => (
-            <div
-              key={version.version}
-              className="flex items-center justify-between gap-2 border-b border-border px-1 py-2 last:border-b-0"
-            >
-              <span className="mono-num text-sm">
-                v{version.version} · {version.status}
-              </span>
-              <Button size="sm" variant="outline" onClick={() => void publish(version.version)}>
-                发布此版本
-              </Button>
-            </div>
-          ))}
+        <CardContent className="space-y-3">
+          {versions.map((version) => {
+            const isActive = version.status === 'active';
+            const isOlder = activeVersion != null && version.version < activeVersion;
+            const input = grayInputs[version.version] ?? { percent: '0', userIds: '' };
+            return (
+              <div key={version.version} className="space-y-2 border-b border-border px-1 py-3 last:border-b-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="mono-num text-sm">
+                    v{version.version} · {version.status}
+                    {version.grayPercent > 0 || version.grayUserIds.length > 0
+                      ? ` · 灰度 ${version.grayPercent}% / ${version.grayUserIds.length} 人`
+                      : ''}
+                  </span>
+                  {isActive ? (
+                    <span className="label-mono">当前生效</span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void (isOlder ? rollback(version.version) : publish(version.version))}
+                    >
+                      {isOlder ? '回滚至此' : '发布此版本'}
+                    </Button>
+                  )}
+                </div>
+                {!isActive && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="space-y-1 text-sm">
+                      <span className="block text-[12px] text-muted-foreground">灰度比例 %</span>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        className="h-8 w-24"
+                        value={input.percent}
+                        onChange={(event) => updateGrayInput(version.version, { percent: event.target.value })}
+                      />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                      <span className="block text-[12px] text-muted-foreground">白名单用户 ID（逗号分隔）</span>
+                      <Input
+                        className="h-8 w-56"
+                        value={input.userIds}
+                        onChange={(event) => updateGrayInput(version.version, { userIds: event.target.value })}
+                      />
+                    </label>
+                    <Button size="sm" variant="outline" onClick={() => void saveGray(version.version)}>
+                      设置灰度
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
           {versions.length === 0 && (
             <p className="text-sm text-muted-foreground">还没有已保存的版本。未发布时游戏使用代码默认值。</p>
           )}
+          <Button size="sm" variant="ghost" onClick={() => void clearGray()}>
+            关闭全部灰度
+          </Button>
         </CardContent>
       </Card>
 
-      <RuleSimulator getDraftPayload={() => difficultyForm.getValues() as Record<string, unknown>} />
+      <RuleSimulator
+        getDraftPayload={() => difficultyForm.getValues() as Record<string, unknown>}
+        versions={versions.map((row) => ({ version: row.version, status: row.status }))}
+      />
     </div>
   );
 }

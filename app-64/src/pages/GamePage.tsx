@@ -10,6 +10,7 @@ import { useGameConfig } from '@/contexts/GameConfigContext';
 import { GameResultView } from '@/features/game/components/GameResultView';
 import { useFullscreen } from '@/features/game/hooks/useFullscreen';
 import { useGameSession } from '@/features/game/hooks/useGameSession';
+import { useRoundComparison } from '@/features/game/hooks/useRoundComparison';
 import { GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH } from '@/features/game/utils/gameRuntime';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,6 +27,7 @@ export default function GamePage() {
   }, [navigate]);
 
   const session = useGameSession({ user, config, onAuthRequired: handleAuthRequired });
+  const { comparison, loading: comparisonLoading } = useRoundComparison(session.uploadResult?.recordId);
 
   const handleToggleFullscreen = useCallback(async () => {
     try {
@@ -54,6 +56,8 @@ export default function GamePage() {
         stats={session.stats}
         characterStats={session.characterStats}
         uploadResult={session.uploadResult}
+        comparison={comparison}
+        comparisonLoading={comparisonLoading}
         showDetailedResult={session.showDetailedResult}
         onShowDetails={() => session.setShowDetailedResult(true)}
         onBackToSummary={() => session.setShowDetailedResult(false)}

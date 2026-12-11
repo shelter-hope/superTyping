@@ -1,6 +1,6 @@
 // 准备页面 - 游戏配置（页面只做装配：模式 / 字符 / 词库 / 推荐 / 开局）
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useGameConfig } from '@/contexts/GameConfigContext';
 import { getGameRecommend } from '@/services/game';
@@ -30,7 +30,11 @@ export default function PreparePage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { dictionaries, systemDictionaries } = usePrepareDictionaries(user?.userId);
-  const [selectedDictId, setSelectedDictId] = useState<string>('');
+  // 专项训练包跳转时带 ?dict=recommend：确保推荐词库被选中，用户只需确认开局
+  const [searchParams] = useSearchParams();
+  const [selectedDictId, setSelectedDictId] = useState<string>(
+    searchParams.get('dict') === 'recommend' ? 'recommend' : '',
+  );
   const [selectedSystemDictId, setSelectedSystemDictId] = useState<string>('');
   const [recommendLoading, setRecommendLoading] = useState(false);
   const { loadCharTypesForMode, persistCharTypes } = useCharTypePreference(

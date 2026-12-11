@@ -9,16 +9,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { AdminDataTable, type AdminColumn } from '@/components/admin/AdminDataTable';
 import { useAdminQuery } from '@/features/admin/useAdminQuery';
+import { NOTIFICATION_TYPE_NAMES } from '@/features/im/notificationTypes';
 import { Loader2, Search, Send, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-const TYPE_NAMES: Record<number, string> = {
-  1: '好友申请',
-  2: '系统公告',
-  3: '游戏奖励',
-  4: '任务提醒',
-  5: '异常通知',
-};
 
 export default function NotificationManagement() {
   const [title, setTitle] = useState('');
@@ -92,7 +86,7 @@ export default function NotificationManagement() {
     {
       key: 'notificationType',
       header: '类型',
-      cell: (n) => TYPE_NAMES[n.notificationType] ?? n.notificationType,
+      cell: (n) => NOTIFICATION_TYPE_NAMES[n.notificationType] ?? n.notificationType,
     },
     { key: 'notificationTitle', header: '标题', cell: (n) => <span className="font-medium">{n.notificationTitle}</span> },
     {

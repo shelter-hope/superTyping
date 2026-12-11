@@ -15,6 +15,8 @@ export const labApp: WorkbenchAppManifest = {
   homePath: '/apps/lab',
   // 独立「实验室」分组；实验快照不涉敏感数据域，故不声明 permissions
   category: 'lab',
+  // 实验能力：生产构建默认不注册路由、不进入启动台，需 VITE_ENABLE_EXPERIMENTS=true 开启
+  experimental: true,
   routes: [
     { path: '', name: '实验台', element: LabPage, appNav: true },
     { path: 'history', name: '历史', element: LabHistoryPage, requireAuth: true, appNav: true },

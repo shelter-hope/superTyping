@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import ParallaxScene from '@/components/common/ParallaxScene';
+import FirstRunGuide from '@/components/common/FirstRunGuide';
 import { ArrowRight } from 'lucide-react';
 import { KEYS, MECHANICS, MODES, MONSTERS } from '@/features/home/content';
 
@@ -12,6 +13,8 @@ export default function HomePage() {
 
   return (
     <div className="overflow-hidden">
+      <FirstRunGuide />
+
       {/* ─── 主视觉 ─── */}
       <section className="relative">
         <ParallaxScene className="pointer-events-none absolute inset-0 hidden lg:block" />
