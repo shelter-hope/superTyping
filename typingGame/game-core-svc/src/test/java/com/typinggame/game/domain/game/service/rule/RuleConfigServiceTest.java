@@ -3,6 +3,7 @@ package com.typinggame.game.domain.game.service.rule;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.game.domain.game.entity.GameRuleConfig;
 import com.typinggame.game.domain.game.repository.GameRuleConfigRepository;
+import com.typinggame.game.support.rule.RuleConfigInvalidationPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -24,11 +29,12 @@ class RuleConfigServiceTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final GameRuleConfigRepository repository = mock(GameRuleConfigRepository.class);
+    private final RuleConfigInvalidationPublisher invalidationPublisher = mock(RuleConfigInvalidationPublisher.class);
     private RuleConfigService service;
 
     @BeforeEach
     void setUp() {
-        service = new RuleConfigService(repository, objectMapper);
+        service = new RuleConfigService(repository, objectMapper, invalidationPublisher);
     }
 
     @Test
@@ -47,6 +53,7 @@ class RuleConfigServiceTest {
         assertEquals(0, draft.getGrayPercent());
         assertNull(draft.getGrayUserIds());
         assertEquals(99, draft.getUpdateId());
+        verify(invalidationPublisher).publish("difficulty");
     }
 
     @Test
@@ -147,6 +154,41 @@ class RuleConfigServiceTest {
         assertTrue(result.containsKey("curve"));
         assertThrows(IllegalArgumentException.class,
                 () -> service.simulateVersion("genetic", 3, List.of(), List.of(), 3));
+    }
+
+    @Test
+    void evictAllForcesReloadOnNextRead() throws Exception {
+        GameRuleConfig active = rule(1L, 1, "active", difficulty(0.9), 0, null);
+        when(repository.findFirstByRuleKeyAndStatusOrderByVersionDesc("difficulty", "active"))
+                .thenReturn(Optional.of(active));
+
+        service.difficultyFor(null);
+        service.evict(RuleConfigInvalidationPublisher.ALL);
+        service.difficultyFor(null);
+
+        verify(repository, times(2)).findFirstByRuleKeyAndStatusOrderByVersionDesc("difficulty", "active");
+    }
+
+    @Test
+    void evictIgnoresUnknownKey() {
+        when(repository.findFirstByRuleKeyAndStatusOrderByVersionDesc("difficulty", "active"))
+                .thenReturn(Optional.empty());
+
+        service.difficultyFor(null);
+        service.evict("unknown");
+        service.difficultyFor(null);
+
+        verify(repository, times(1)).findFirstByRuleKeyAndStatusOrderByVersionDesc("difficulty", "active");
+    }
+
+    @Test
+    void refreshBroadcastsFullInvalidation() {
+        when(repository.findFirstByRuleKeyAndStatusOrderByVersionDesc(anyString(), eq("active")))
+                .thenReturn(Optional.empty());
+
+        service.refresh();
+
+        verify(invalidationPublisher).publish(RuleConfigInvalidationPublisher.ALL);
     }
 
     private String difficulty(double targetAccuracy) throws Exception {

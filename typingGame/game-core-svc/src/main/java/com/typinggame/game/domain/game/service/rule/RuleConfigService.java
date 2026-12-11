@@ -5,11 +5,14 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.typinggame.game.domain.game.entity.GameRuleConfig;
 import com.typinggame.game.domain.game.repository.GameRuleConfigRepository;
+import com.typinggame.game.support.rule.RuleConfigInvalidationPublisher;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -32,13 +35,16 @@ public class RuleConfigService implements RuleConfigProvider {
 
     private final GameRuleConfigRepository repository;
     private final ObjectMapper objectMapper;
+    private final RuleConfigInvalidationPublisher invalidationPublisher;
     private final Cache<String, ActiveRule> cache = Caffeine.newBuilder().maximumSize(16).build();
     /** 灰度候选缓存：命中后不再每轮查库；发布/调整灰度时整体失效。 */
     private final Cache<String, List<GrayCandidate>> grayCache = Caffeine.newBuilder().maximumSize(16).build();
 
-    public RuleConfigService(GameRuleConfigRepository repository, ObjectMapper objectMapper) {
+    public RuleConfigService(GameRuleConfigRepository repository, ObjectMapper objectMapper,
+                             RuleConfigInvalidationPublisher invalidationPublisher) {
         this.repository = repository;
         this.objectMapper = objectMapper;
+        this.invalidationPublisher = invalidationPublisher;
     }
 
     @PostConstruct
@@ -181,8 +187,7 @@ public class RuleConfigService implements RuleConfigProvider {
         row.setUpdateId(userId);
         row.setUpdateTime(new Date());
         repository.save(row);
-        cache.invalidate(key);
-        grayCache.invalidate(key);
+        invalidateEverywhere(key);
         log.info("rule published key={} version={}", key, version);
         return activeView(key);
     }
@@ -225,7 +230,7 @@ public class RuleConfigService implements RuleConfigProvider {
             candidate.setGrayUserIds(hit ? join(users) : null);
             repository.save(candidate);
         }
-        grayCache.invalidate(key);
+        invalidateEverywhere(key);
         log.info("rule gray configured key={} version={} percent={} users={}", key, version, ratio, users.size());
         return grayView(key);
     }
@@ -242,7 +247,7 @@ public class RuleConfigService implements RuleConfigProvider {
                 repository.save(candidate);
             }
         }
-        grayCache.invalidate(key);
+        invalidateEverywhere(key);
         log.info("rule gray cleared key={}", key);
         return grayView(key);
     }
@@ -314,9 +319,47 @@ public class RuleConfigService implements RuleConfigProvider {
         return result;
     }
 
+    /** 管理端手动刷新：本实例立即回源，其他实例经广播只失效缓存、按需回源。 */
     public void refresh() {
-        cache.invalidateAll();
+        invalidateEverywhere(RuleConfigInvalidationPublisher.ALL);
         preload();
+    }
+
+    /**
+     * 失效本地缓存：本实例规则变更后立即调用；其他实例收到 Redis 广播后同样调用。
+     * ALL 表示全量失效（对应管理端手动刷新），未知键直接忽略，避免脏消息反复打库。
+     */
+    public void evict(String key) {
+        if (RuleConfigInvalidationPublisher.ALL.equals(key)) {
+            cache.invalidateAll();
+            grayCache.invalidateAll();
+            return;
+        }
+        if (!DIFFICULTY.equals(key) && !GENETIC.equals(key)) {
+            log.warn("rule invalidation ignored unknown key={}", key);
+            return;
+        }
+        cache.invalidate(key);
+        grayCache.invalidate(key);
+    }
+
+    /**
+     * 本实例先失效缓存，保证发布后管理端回显读到新版本；
+     * 广播必须等事务提交后再发，否则其他实例会按旧快照回填缓存，造成长期脏读。
+     */
+    private void invalidateEverywhere(String key) {
+        evict(key);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    evict(key);
+                    invalidationPublisher.publish(key);
+                }
+            });
+            return;
+        }
+        invalidationPublisher.publish(key);
     }
 
     private ActiveRule loadChecked(String key) {

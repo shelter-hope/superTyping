@@ -83,6 +83,7 @@
 | WS 票据 | chat-svc `WsTicketService` + `ImHandshakeInterceptor` | 消费侧：WS 握手 `?ticket=`，Redis `im:ticket:<uuid>` getAndDelete 一次性，TTL 30s。签发侧 Phase 2.2 起迁至 auth-svc（`POST /api/v1/auth/tickets/ws`，key/value/TTL 契约与消费侧逐字对齐）；chat-svc 旧签发端点 `POST /messages/ws-ticket` 已于 Phase 2.3 标 `@Deprecated`（compat 保留） |
 | 应用票据 | auth-svc `TicketService` | Redis `auth:ticket:<uuid>` TTL 600s；`POST /api/v1/auth/tickets/exchange` 白名单校验→getAndDelete 单次消费→签发 aud=appId 的受限 access JWT（scope 来自 `auth.ticket.clients.<appId>.scopes`） |
 | IM 事件广播 | chat-svc `ImEventPublisher`（Redis Pub/Sub `convertAndSend`） | 同服务多实例事件分发，失败抛 `IllegalStateException`（在事务内调用，需注意）；非 MQ |
+| 规则缓存失效广播 | game-core `RuleConfigInvalidationPublisher` / `RuleConfigInvalidationConfig`（频道 `game:rule-config:invalidate`） | 规则发布/灰度/回滚/手动刷新后，在事务 `afterCommit` 广播 `difficulty`、`genetic` 或 `*`；订阅端只失效本地 Caffeine 缓存、不预加载；Redis 故障只告警，本实例仍立即生效，其他实例待下次手动刷新或重启收敛 |
 
 ## 六、改造期间的维护检查点
 

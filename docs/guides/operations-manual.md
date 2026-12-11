@@ -111,6 +111,7 @@ pwsh ./deploy/smoke.ps1 -IncludeLab   # 同时检查实验服务
 3. 设置灰度：按用户白名单或稳定取模百分比放量；未命中用户回落 active。
 4. 观察 5xx、结算成功率、难度分布后再全量发布。
 5. 异常时回滚到上一版本，或关闭灰度；结算写入的 `difficulty_before/after` 可用于复盘。
+6. 多实例：发布/灰度/回滚会在事务提交后经 Redis 频道 `game:rule-config:invalidate` 广播，其他实例收到后只失效本地缓存、下一次读取回源；Redis 不可用时广播只告警，当前实例仍立即生效，待 Redis 恢复后在后台点「刷新规则缓存」或重启实例收敛。排查「某台机器规则仍旧」时先确认该实例日志无 `rule invalidation broadcast failed`。
 
 ### 6.3 词库与内容
 
