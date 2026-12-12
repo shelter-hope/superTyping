@@ -1,7 +1,14 @@
 package com.typinggame.auth.controller;
 
+import com.typinggame.auth.dto.MfaCodeRequest;
+import com.typinggame.auth.dto.MfaDisableRequest;
+import com.typinggame.auth.dto.MfaLoginRequest;
+import com.typinggame.auth.dto.MfaRecoveryCodesDTO;
+import com.typinggame.auth.dto.MfaSetupDTO;
+import com.typinggame.auth.dto.MfaStatusDTO;
 import com.typinggame.auth.service.AccountDeletionService;
 import com.typinggame.auth.service.LoginService;
+import com.typinggame.auth.service.MfaService;
 import com.typinggame.auth.service.RegisterService;
 import com.typinggame.auth.service.TokenService;
 import com.typinggame.common.exception.BusinessException;
@@ -39,13 +46,15 @@ public class AuthController {
     private final RegisterService registerService;
     private final TokenService tokenService;
     private final AccountDeletionService accountDeletionService;
+    private final MfaService mfaService;
 
     public AuthController(LoginService loginService, RegisterService registerService, TokenService tokenService,
-                          AccountDeletionService accountDeletionService) {
+                          AccountDeletionService accountDeletionService, MfaService mfaService) {
         this.loginService = loginService;
         this.registerService = registerService;
         this.tokenService = tokenService;
         this.accountDeletionService = accountDeletionService;
+        this.mfaService = mfaService;
     }
 
     /** 注册：跨服务建用户 + 本服务建凭证，成功即登录态（返回双 token + 用户资料）。 */
@@ -107,6 +116,44 @@ public class AuthController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Integer userId = parseUserId(authentication);
         accountDeletionService.deleteAccount(userId, deleteAccountDTO);
+        return ResponseEntity.ok(ResultMessage.success());
+    }
+
+    /** 登录第二步：校验挑战令牌 + TOTP/恢复码，成功换发正式双 token（匿名入口，由挑战令牌鉴权）。 */
+    @PostMapping("/mfa/login")
+    public ResponseEntity<ResultMessage<TokenResponseDTO>> completeMfaLogin(@Valid @RequestBody MfaLoginRequest request) {
+        return ResponseEntity.ok(ResultMessage.success(loginService.completeMfaLogin(request)));
+    }
+
+    /** 当前账号 MFA 状态：是否已启用、角色是否被要求启用、剩余恢复码数量。 */
+    @GetMapping("/mfa/status")
+    public ResponseEntity<ResultMessage<MfaStatusDTO>> mfaStatus() {
+        Integer userId = parseUserId(SecurityContextHolder.getContext().getAuthentication());
+        return ResponseEntity.ok(ResultMessage.success(mfaService.status(userId)));
+    }
+
+    /**
+     * 生成 TOTP 密钥（未启用状态）：密钥仅本次返回，重复调用会覆盖上一次未确认的密钥。
+     * 已启用时必须先停用，避免无二次确认直接换绑。
+     */
+    @PostMapping("/mfa/setup")
+    public ResponseEntity<ResultMessage<MfaSetupDTO>> setupMfa() {
+        Integer userId = parseUserId(SecurityContextHolder.getContext().getAuthentication());
+        return ResponseEntity.ok(ResultMessage.success(mfaService.beginSetup(userId)));
+    }
+
+    /** 确认绑定：校验认证器验证码后启用，返回仅展示一次的恢复码。 */
+    @PostMapping("/mfa/enable")
+    public ResponseEntity<ResultMessage<MfaRecoveryCodesDTO>> enableMfa(@Valid @RequestBody MfaCodeRequest request) {
+        Integer userId = parseUserId(SecurityContextHolder.getContext().getAuthentication());
+        return ResponseEntity.ok(ResultMessage.success(mfaService.enable(userId, request.getCode())));
+    }
+
+    /** 停用双因素认证：需密码 + 验证码/恢复码；被角色策略强制时返回 409。 */
+    @PostMapping("/mfa/disable")
+    public ResponseEntity<ResultMessage<Void>> disableMfa(@Valid @RequestBody MfaDisableRequest request) {
+        Integer userId = parseUserId(SecurityContextHolder.getContext().getAuthentication());
+        mfaService.disable(userId, request.getPassword(), request.getCode());
         return ResponseEntity.ok(ResultMessage.success());
     }
 

@@ -37,6 +37,14 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus,loggers
+  # 分布式追踪：默认关闭；TRACING_ENABLED=true 且 Zipkin 可达时上报 span，采样率由 TRACING_SAMPLE_RATE 控制
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:0.1}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://zipkin:9411/api/v2/spans}
   endpoint:
     health:
       probes:

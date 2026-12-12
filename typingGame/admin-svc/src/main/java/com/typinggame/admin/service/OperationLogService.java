@@ -4,6 +4,7 @@ import com.typinggame.admin.entity.AdminOperationLog;
 import com.typinggame.admin.repository.AdminOperationLogRepository;
 import com.typinggame.common.admin.AdminFilter;
 import com.typinggame.common.admin.AdminPageSupport;
+import com.typinggame.dto.audit.UserAuditEventDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,6 +23,11 @@ import java.util.regex.Pattern;
 public class OperationLogService {
 
     static final int MAX_BODY = 2000;
+
+    /** 用户侧敏感操作在审计表中的固定方法标识，前端可按「敏感操作」筛选。 */
+    static final String USER_AUDIT_METHOD = "AUDIT";
+
+    static final String USER_AUDIT_PATH_PREFIX = "user:";
 
     /** JSON 敏感字段（password/token/secret/authorization 等），值统一替换为 ***。 */
     private static final Pattern SENSITIVE_JSON_FIELD = Pattern.compile(
@@ -55,6 +61,33 @@ public class OperationLogService {
             repository.save(entry);
         } catch (RuntimeException e) {
             log.warn("记录后台操作日志失败: {} {}", method, path, e);
+        }
+    }
+
+    /**
+     * 记录用户侧敏感操作（改密/注销/导出）：复用后台审计表，method 固定 AUDIT、path 为 user:&lt;ACTION&gt;。
+     * 失败只返回 false 并告警，审计不得影响用户主流程。
+     */
+    public boolean recordUserEvent(UserAuditEventDTO event) {
+        if (event == null || event.getUserId() == null || event.getAction() == null) {
+            return false;
+        }
+        try {
+            boolean success = event.getSuccess() == null || event.getSuccess();
+            AdminOperationLog entry = new AdminOperationLog();
+            entry.setOperatorId(event.getUserId());
+            entry.setMethod(USER_AUDIT_METHOD);
+            entry.setPath(truncate(USER_AUDIT_PATH_PREFIX + event.getAction().name(), 255));
+            entry.setRequestBody(truncate(redactSensitive(event.getDetail()), MAX_BODY));
+            entry.setResponseStatus(success ? 200 : 500);
+            entry.setSuccess(success);
+            entry.setDurationMs(0);
+            entry.setCreateTime(LocalDateTime.now());
+            repository.save(entry);
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("记录用户审计事件失败: userId={} action={}", event.getUserId(), event.getAction(), e);
+            return false;
         }
     }
 

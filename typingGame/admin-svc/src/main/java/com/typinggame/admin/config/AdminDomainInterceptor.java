@@ -2,6 +2,8 @@ package com.typinggame.admin.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.admin.support.security.AdminDomainPolicy;
+import com.typinggame.admin.support.security.AdminPermission;
+import com.typinggame.admin.support.security.AdminRolePermissions;
 import com.typinggame.vo.ResultMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,12 +19,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 后台三分域准入拦截器：对 /api/v1/admin/** 统一做「角色 → 分区」校验。
+ * 后台准入拦截器：对 /api/v1/admin/** 统一做「角色 → 权限点」校验。
  *
  * <p>为什么放在拦截器：后台既有本地接口（概览/操作日志）又有通用代理，逐 Controller 判断会漏；
- * 拦截器覆盖全部当前与后续端点，策略本身仍在 {@link AdminDomainPolicy}（纯函数、可单测）。
+ * 拦截器覆盖全部当前与后续端点，策略本身仍在 {@link AdminDomainPolicy}#isAllowed（纯函数、可单测）。
  *
- * <p>前置条件：SecurityConfig 已要求 ROLE_ADMIN，本拦截器只处理「已是管理员、但分区不匹配」的 403；
+ * <p>前置条件：SecurityConfig 已要求 ROLE_ADMIN，本拦截器只处理「已有后台身份、但权限点不足」的 403；
  * OPTIONS 预检直接放行，避免 CORS 预检被误拦。
  */
 @Component
@@ -43,12 +45,23 @@ public class AdminDomainInterceptor implements HandlerInterceptor {
             return true;
         }
         String adminPath = adminPath(request);
-        if (AdminDomainPolicy.isAllowed(adminPath, request.getMethod(), currentAuthorities())) {
+        Set<String> authorities = currentAuthorities();
+        if (AdminDomainPolicy.isAllowed(adminPath, request.getMethod(), authorities)) {
             return true;
         }
-        String message = AdminDomainPolicy.requiresSuperAdmin(adminPath, request.getMethod())
-                ? "只有超级管理员可以分配角色"
-                : "当前角色无权访问「" + AdminDomainPolicy.domainOf(adminPath).label() + "」分区";
+        AdminPermission required = AdminDomainPolicy.requiredPermission(adminPath, request.getMethod());
+        boolean missingWritePermission = required != null
+                && !AdminDomainPolicy.isReadMethod(request.getMethod())
+                && AdminRolePermissions.of(authorities).contains(
+                        AdminDomainPolicy.requiredPermission(adminPath, "GET"));
+        String message;
+        if (AdminDomainPolicy.requiresSuperAdmin(adminPath, request.getMethod())) {
+            message = "只有超级管理员可以分配角色或签发 API Key";
+        } else if (missingWritePermission) {
+            message = "当前角色为只读，无权执行该操作";
+        } else {
+            message = "当前角色无权访问「" + AdminDomainPolicy.domainOf(adminPath).label() + "」分区";
+        }
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

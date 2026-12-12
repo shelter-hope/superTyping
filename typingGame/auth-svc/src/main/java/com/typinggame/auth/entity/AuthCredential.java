@@ -44,6 +44,23 @@ public class AuthCredential {
     @Column(name = "must_change_password", nullable = false)
     private Boolean mustChangePassword; // 1=需改密；null 兼容历史行，按 false 处理
 
+    @Column(name = "mfa_enabled", nullable = false)
+    private Boolean mfaEnabled; // 1=已启用 TOTP 双因素认证；null 兼容历史行，按 false 处理
+
+    @Column(name = "mfa_secret", length = 255)
+    @JsonIgnore
+    private String mfaSecret; // TOTP 密钥密文；禁止序列化外泄
+
+    @Column(name = "mfa_recovery_codes", length = 2048)
+    @JsonIgnore
+    private String mfaRecoveryCodes; // 一次性恢复码哈希（换行分隔）；禁止序列化外泄
+
+    @Column(name = "mfa_enabled_at")
+    private Date mfaEnabledAt; // 双因素认证启用时间
+
+    @Column(name = "mfa_last_used_step")
+    private Long mfaLastUsedStep; // 最近成功校验的 TOTP 步进，拒绝窗口内同一验证码重放
+
     @Column(name = "last_login_at")
     private Date lastLoginAt; // 最近登录时间（凭证视角，登录成功时更新）
 
@@ -65,5 +82,11 @@ public class AuthCredential {
     @JsonIgnore
     public boolean requiresPasswordChange() {
         return Boolean.TRUE.equals(mustChangePassword);
+    }
+
+    /** 是否已启用双因素认证；null（历史行）按未启用处理。 */
+    @JsonIgnore
+    public boolean isMfaEnabled() {
+        return Boolean.TRUE.equals(mfaEnabled);
     }
 }

@@ -38,6 +38,8 @@ public class SecurityConfig {
                 // 匿名入口：登录/注册/刷新；票据 exchange 放行是因为 ticket 本身即一次性凭证，
                 // appId 白名单 + Redis 单次消费（getAndDelete）承担鉴权语义
                 .permit("/api/v1/auth/login", "/api/v1/auth/signup", "/api/v1/auth/refresh")
+                // 登录第二步：匿名入口，凭密码校验后签发的一次性挑战令牌鉴权
+                .permit("/api/v1/auth/mfa/login")
                 .permit("/api/v1/auth/tickets/exchange")
                 // 集群内服务调用；网关已屏蔽含 /internal/ 的外部请求
                 .permit("/api/v1/internal/auth/**")

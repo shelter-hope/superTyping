@@ -4,9 +4,12 @@ import com.typinggame.auth.entity.AuthCredential;
 import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.service.AccountDeletionService;
 import com.typinggame.auth.support.client.AccountDeletionRemoteClient;
+import com.typinggame.auth.support.client.UserAuditClient;
 import com.typinggame.auth.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.common.security.TokenRevocationService;
+import com.typinggame.dto.audit.UserAuditAction;
+import com.typinggame.dto.audit.UserAuditEventDTO;
 import com.typinggame.dto.auth.DeleteAccountDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import org.slf4j.Logger;
@@ -35,6 +38,7 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
     private final UserProfileClient userProfileClient;
     private final AccountDeletionRemoteClient remoteClient;
     private final TokenRevocationService tokenRevocationService;
+    private final UserAuditClient userAuditClient;
 
     @Value("${jwt.refresh-expiration:604800000}")
     private long jwtRefreshExpiration;
@@ -44,13 +48,15 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
                                       BCryptPasswordEncoder passwordEncoder,
                                       UserProfileClient userProfileClient,
                                       AccountDeletionRemoteClient remoteClient,
-                                      TokenRevocationService tokenRevocationService) {
+                                      TokenRevocationService tokenRevocationService,
+                                      UserAuditClient userAuditClient) {
         this.credentialRepository = credentialRepository;
         this.localCleanupService = localCleanupService;
         this.passwordEncoder = passwordEncoder;
         this.userProfileClient = userProfileClient;
         this.remoteClient = remoteClient;
         this.tokenRevocationService = tokenRevocationService;
+        this.userAuditClient = userAuditClient;
     }
 
     @Override
@@ -73,12 +79,15 @@ public class AccountDeletionServiceImpl implements AccountDeletionService {
         List<String> failedServices = remoteClient.deleteRemoteData(userId);
         if (!failedServices.isEmpty()) {
             log.warn("账号注销未完成, userId={}, 失败服务={}", userId, failedServices);
+            userAuditClient.record(new UserAuditEventDTO(userId, UserAuditAction.ACCOUNT_DELETE,
+                    "远端清理失败: " + String.join("、", failedServices), false));
             throw new BusinessException(503, "以下数据清理失败，请稍后重试：" + String.join("、", failedServices));
         }
 
         localCleanupService.cleanup(userId, credential);
         // 兜底：无法枚举其他设备令牌，按用户维度吊销到刷新令牌最长有效期
         tokenRevocationService.revokeUser(userId, Duration.ofMillis(jwtRefreshExpiration));
+        userAuditClient.record(new UserAuditEventDTO(userId, UserAuditAction.ACCOUNT_DELETE, "账号注销完成", true));
         log.info("账号注销完成, userId={}", userId);
     }
 }

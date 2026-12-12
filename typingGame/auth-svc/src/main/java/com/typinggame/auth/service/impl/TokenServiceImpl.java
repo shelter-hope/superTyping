@@ -4,6 +4,7 @@ import com.typinggame.auth.entity.AuthCredential;
 import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.service.TokenService;
 import com.typinggame.auth.support.client.UserProfileClient;
+import com.typinggame.auth.support.mfa.MfaPolicy;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.common.security.JwtTokenProvider;
 import com.typinggame.common.security.TokenRevocationService;
@@ -25,6 +26,7 @@ public class TokenServiceImpl implements TokenService {
     private final TokenRevocationService tokenRevocationService;
     private final UserProfileClient userProfileClient;
     private final AuthCredentialRepository credentialRepository;
+    private final MfaPolicy mfaPolicy;
 
     @Value("${jwt.expiration:86400000}")
     private long jwtExpiration;
@@ -35,11 +37,13 @@ public class TokenServiceImpl implements TokenService {
     public TokenServiceImpl(JwtTokenProvider jwtTokenProvider,
                             TokenRevocationService tokenRevocationService,
                             UserProfileClient userProfileClient,
-                            AuthCredentialRepository credentialRepository) {
+                            AuthCredentialRepository credentialRepository,
+                            MfaPolicy mfaPolicy) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.tokenRevocationService = tokenRevocationService;
         this.userProfileClient = userProfileClient;
         this.credentialRepository = credentialRepository;
+        this.mfaPolicy = mfaPolicy;
     }
 
     @Override
@@ -66,12 +70,13 @@ public class TokenServiceImpl implements TokenService {
             throw BusinessException.forbidden("账号已被禁用，请联系管理员");
         }
 
-        // 改密标记取凭证库实时值：即便刷新前的令牌未带标记（如改密后未重新登录），
-        // 也能按最新状态续签；凭证行缺失按无需改密处理，避免误锁。
-        boolean mustChangePassword = credentialRepository.findByUserId(userId)
-                .map(AuthCredential::requiresPasswordChange)
-                .orElse(false);
-        return generateTokenResponse(userId, profile.getRole(), profile, mustChangePassword);
+        // 受限状态取凭证库实时值：改密/绑定 MFA 后即便旧令牌仍有效，续签也会按最新状态刷新标记
+        AuthCredential credential = credentialRepository.findByUserId(userId).orElse(null);
+        boolean mustChangePassword = credential != null && credential.requiresPasswordChange();
+        boolean mfaEnrollmentRequired = credential != null
+                && !credential.isMfaEnabled()
+                && mfaPolicy.isRequired(profile.getRole());
+        return generateTokenResponse(userId, profile.getRole(), profile, mustChangePassword, mfaEnrollmentRequired);
     }
 
     @Override
@@ -82,9 +87,10 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public TokenResponseDTO generateTokenResponse(Integer userId, String role, UserProfileDTO profile,
-                                                  boolean mustChangePassword) {
-        String accessToken = jwtTokenProvider.generateToken(userId, role, mustChangePassword);
-        String refreshToken = jwtTokenProvider.generateRefreshToken(userId, role, mustChangePassword);
+                                                  boolean mustChangePassword, boolean mfaEnrollmentRequired) {
+        String accessToken = jwtTokenProvider.generateToken(userId, role, mustChangePassword, mfaEnrollmentRequired);
+        String refreshToken = jwtTokenProvider.generateRefreshToken(userId, role, mustChangePassword,
+                mfaEnrollmentRequired);
 
         TokenResponseDTO response = new TokenResponseDTO();
         response.setAccessToken(accessToken);

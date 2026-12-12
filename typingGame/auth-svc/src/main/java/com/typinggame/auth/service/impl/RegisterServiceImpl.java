@@ -4,8 +4,11 @@ import com.typinggame.auth.entity.AuthCredential;
 import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.service.RegisterService;
 import com.typinggame.auth.service.TokenService;
+import com.typinggame.auth.support.audit.UserAuditRecorder;
 import com.typinggame.auth.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
+import com.typinggame.dto.audit.UserAuditAction;
+import com.typinggame.dto.audit.UserAuditEventDTO;
 import com.typinggame.dto.auth.ChangePasswordDTO;
 import com.typinggame.dto.auth.TokenResponseDTO;
 import com.typinggame.dto.auth.UserRegisterDTO;
@@ -29,15 +32,18 @@ public class RegisterServiceImpl implements RegisterService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final UserProfileClient userProfileClient;
     private final TokenService tokenService;
+    private final UserAuditRecorder userAuditRecorder;
 
     public RegisterServiceImpl(AuthCredentialRepository credentialRepository,
                                BCryptPasswordEncoder passwordEncoder,
                                UserProfileClient userProfileClient,
-                               TokenService tokenService) {
+                               TokenService tokenService,
+                               UserAuditRecorder userAuditRecorder) {
         this.credentialRepository = credentialRepository;
         this.passwordEncoder = passwordEncoder;
         this.userProfileClient = userProfileClient;
         this.tokenService = tokenService;
+        this.userAuditRecorder = userAuditRecorder;
     }
 
     @Override
@@ -58,6 +64,8 @@ public class RegisterServiceImpl implements RegisterService {
             credential.setStatus(AuthCredential.STATUS_ACTIVE);
             // 自主注册的密码由用户设置，不存在默认口令风险；显式置 false 以满足 NOT NULL 约束
             credential.setMustChangePassword(false);
+            // 新账号默认未启用 MFA，避免 JPA 全字段插入时命中 NOT NULL
+            credential.setMfaEnabled(false);
             Date now = new Date();
             credential.setCreateTime(now);
             credential.setUpdateTime(now);
@@ -93,6 +101,9 @@ public class RegisterServiceImpl implements RegisterService {
         credential.setMustChangePassword(false);
         credential.setUpdateTime(new Date());
         credentialRepository.save(credential);
+        // 审计在事务提交后上报，避免远端超时占用数据库事务；失败不影响改密结果
+        userAuditRecorder.record(new UserAuditEventDTO(
+                userId, UserAuditAction.PASSWORD_CHANGE, "修改密码成功", true));
         return true;
     }
 }

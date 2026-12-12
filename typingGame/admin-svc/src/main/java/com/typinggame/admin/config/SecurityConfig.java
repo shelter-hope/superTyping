@@ -29,6 +29,8 @@ public class SecurityConfig {
                 .permit("/actuator/health", "/actuator/health/**", "/actuator/info")
                 // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
                 .permit("/api/v1/internal/accounts/**")
+                // 用户侧敏感操作审计上报：仅 auth-svc / game-core-svc 调用
+                .permit("/api/v1/internal/audit/**")
                 .requireRole("/api/v1/admin/**", "ADMIN")
                 .build(http);
     }
