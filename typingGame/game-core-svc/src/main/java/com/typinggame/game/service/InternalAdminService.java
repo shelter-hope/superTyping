@@ -34,12 +34,9 @@ public interface InternalAdminService {
     void updateGameModeConfig(Integer id, Map<String, Object> updates);
     Map<String, Object> getAdaptLogs(int page, int pageSize, Integer userId, String gameMode, String startDate, String endDate);
     List<Map<String, Object>> getAdaptLogTrend(Integer userId, String gameMode, String startDate, String endDate);
+    /** 遗留规则项只读视图；写入固定抛 409（配置载体内聚后已废弃） */
     Map<String, Object> getRules(String ruleKey);
     Map<String, Object> saveRules(String ruleKey, Map<String, Object> rules);
-    List<Map<String, Object>> getConfigTemplates();
-    Map<String, Object> getConfigTemplate(Integer id);
-    Map<String, Object> saveConfigTemplate(String name, Object config, Integer operatorId);
-    void deleteConfigTemplate(Integer id);
     Map<String, Object> getLeaderboardEntries(int page, int pageSize, Integer userId, String gameMode);
     Map<String, Object> getOverview();
 }

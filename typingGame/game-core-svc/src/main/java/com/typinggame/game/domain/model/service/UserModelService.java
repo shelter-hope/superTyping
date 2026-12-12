@@ -5,6 +5,7 @@ import com.typinggame.game.domain.model.entity.UserModelAdaptLog;
 import com.typinggame.game.domain.model.entity.UserModelParams;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * 用户模型参数的跨域门面：record / game 域经此读写模型参数与自适应日志，
@@ -14,6 +15,13 @@ public interface UserModelService {
 
     /** 读取指定用户在某模式下的模型参数，不存在时返回空。 */
     Optional<UserModelParams> findUserModelParams(Integer userId, String gameMode);
+
+    /**
+     * 读取模型参数，不存在时用候选工厂生成并首次落库。
+     * 并发首次结算由数据库唯一键兜底：插入冲突后回读先写入的行，不向调用方抛 500。
+     */
+    UserModelParams findOrCreateUserModelParams(Integer userId, String gameMode,
+                                                Supplier<UserModelParams> candidateFactory);
 
     /** 落库模型参数，新增或更新由实体主键决定。 */
     UserModelParams saveUserModelParams(UserModelParams params);

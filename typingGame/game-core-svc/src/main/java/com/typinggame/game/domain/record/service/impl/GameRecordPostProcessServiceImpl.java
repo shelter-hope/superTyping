@@ -108,11 +108,12 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
     }
 
     private UserModelParams resolveUserModelParams(Integer userId, String gameMode) {
-        return userModelService.findUserModelParams(userId, gameMode)
-                .orElseGet(() -> createUserModelParams(userId, gameMode));
+        // 首次结算并发时由 model 域用唯一键兜底并回读，避免重复插入导致 500
+        return userModelService.findOrCreateUserModelParams(userId, gameMode,
+                () -> buildUserModelParams(userId, gameMode));
     }
 
-    private UserModelParams createUserModelParams(Integer userId, String gameMode) {
+    private UserModelParams buildUserModelParams(Integer userId, String gameMode) {
         ModelInitParams init = userModelService.findInitParams(gameMode);
         Date now = new Date();
         UserModelParams params = new UserModelParams();
@@ -140,7 +141,7 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         params.setConsecutiveMismatchRound(0);
         params.setCreateTime(now);
         params.setUpdateTime(now);
-        return userModelService.saveUserModelParams(params);
+        return params;
     }
 
     private BigDecimal calculatePostGameDifficulty(Integer userId, BigDecimal before, GameRecord record) {
@@ -152,9 +153,13 @@ public class GameRecordPostProcessServiceImpl implements GameRecordPostProcessSe
         }
         DifficultyRule rule = ruleConfigProvider.difficultyFor(userId);
         double base = before == null ? rule.getInitialDifficulty() : before.doubleValue();
-        Double accuracy = record.getAccuracyRatio() != null
-                ? record.getAccuracyRatio().doubleValue()
-                : (record.getAvgAccuracy() == null ? null : record.getAvgAccuracy().doubleValue());
+        // 避免三元表达式混用 double/Double 触发隐式拆箱：两个准确率字段都为空时不应抛 NPE
+        Double accuracy = null;
+        if (record.getAccuracyRatio() != null) {
+            accuracy = record.getAccuracyRatio().doubleValue();
+        } else if (record.getAvgAccuracy() != null) {
+            accuracy = record.getAvgAccuracy().doubleValue();
+        }
         double next = DifficultyEngine.nextDifficulty(rule, base, accuracy, null, Math.max(1, safeInt(record.getRoundNum())), 0, safeInt(record.getTotalChars()));
         return BigDecimal.valueOf(next).setScale(4, RoundingMode.HALF_UP);
     }

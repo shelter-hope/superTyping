@@ -18,3 +18,7 @@ spring:
 
 jwt:
   secret: ${JWT_SECRET:H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}
+
+typinggame:
+  remote:
+    admin-svc-base-url: ${ADMIN_SVC_BASE_URL:http://localhost:8085/admin-svc}

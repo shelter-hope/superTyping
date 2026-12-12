@@ -154,7 +154,9 @@ public class NextRoundServiceImpl implements NextRoundService {
                             }));
                     return response;
                 } catch (JsonProcessingException ignored) {
-                    // 历史载荷损坏时重新生成并覆盖，保证同一轮次仍可继续出题
+                    // 历史载荷损坏时重新生成并覆盖，保证同一轮次仍可继续出题；
+                    // 回填新计划版本，避免响应携带上面已经读出的旧版本号
+                    response.setPlanVersion(planVersion);
                 }
             }
             round.setSessionId(sessionId);

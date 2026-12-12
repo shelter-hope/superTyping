@@ -162,26 +162,6 @@ public class InternalAdminServiceImpl implements InternalAdminService {
     }
 
     @Override
-    public List<Map<String, Object>> getConfigTemplates() {
-        return ruleAdminService.getConfigTemplates();
-    }
-
-    @Override
-    public Map<String, Object> getConfigTemplate(Integer id) {
-        return ruleAdminService.getConfigTemplate(id);
-    }
-
-    @Override
-    public Map<String, Object> saveConfigTemplate(String name, Object config, Integer operatorId) {
-        return ruleAdminService.saveConfigTemplate(name, config, operatorId);
-    }
-
-    @Override
-    public void deleteConfigTemplate(Integer id) {
-        ruleAdminService.deleteConfigTemplate(id);
-    }
-
-    @Override
     public Map<String, Object> getLeaderboardEntries(int page, int pageSize, Integer userId, String gameMode) {
         return leaderboardAdminService.getLeaderboardEntries(page, pageSize, userId, gameMode);
     }

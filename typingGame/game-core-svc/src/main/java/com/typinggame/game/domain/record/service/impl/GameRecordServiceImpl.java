@@ -28,6 +28,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -60,7 +61,9 @@ public class GameRecordServiceImpl implements GameRecordService {
     private final KeyConfusionService keyConfusionService;
 
     @Override
-    @Transactional
+    // 首次结算并发初始化模型参数时，唯一键兜底后需要在同一事务内看到并发请求已提交的行；
+    // MySQL 默认 REPEATABLE READ 的快照会读不到，merge 会误判为新增并再次插入，故显式使用 READ COMMITTED。
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public GameRecordUploadResultDTO saveRecord(Integer userId, GameRecordUploadDTO recordDTO) {
         validateUpload(recordDTO);
         GameRecordUploadResultDTO result = new GameRecordUploadResultDTO();

@@ -42,6 +42,8 @@ public class RecommendationServiceImpl implements RecommendationService {
         GameMode mode = GameMode.fromClientMode(gameMode);
         TrainingSuggestionDTO suggestion = statsService.getTrainingSuggestions(userId);
         List<String> focusChars = extractFocusChars(suggestion);
+        // 统计侧可能因无历史返回 null；推荐仍需可用，故摘要按缺失处理而不是直接解引用
+        String summary = suggestion == null ? null : suggestion.getSummary();
         GameAdjustParam adjustParam = difficultyModelService.project(userId, mode, 1, null);
         List<String> words = wordSourceSelector.select(mode).generateWords(new WordSourceContext(
                 userId, mode, 8, 3, focusChars, characterConfigService.resolveCharTypes(userId, mode), null, null));
@@ -51,7 +53,7 @@ public class RecommendationServiceImpl implements RecommendationService {
                 .suggestedBaseSpeed(adjustParam.getMonsterSpeed().doubleValue())
                 .suggestedMode(mode.toClientMode())
                 .previewWords(words)
-                .summary(suggestion.getSummary())
+                .summary(summary)
                 .suggestedMonsterCount(adjustParam.getMonsterCount())
                 .suggestedAvgStringLength(adjustParam.getAvgStringLength())
                 .suggestedNormalRatio(adjustParam.getNormalRatio())

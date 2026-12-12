@@ -7,6 +7,7 @@ import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
 import com.typinggame.game.domain.model.repository.UserModelAdaptLogRepository;
 import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.model.service.UserModelService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * 用户模型参数门面实现：只做参数读取、落库与初始化映射，算法计算仍留在调用方或模型域内。
@@ -24,18 +26,38 @@ public class UserModelServiceImpl implements UserModelService {
     private final UserModelParamsRepository userModelParamsRepository;
     private final ModelInitParamsRepository modelInitParamsRepository;
     private final UserModelAdaptLogRepository userModelAdaptLogRepository;
+    private final UserModelParamsCreator userModelParamsCreator;
 
     public UserModelServiceImpl(UserModelParamsRepository userModelParamsRepository,
                                 ModelInitParamsRepository modelInitParamsRepository,
-                                UserModelAdaptLogRepository userModelAdaptLogRepository) {
+                                UserModelAdaptLogRepository userModelAdaptLogRepository,
+                                UserModelParamsCreator userModelParamsCreator) {
         this.userModelParamsRepository = userModelParamsRepository;
         this.modelInitParamsRepository = modelInitParamsRepository;
         this.userModelAdaptLogRepository = userModelAdaptLogRepository;
+        this.userModelParamsCreator = userModelParamsCreator;
     }
 
     @Override
     public Optional<UserModelParams> findUserModelParams(Integer userId, String gameMode) {
         return userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode);
+    }
+
+    @Override
+    public UserModelParams findOrCreateUserModelParams(Integer userId, String gameMode,
+                                                       Supplier<UserModelParams> candidateFactory) {
+        return userModelParamsRepository.findByUserIdAndGameMode(userId, gameMode)
+                .orElseGet(() -> {
+                    try {
+                        return userModelParamsCreator.insert(candidateFactory.get());
+                    } catch (DataIntegrityViolationException e) {
+                        // 并发首次结算/首次登录同时插入时，唯一键只保留一行，回读胜出行继续本次更新
+                        return userModelParamsCreator.findByUserIdAndGameMode(userId, gameMode)
+                                .orElseThrow(() -> new IllegalStateException(
+                                        "用户模型参数并发初始化后回读失败 userId=" + userId
+                                                + ", gameMode=" + gameMode, e));
+                    }
+                });
     }
 
     @Override
@@ -61,10 +83,8 @@ public class UserModelServiceImpl implements UserModelService {
             return;
         }
         for (ModelInitParams init : systemParams) {
-            if (userModelParamsRepository.findByUserIdAndGameMode(userId, init.getGameMode()).isPresent()) {
-                continue;
-            }
-            userModelParamsRepository.save(mapToUserModelParams(init, userId));
+            // 与结算侧共用同一并发兜底逻辑：并发登录/首次结算同时初始化时只落一行
+            findOrCreateUserModelParams(userId, init.getGameMode(), () -> mapToUserModelParams(init, userId));
         }
     }
 

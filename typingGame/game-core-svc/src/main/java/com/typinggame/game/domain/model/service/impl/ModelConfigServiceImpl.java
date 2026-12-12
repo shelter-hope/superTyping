@@ -1,5 +1,6 @@
 package com.typinggame.game.domain.model.service.impl;
 
+import com.typinggame.enums.ConfigLayer;
 import com.typinggame.enums.GameMode;
 import com.typinggame.game.domain.game.entity.SystemMonsterCommoConfig;
 import com.typinggame.game.domain.game.service.MonsterCommoConfigService;
@@ -11,7 +12,6 @@ import com.typinggame.game.domain.model.repository.ModelInitParamsRepository;
 import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.model.service.ModelConfigService;
 import com.typinggame.game.domain.model.service.ModelConfigSnapshot;
-import com.typinggame.game.support.config.ConfigLayer;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
