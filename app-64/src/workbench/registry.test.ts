@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildWorkbenchRoutes } from './buildRoutes';
-import { enabledApps, findAppByPath, workbenchApps } from './registry';
-import { APP_CATEGORIES, APP_PERMISSIONS } from './types';
+import {
+  enabledApps,
+  findAppByPath,
+  registerExternalApps,
+  workbenchApps,
+} from './registry';
+import { APP_CATEGORIES, APP_PERMISSIONS, type WorkbenchAppManifest } from './types';
 
 /**
  * 注册表护栏测试：应用接入协议的运行时门禁。
@@ -102,5 +107,123 @@ describe('workbench registry 护栏', () => {
       const orders = enabledApps(ctx).map((app) => app.order);
       expect(orders).toEqual([...orders].sort((a, b) => a - b));
     }
+  });
+});
+
+/**
+ * 运行时注册护栏：registry.remote 的清单最终落到这里，校验失败必须整条丢弃，
+ * 否则非法 id/basePath/order 会污染 findAppByPath 与启动台排序（运行时门禁不可绕过）。
+ */
+describe('workbench registerExternalApps 护栏', () => {
+  function remoteApp(patch: Partial<WorkbenchAppManifest> = {}): WorkbenchAppManifest {
+    return {
+      id: 'team',
+      title: '团队协作',
+      blurb: '远程应用',
+      icon: 'box',
+      order: 50,
+      enabled: true,
+      basePath: '/apps/team',
+      homePath: '/apps/team',
+      routes: [],
+      remote: {
+        entryUrl: 'https://team.example.com/index.html',
+        allowedOrigins: ['https://team.example.com'],
+        sandbox: 'iframe',
+      },
+      ...patch,
+    };
+  }
+
+  afterEach(() => {
+    // 外部表是模块级状态，逐例清空避免用例间相互污染
+    registerExternalApps([]);
+    vi.restoreAllMocks();
+  });
+
+  it('合法条目并入合并视图，可被路径解析与启动台枚举', () => {
+    registerExternalApps([remoteApp()]);
+
+    expect(findAppByPath('/apps/team')?.id).toBe('team');
+    expect(findAppByPath('/apps/team/detail')?.id).toBe('team');
+    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).map((app) => app.id)).toContain(
+      'team'
+    );
+  });
+
+  it('合并视图按 order 升序并入静态表', () => {
+    registerExternalApps([
+      remoteApp({ id: 'team-b', order: 55, basePath: '/apps/team-b', homePath: '/apps/team-b' }),
+      remoteApp({ id: 'team-a', order: 50, basePath: '/apps/team-a', homePath: '/apps/team-a' }),
+    ]);
+
+    const ids = enabledApps({ user: { userId: 1 }, isAdmin: false })
+      .filter((app) => app.id.startsWith('team-'))
+      .map((app) => app.id);
+    expect(ids).toEqual(['team-a', 'team-b']);
+  });
+
+  it('空 Origin 白名单整条拒绝并告警', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    registerExternalApps([
+      remoteApp({ remote: { ...remoteApp().remote!, allowedOrigins: [] } }),
+    ]);
+
+    expect(findAppByPath('/apps/team')).toBeUndefined();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Origin 白名单为空'));
+  });
+
+  it('未知 category 与未知 permission 整条拒绝', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    registerExternalApps([
+      remoteApp({ id: 'bad-category', category: 'unknown' as never }),
+      remoteApp({
+        id: 'bad-permission',
+        basePath: '/apps/bad-permission',
+        homePath: '/apps/bad-permission',
+        order: 60,
+        permissions: ['profile', 'hacker'] as never,
+      }),
+    ]);
+
+    expect(findAppByPath('/apps/bad-category')).toBeUndefined();
+    expect(findAppByPath('/apps/bad-permission')).toBeUndefined();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('未知 category'));
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('permissions 含未知枚举值'));
+  });
+
+  it('id/basePath/order 与静态表或本批条目冲突时拒绝（含前缀嵌套与大小写）', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    registerExternalApps([
+      remoteApp({ id: 'typing' }),
+      remoteApp({ id: 'nested-static', basePath: '/apps/typing/sub', homePath: '/apps/typing/sub' }),
+      remoteApp({ id: 'same-order', basePath: '/apps/same-order', homePath: '/apps/same-order', order: 10 }),
+      remoteApp({ id: 'team', order: 50 }),
+      remoteApp({ id: 'team-nested', basePath: '/apps/TEAM/sub', homePath: '/apps/TEAM/sub', order: 60 }),
+    ]);
+
+    expect(findAppByPath('/apps/typing')?.id).toBe('typing');
+    expect(findAppByPath('/apps/same-order')).toBeUndefined();
+    expect(findAppByPath('/apps/TEAM/sub')).toBeUndefined();
+    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).map((app) => app.id)).toContain(
+      'team'
+    );
+    expect(findAppByPath('/apps/team')?.id).toBe('team');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('冲突'));
+  });
+
+  it('整表替换语义：重复注册后旧条目不再可解析', () => {
+    registerExternalApps([remoteApp()]);
+    expect(findAppByPath('/apps/team')?.id).toBe('team');
+
+    registerExternalApps([
+      remoteApp({ id: 'wiki', basePath: '/apps/wiki', homePath: '/apps/wiki', order: 55 }),
+    ]);
+
+    expect(findAppByPath('/apps/team')).toBeUndefined();
+    expect(findAppByPath('/apps/wiki')?.id).toBe('wiki');
   });
 });

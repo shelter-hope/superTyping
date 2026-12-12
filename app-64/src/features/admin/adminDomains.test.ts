@@ -4,6 +4,7 @@ import {
   ADMIN_TAB_DOMAINS,
   canAccessAdminDomain,
   canAccessAdminTab,
+  hasAdminPermission,
   roleAdminDomains,
   type AdminTabId,
 } from './adminDomains';
@@ -44,8 +45,27 @@ describe('adminDomains', () => {
     expect(canAccessAdminTab('data_admin', 'dashboard')).toBe(true);
     expect(canAccessAdminTab('data_admin', 'records')).toBe(true);
     expect(canAccessAdminTab('data_admin', 'charStats')).toBe(true);
+    expect(canAccessAdminTab('data_admin', 'aiUsage')).toBe(true);
     expect(canAccessAdminTab('data_admin', 'users')).toBe(false);
     expect(canAccessAdminTab('data_admin', 'rules')).toBe(false);
+  });
+
+  it('客服只能只读查看用户管理', () => {
+    expect(roleAdminDomains('support')).toEqual(['platform']);
+    expect(canAccessAdminTab('support', 'users')).toBe(true);
+    expect(canAccessAdminTab('support', 'systemParams')).toBe(false);
+    expect(canAccessAdminTab('support', 'apiKeys')).toBe(false);
+    expect(hasAdminPermission('support', 'platform.users.read')).toBe(true);
+    expect(hasAdminPermission('support', 'platform.users.write')).toBe(false);
+  });
+
+  it('内容审核只能只读查看内容页签', () => {
+    expect(roleAdminDomains('content_reviewer')).toEqual(['content']);
+    expect(canAccessAdminTab('content_reviewer', 'systemDicts')).toBe(true);
+    expect(canAccessAdminTab('content_reviewer', 'notifications')).toBe(true);
+    expect(canAccessAdminTab('content_reviewer', 'rules')).toBe(true);
+    expect(canAccessAdminTab('content_reviewer', 'users')).toBe(false);
+    expect(hasAdminPermission('content_reviewer', 'content.rule.write')).toBe(false);
   });
 
   it('普通用户与未知角色没有任何后台分区', () => {

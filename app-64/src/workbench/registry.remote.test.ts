@@ -1,116 +1,152 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+/**
+ * 远程应用清单注册表测试：未登录清空、条目安全校验与字段降级、桥接路由注入幂等、拉取失败降级、订阅广播。
+ * 清单服务、外部注册表与全局路由表均以替身注入，验证「清单 → 注册」的协议与降级语义。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RemoteAppCatalogEntry } from '@/services/workbench';
 
-// mock HTTP 层：注册表测试只关心「清单 → 注册 → 路由注入」编排，不发起真实请求
-vi.mock('@/services/workbench', () => ({
+const mocks = vi.hoisted(() => ({
   fetchRemoteApps: vi.fn(),
+  registerExternalApps: vi.fn(),
+  routes: [] as { name: string; path: string; [key: string]: unknown }[],
 }));
 
-import routes from '@/routes';
-import { enabledApps, findAppByPath } from './registry';
-import { loadRemoteApps } from './registry.remote';
-import { fetchRemoteApps } from '@/services/workbench';
+vi.mock('@/services/workbench', () => ({ fetchRemoteApps: mocks.fetchRemoteApps }));
+vi.mock('./registry', () => ({ registerExternalApps: mocks.registerExternalApps }));
+vi.mock('./apps.remote.local', () => ({ localRemoteApps: [] }));
+vi.mock('@/routes', () => ({ default: mocks.routes }));
 
-/** 远程清单注册测试：协议转换、安全过滤、失败降级空态、桥接路由注入。 */
-describe('registry.remote 远程清单注册', () => {
-  // 合法夹具：order 避开静态表占用（10/20/30/40/50/90）
-  const validEntry = {
-    id: 'demo',
-    title: '演示应用',
-    blurb: '远程接入演示',
-    icon: 'sparkles',
-    order: 70,
+import { getRemoteAppsVersion, loadRemoteApps, subscribeRemoteApps } from './registry.remote';
+
+function entryOf(patch: Partial<RemoteAppCatalogEntry> = {}): RemoteAppCatalogEntry {
+  return {
+    id: 'team',
+    title: '团队协作',
+    blurb: '远程应用',
+    icon: 'box',
+    order: 5,
+    basePath: '/apps/team',
+    homePath: '/apps/team',
     category: 'tool',
-    permissions: ['profile', 'unknown-perm'], // 含非法枚举，转换时应过滤
-    basePath: '/demo',
-    homePath: '/elsewhere', // 越出 basePath 的 homePath，转换时应回退 basePath
+    permissions: ['profile', 'stats'],
     remote: {
-      entryUrl: 'http://localhost:3100',
-      allowedOrigins: ['http://localhost:3100'],
+      entryUrl: 'https://team.example.com/index.html',
+      allowedOrigins: ['https://team.example.com'],
       sandbox: 'iframe',
     },
-  };
+    ...patch,
+  } as RemoteAppCatalogEntry;
+}
 
-  beforeEach(() => {
-    vi.mocked(fetchRemoteApps).mockReset();
-    // 每个用例先回到无远程清单基线，避免模块级外部表跨用例污染
-    vi.mocked(fetchRemoteApps).mockResolvedValue([]);
-    return loadRemoteApps({ user: { userId: 1 } });
-  });
+beforeEach(() => {
+  mocks.fetchRemoteApps.mockReset().mockResolvedValue([]);
+  mocks.registerExternalApps.mockReset();
+  mocks.routes.length = 0;
+  mocks.routes.push({ name: 'home', path: '/' }, { name: 'remote:stale:index', path: '/apps/stale' });
+});
 
-  it('合法清单注册后可经 findAppByPath/enabledApps 解析，且排序插入正确位置', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([validEntry]);
-    await loadRemoteApps({ user: { userId: 1 } });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
-    const app = findAppByPath('/demo');
-    expect(app?.id).toBe('demo');
-    expect(app?.homePath).toBe('/demo'); // 越界 homePath 回退 basePath
-    expect(app?.permissions).toEqual(['profile']); // 非法枚举被过滤
-    // order=70 介于 settings(50) 与 admin(90) 之间，启动台顺序保持升序
-    const orders = enabledApps({ user: { userId: 1 }, isAdmin: false }).map((item) => item.order);
-    expect(orders).toEqual([...orders].sort((a, b) => a - b));
-    expect(enabledApps({ user: null, isAdmin: false }).some((item) => item.id === 'demo')).toBe(false);
-  });
+describe('workbench registry.remote', () => {
+  it('未登录时清空外部清单并广播，不请求服务端', async () => {
+    const before = getRemoteAppsVersion();
 
-  it('清单未达（请求失败）降级为空态：外部表清空、无报错外抛', async () => {
-    vi.mocked(fetchRemoteApps).mockRejectedValue(new Error('network down'));
-    await expect(loadRemoteApps({ user: { userId: 1 } })).resolves.toBeUndefined();
-    expect(findAppByPath('/demo')).toBeUndefined();
-  });
-
-  it('未登录清空外部表（远程入口不出现在匿名视图）', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([validEntry]);
-    await loadRemoteApps({ user: { userId: 1 } });
     await loadRemoteApps({ user: null });
-    expect(findAppByPath('/demo')).toBeUndefined();
+
+    expect(mocks.fetchRemoteApps).not.toHaveBeenCalled();
+    expect(mocks.registerExternalApps).toHaveBeenCalledWith([]);
+    expect(getRemoteAppsVersion()).toBe(before + 1);
   });
 
-  it('不安全 basePath（通配/回溯）与沙箱声明不完整的条目被整条拒绝', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([
-      { ...validEntry, id: 'bad-base', basePath: '/bad/*' },
-      { ...validEntry, id: 'bad-origin', remote: { ...validEntry.remote, allowedOrigins: [] } },
-      { ...validEntry, id: 'bad-sandbox', remote: { ...validEntry.remote, sandbox: 'webview' } },
+  it('合法条目转换为 manifest，并校正 homePath/分类/权限', async () => {
+    mocks.fetchRemoteApps.mockResolvedValue([
+      entryOf({ homePath: '/other/home', category: 'bad-category' as never, permissions: ['profile', 'hacker', 'admin'] as never }),
     ]);
+
     await loadRemoteApps({ user: { userId: 1 } });
-    expect(findAppByPath('/bad')).toBeUndefined();
-    expect(findAppByPath('/demo')).toBeUndefined();
+
+    const manifests = mocks.registerExternalApps.mock.calls[0][0] as Record<string, unknown>[];
+    expect(manifests).toHaveLength(1);
+    expect(manifests[0]).toMatchObject({
+      id: 'team',
+      homePath: '/apps/team',
+      basePath: '/apps/team',
+      routes: [],
+      permissions: ['profile', 'admin'],
+      remote: {
+        entryUrl: 'https://team.example.com/index.html',
+        allowedOrigins: ['https://team.example.com'],
+        sandbox: 'iframe',
+      },
+    });
+    expect(manifests[0].category).toBeUndefined();
+    const enabled = manifests[0].enabled as (ctx: { user: unknown }) => boolean;
+    expect(enabled({ user: null })).toBe(false);
+    expect(enabled({ user: { userId: 1 } })).toBe(true);
   });
 
-  it('order/basePath 与静态应用冲突的条目被拒绝，其余照常注册', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([
-      { ...validEntry, id: 'order-clash', basePath: '/order-clash', order: 30 }, // 与 social 冲突
-      validEntry,
+  it('注入桥接路由时移除旧远程路由，重复加载不重复追加', async () => {
+    mocks.fetchRemoteApps.mockResolvedValue([entryOf()]);
+
+    await loadRemoteApps({ user: { userId: 1 } });
+    expect(mocks.routes.map((route) => route.name)).toEqual([
+      'home',
+      'remote:team:index',
+      'remote:team:wildcard',
     ]);
+    expect(mocks.routes[1]).toMatchObject({ path: '/apps/team', requireAuth: true, visible: false });
+    expect(mocks.routes[2]).toMatchObject({ path: '/apps/team/*', requireAuth: true });
+
     await loadRemoteApps({ user: { userId: 1 } });
-    expect(findAppByPath('/order-clash')).toBeUndefined();
-    expect(findAppByPath('/demo')?.id).toBe('demo');
+    expect(mocks.routes.filter((route) => route.name.startsWith('remote:')).length).toBe(2);
   });
 
-  it('basePath 与既有应用前缀嵌套时被拒绝（F-24）', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([
-      { ...validEntry, id: 'nested-clash', basePath: '/apps/social/nested', homePath: '/apps/social/nested', order: 75 },
+  it('非法 id/basePath/沙箱/来源清单被丢弃', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mocks.fetchRemoteApps.mockResolvedValue([
+      entryOf({ id: '' }),
+      entryOf({ id: 'no-slash', basePath: 'apps/no-slash' }),
+      entryOf({ id: 'wild', basePath: '/apps/*' }),
+      entryOf({ id: 'escape', basePath: '/apps/../x' }),
+      entryOf({ id: 'bad-sandbox', remote: { ...entryOf().remote, sandbox: 'same-origin' as never } }),
+      entryOf({ id: 'no-origin', remote: { ...entryOf().remote, allowedOrigins: [] } }),
     ]);
+
     await loadRemoteApps({ user: { userId: 1 } });
-    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).some((item) => item.id === 'nested-clash')).toBe(false);
+
+    expect(mocks.registerExternalApps.mock.calls[0][0]).toEqual([]);
+    expect(mocks.routes.map((route) => route.name)).toEqual(['home']);
+    expect(warnSpy).toHaveBeenCalled();
   });
 
-  it('basePath 大小写变体同样视为冲突（F-24）', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([
-      { ...validEntry, id: 'case-clash', basePath: '/APPS/SOCIAL', homePath: '/APPS/SOCIAL', order: 75 },
-    ]);
+  it('清单拉取失败时降级为空清单并保留静态路由', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mocks.fetchRemoteApps.mockRejectedValue(new Error('network'));
+    mocks.routes.push({ name: 'remote:team:index', path: '/apps/team' });
+
     await loadRemoteApps({ user: { userId: 1 } });
-    expect(enabledApps({ user: { userId: 1 }, isAdmin: false }).some((item) => item.id === 'case-clash')).toBe(false);
+
+    expect(mocks.registerExternalApps).toHaveBeenCalledWith([]);
+    expect(mocks.routes.map((route) => route.name)).toEqual(['home']);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('远程应用清单拉取失败'),
+      expect.any(Error)
+    );
   });
 
-  it('注册后注入桥接路由（basePath 精确 + 通配），刷新清单不重复注入', async () => {
-    vi.mocked(fetchRemoteApps).mockResolvedValue([validEntry]);
-    await loadRemoteApps({ user: { userId: 1 } });
-    const names = routes.map((route) => route.name).filter((name) => name.startsWith('remote:'));
-    expect(names).toEqual(['remote:demo:index', 'remote:demo:wildcard']);
-    expect(routes.find((route) => route.path === '/demo')?.requireAuth).toBe(true);
+  it('清单变更通知订阅者，退订后不再通知', async () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeRemoteApps(listener);
+    mocks.fetchRemoteApps.mockResolvedValue([entryOf()]);
 
-    // 二次加载（清单刷新）替换而非追加
-    vi.mocked(fetchRemoteApps).mockResolvedValue([]);
     await loadRemoteApps({ user: { userId: 1 } });
-    expect(routes.some((route) => route.name.startsWith('remote:'))).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    unsubscribe();
+    unsubscribe();
+    await loadRemoteApps({ user: null });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

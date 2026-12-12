@@ -25,6 +25,9 @@ jobs:
           cache: maven
       - name: 全量测试（含结构护栏）
         run: mvn -B test
+      - name: 覆盖率门禁（行覆盖率 ≥ 85%）
+        # 阈值是渐进基线，明细见 deploy/check-coverage.ps1 与路线图工程效能项
+        run: pwsh -File deploy/check-coverage.ps1 -MinimumLine 0.85
 
   frontend:
     name: 前端 test + build
@@ -46,7 +49,7 @@ jobs:
           cache-dependency-path: app-64/pnpm-lock.yaml
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
-      - name: 单元测试
-        run: pnpm run test
+      - name: 单元测试 + 覆盖率门禁（逻辑层行覆盖率 ≥ 93%）
+        run: pnpm run test:coverage
       - name: 生产构建（含类型检查）
         run: pnpm run build
