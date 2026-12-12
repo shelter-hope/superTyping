@@ -34,6 +34,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PASSWORD_CHANGE_REQUIRED_BODY =
             "{\"code\":403,\"msg\":\"首次登录需修改初始密码\",\"data\":null}";
 
+    /**
+     * 强制启用 MFA 期间的放行端点：只允许绑定/停用 MFA、改密、登出、读取当前账号与刷新。
+     * 其他业务接口一律 403，直到用户完成绑定后重新登录换发无标记令牌。
+     */
+    private static final Set<String> MFA_ENROLLMENT_ALLOWED_PATHS = Set.of(
+            "/api/v1/auth/mfa/status",
+            "/api/v1/auth/mfa/setup",
+            "/api/v1/auth/mfa/enable",
+            "/api/v1/auth/mfa/disable",
+            "/api/v1/auth/change-password",
+            "/api/v1/auth/logout",
+            "/api/v1/auth/me",
+            "/api/v1/auth/refresh");
+
+    private static final String MFA_ENROLLMENT_REQUIRED_BODY =
+            "{\"code\":403,\"msg\":\"请先启用双因素认证\",\"data\":null}";
+
     private final JwtTokenProvider jwtTokenProvider;
     private final TokenRevocationService tokenRevocationService;
 
@@ -79,6 +96,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     writePasswordChangeRequired(response);
                     return;
                 }
+
+                // 角色要求 MFA 但尚未绑定：只放行绑定流程与账号自助端点，业务接口 403
+                if (jwtTokenProvider.isMfaEnrollmentRequired(jwt) && !isMfaEnrollmentAllowed(request)) {
+                    SecurityContextHolder.clearContext();
+                    writeMfaEnrollmentRequired(response);
+                    return;
+                }
             }
         } catch (Exception ex) {
             logger.error("无法设置用户认证: {}", ex);
@@ -103,6 +127,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write(PASSWORD_CHANGE_REQUIRED_BODY);
+    }
+
+    /** 强制启用 MFA 期间的放行判定：OPTIONS 预检、actuator 探活与 MFA 绑定白名单端点。 */
+    private boolean isMfaEnrollmentAllowed(HttpServletRequest request) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        String path = request.getServletPath();
+        if (path == null) {
+            return false;
+        }
+        return path.startsWith("/actuator") || MFA_ENROLLMENT_ALLOWED_PATHS.contains(path);
+    }
+
+    private void writeMfaEnrollmentRequired(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write(MFA_ENROLLMENT_REQUIRED_BODY);
     }
 
     /**

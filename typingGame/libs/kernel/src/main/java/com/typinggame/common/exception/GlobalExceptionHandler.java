@@ -36,19 +36,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ResultMessage<Object>> handleIllegalArgumentException(IllegalArgumentException e) {
         log.warn("Bad request: {}", e.getMessage());
-        return ResponseEntity.badRequest().body(ResultMessage.error(400, e.getMessage(), null));
+        return ResponseEntity.badRequest().body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), e.getMessage(), null));
     }
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ResultMessage<Object>> handleIllegalStateException(IllegalStateException e) {
         log.warn("Invalid state: {}", e.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ResultMessage.error(409, e.getMessage(), null));
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ResultMessage.error(ErrorCode.CONFLICT.getCode(), e.getMessage(), null));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ResultMessage<Object>> handleAccessDeniedException(AccessDeniedException e) {
         log.warn("Access denied: {}", e.getMessage());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ResultMessage.error(403, "无权访问", null));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ResultMessage.error(ErrorCode.FORBIDDEN.getCode(), ErrorCode.FORBIDDEN.getDefaultMessage(), null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -60,42 +62,46 @@ public class GlobalExceptionHandler {
             errors.put(fieldName, errorMessage);
         });
         return ResponseEntity.badRequest()
-                .body(ResultMessage.error(400, "参数校验失败", errors));
+                .body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), "参数校验失败", errors));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ResultMessage<Object>> handleConstraintViolationException(ConstraintViolationException e) {
         Map<String, String> errors = e.getConstraintViolations().stream()
                 .collect(Collectors.toMap(v -> v.getPropertyPath().toString(), v -> v.getMessage(), (a, b) -> a));
-        return ResponseEntity.badRequest().body(ResultMessage.error(400, "参数校验失败", errors));
+        return ResponseEntity.badRequest()
+                .body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), "参数校验失败", errors));
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ResultMessage<Object>> handleMissingServletRequestParameterException(MissingServletRequestParameterException e) {
-        return ResponseEntity.badRequest().body(ResultMessage.error(400, "缺少必要参数: " + e.getParameterName(), null));
+        return ResponseEntity.badRequest()
+                .body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), "缺少必要参数: " + e.getParameterName(), null));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ResultMessage<Object>> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e) {
-        return ResponseEntity.badRequest().body(ResultMessage.error(400, "参数类型错误: " + e.getName(), null));
+        return ResponseEntity.badRequest()
+                .body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), "参数类型错误: " + e.getName(), null));
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ResultMessage<Object>> handleHttpRequestMethodNotSupportedException(HttpRequestMethodNotSupportedException e) {
         String methods = e.getSupportedHttpMethods() == null ? "" : e.getSupportedHttpMethods().stream().map(HttpMethod::name).collect(Collectors.joining(","));
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ResultMessage.error(405, "请求方法不支持，可用方法: " + methods, null));
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(ResultMessage.error(ErrorCode.METHOD_NOT_ALLOWED.getCode(), "请求方法不支持，可用方法: " + methods, null));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ResultMessage<Object>> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e) {
         return ResponseEntity.badRequest()
-                .body(ResultMessage.error(400, "上传文件大小超过限制", null));
+                .body(ResultMessage.error(ErrorCode.BAD_REQUEST.getCode(), "上传文件大小超过限制", null));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResultMessage<Object>> handleGenericException(Exception e) {
         log.error("Unhandled server exception", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ResultMessage.error(500, "服务器内部错误", null));
+                .body(ResultMessage.error(ErrorCode.INTERNAL_ERROR.getCode(), ErrorCode.INTERNAL_ERROR.getDefaultMessage(), null));
     }
 }

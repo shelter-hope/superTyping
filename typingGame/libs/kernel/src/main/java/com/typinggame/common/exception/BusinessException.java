@@ -12,26 +12,30 @@ public class BusinessException extends RuntimeException {
     }
 
     public BusinessException(String message) {
-        this(400, message);
+        this(ErrorCode.BAD_REQUEST.getCode(), message);
+    }
+
+    public BusinessException(ErrorCode errorCode, String message) {
+        this(errorCode.getCode(), message);
     }
 
     public static BusinessException notFound(String message) {
-        return new BusinessException(404, message);
+        return new BusinessException(ErrorCode.NOT_FOUND, message);
     }
 
     public static BusinessException forbidden(String message) {
-        return new BusinessException(403, message);
+        return new BusinessException(ErrorCode.FORBIDDEN, message);
     }
 
     public static BusinessException unauthorized(String message) {
-        return new BusinessException(401, message);
+        return new BusinessException(ErrorCode.UNAUTHORIZED, message);
     }
 
     public static BusinessException badRequest(String message) {
-        return new BusinessException(400, message);
+        return new BusinessException(ErrorCode.BAD_REQUEST, message);
     }
 
     public static BusinessException internalError(String message) {
-        return new BusinessException(500, message);
+        return new BusinessException(ErrorCode.INTERNAL_ERROR, message);
     }
 }

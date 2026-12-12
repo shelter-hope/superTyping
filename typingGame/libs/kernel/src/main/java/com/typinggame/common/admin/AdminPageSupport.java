@@ -40,7 +40,11 @@ public class AdminPageSupport {
 
     public static <T> Map<String, Object> pageMap(String itemsKey, Page<T> page, Function<T, ?> mapper) {
         List<?> items = page.getContent().stream().map(mapper).toList();
-        return map(itemsKey, items, "total", page.getTotalElements());
+        // 同步输出 page/pageSize，使管理端分页与 PageResponse 契约对齐；旧前端忽略新增字段即兼容
+        return map(itemsKey, items,
+                "total", page.getTotalElements(),
+                "page", page.getNumber() + 1,
+                "pageSize", page.getSize());
     }
 
     /** 实体 / DTO → 可 JSON 序列化的普通 Map（尊重 @JsonIgnore）。 */
