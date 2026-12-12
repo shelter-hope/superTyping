@@ -10,3 +10,10 @@ spring:
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/typing_game_civ?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:123456}
+  # 其余服务一致：本地 Redis 默认带密码，Compose 通过 REDIS_HOST/REDIS_PASSWORD 覆盖；
+  # 缺失时 CivSeedRunner 启动阶段的缓存清理会因 NOAUTH 直接失败。
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:123456}
