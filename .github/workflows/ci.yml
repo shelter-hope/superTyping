@@ -27,7 +27,7 @@ jobs:
         run: mvn -B test
       - name: 覆盖率门禁（行覆盖率 ≥ 85%）
         # 阈值是渐进基线，明细见 deploy/check-coverage.ps1 与路线图工程效能项
-        run: pwsh -File deploy/check-coverage.ps1 -MinimumLine 0.85
+        run: pwsh -File deploy/check-coverage.ps1 -MinimumLine 0.87
 
   frontend:
     name: 前端 test + build

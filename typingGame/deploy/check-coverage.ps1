@@ -1,8 +1,8 @@
-﻿﻿# 覆盖率门禁：汇总各模块 JaCoCo 行覆盖率，低于阈值即失败。
+﻿# 覆盖率门禁：汇总各模块 JaCoCo 行覆盖率，低于阈值即失败。
 # 依赖 typingGame/pom.xml 中 jacoco-maven-plugin 在 test 阶段生成的 target/site/jacoco/jacoco.csv。
 # 阈值是渐进基线，只允许随测试补充上调；调整阈值需在评审中说明理由。
 param(
-    [double]$MinimumLine = 0.85
+    [double]$MinimumLine = 0.87
 )
 
 $ErrorActionPreference = 'Stop'
