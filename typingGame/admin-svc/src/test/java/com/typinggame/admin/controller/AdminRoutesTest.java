@@ -16,8 +16,8 @@ class AdminRoutesTest {
         assertEquals("dict-svc", AdminRoutes.resolveTargetService("/custom-dictionary-words"));
         assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/leaderboard-entries"));
         assertEquals("ai-svc", AdminRoutes.resolveTargetService("/ai-chat-messages"));
+        assertEquals("ai-svc", AdminRoutes.resolveTargetService("/ai-usage"));
         assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/character-rules"));
-        assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/config-templates/1"));
         assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/user-game-mode-configs"));
         assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/user-monster-configs"));
         assertEquals("game-core-svc", AdminRoutes.resolveTargetService("/user-model-params"));

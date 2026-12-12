@@ -1,11 +1,12 @@
 package com.typinggame.ai.service.impl;
 
-import com.typinggame.ai.dto.AiConversationPageDTO;
+import com.typinggame.ai.dto.AiConversationItemDTO;
 import com.typinggame.ai.entity.AiChatMessage;
 import com.typinggame.ai.entity.AiConversation;
 import com.typinggame.ai.repository.AiChatMessageRepository;
 import com.typinggame.ai.repository.AiConversationRepository;
 import com.typinggame.common.exception.BusinessException;
+import com.typinggame.dto.common.PageResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -56,7 +57,7 @@ class AiConversationQueryServiceImplTest {
         when(conversationRepository.findByUserIdOrderByIsTopDescLastMessageTimeDesc(eq(7), any()))
                 .thenReturn(new PageImpl<>(List.of(conversation(1, "第一问", true)), PageRequest.of(0, 20), 1));
 
-        AiConversationPageDTO page = queryService.listConversations(7, 1, 20);
+        PageResponse<AiConversationItemDTO> page = queryService.listConversations(7, 1, 20);
 
         assertThat(page.getTotal()).isEqualTo(1);
         assertThat(page.getPage()).isEqualTo(1);

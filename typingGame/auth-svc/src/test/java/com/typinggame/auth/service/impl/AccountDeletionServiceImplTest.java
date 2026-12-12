@@ -3,9 +3,11 @@ package com.typinggame.auth.service.impl;
 import com.typinggame.auth.entity.AuthCredential;
 import com.typinggame.auth.repository.AuthCredentialRepository;
 import com.typinggame.auth.support.client.AccountDeletionRemoteClient;
+import com.typinggame.auth.support.client.UserAuditClient;
 import com.typinggame.auth.support.client.UserProfileClient;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.common.security.TokenRevocationService;
+import com.typinggame.dto.audit.UserAuditAction;
 import com.typinggame.dto.auth.DeleteAccountDTO;
 import com.typinggame.dto.user.UserProfileDTO;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,13 +43,15 @@ class AccountDeletionServiceImplTest {
     private AccountDeletionRemoteClient remoteClient;
     @Mock
     private TokenRevocationService tokenRevocationService;
+    @Mock
+    private UserAuditClient userAuditClient;
 
     private AccountDeletionServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new AccountDeletionServiceImpl(credentialRepository, localCleanupService, passwordEncoder,
-                userProfileClient, remoteClient, tokenRevocationService);
+                userProfileClient, remoteClient, tokenRevocationService, userAuditClient);
     }
 
     @Test
@@ -61,6 +66,10 @@ class AccountDeletionServiceImplTest {
 
         verify(localCleanupService).cleanup(7, credential);
         verify(tokenRevocationService).revokeUser(eq(7), any());
+        verify(userAuditClient).record(argThat(event ->
+                event.getUserId() == 7
+                        && event.getAction() == UserAuditAction.ACCOUNT_DELETE
+                        && Boolean.TRUE.equals(event.getSuccess())));
     }
 
     @Test
@@ -76,6 +85,9 @@ class AccountDeletionServiceImplTest {
 
         verifyNoInteractions(localCleanupService);
         verifyNoInteractions(tokenRevocationService);
+        verify(userAuditClient).record(argThat(event ->
+                event.getAction() == UserAuditAction.ACCOUNT_DELETE
+                        && Boolean.FALSE.equals(event.getSuccess())));
     }
 
     @Test

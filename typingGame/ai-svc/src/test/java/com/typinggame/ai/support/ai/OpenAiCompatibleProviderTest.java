@@ -49,7 +49,27 @@ class OpenAiCompatibleProviderTest {
                 .thenReturn(new ResponseEntity<>(
                         "{\"choices\":[{\"message\":{\"content\":\"你好\"}}]}", HttpStatus.OK));
 
-        assertThat(provider.complete("系统提示", "用户问题")).isEqualTo("你好");
+        AiCompletionResult result = provider.complete("系统提示", "用户问题");
+
+        assertThat(result.content()).isEqualTo("你好");
+        assertThat(result.provider()).isEqualTo(OpenAiCompatibleProvider.PROVIDER_NAME);
+        assertThat(result.model()).isEqualTo("deepseek-chat");
+        assertThat(result.usageKnown()).isFalse();
+    }
+
+    @Test
+    void parsesTokenUsageWhenProviderReturnsIt() {
+        configureOpenAi("https://example.com/v1", "deepseek-chat");
+        when(restTemplate.exchange(anyString(), eq(HttpMethod.POST), any(HttpEntity.class), eq(String.class)))
+                .thenReturn(new ResponseEntity<>(
+                        "{\"choices\":[{\"message\":{\"content\":\"你好\"}}],"
+                                + "\"usage\":{\"prompt_tokens\":120,\"completion_tokens\":30}}", HttpStatus.OK));
+
+        AiCompletionResult result = provider.complete("系统提示", "用户问题");
+
+        assertThat(result.inputTokens()).isEqualTo(120);
+        assertThat(result.outputTokens()).isEqualTo(30);
+        assertThat(result.usageKnown()).isTrue();
     }
 
     @Test

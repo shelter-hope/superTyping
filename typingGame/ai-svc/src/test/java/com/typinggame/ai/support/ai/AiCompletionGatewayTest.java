@@ -15,7 +15,7 @@ class AiCompletionGatewayTest {
         FakeProvider fallback = new FakeProvider("openai", true, "备用回复", false);
         AiCompletionGateway gateway = new AiCompletionGateway(List.of(primary, fallback), props("coze", "openai"));
 
-        assertThat(gateway.complete("系统", "问题")).isEqualTo("主回复");
+        assertThat(gateway.complete("系统", "问题").content()).isEqualTo("主回复");
         assertThat(primary.calls).isEqualTo(1);
         assertThat(fallback.calls).isZero();
     }
@@ -26,7 +26,7 @@ class AiCompletionGatewayTest {
         FakeProvider fallback = new FakeProvider("openai", true, "备用回复", false);
         AiCompletionGateway gateway = new AiCompletionGateway(List.of(primary, fallback), props("coze", "openai"));
 
-        assertThat(gateway.complete("系统", "问题")).isEqualTo("备用回复");
+        assertThat(gateway.complete("系统", "问题").content()).isEqualTo("备用回复");
         assertThat(primary.calls).isEqualTo(1);
         assertThat(fallback.calls).isEqualTo(1);
     }
@@ -37,7 +37,7 @@ class AiCompletionGatewayTest {
         FakeProvider fallback = new FakeProvider("openai", true, "备用回复", false);
         AiCompletionGateway gateway = new AiCompletionGateway(List.of(primary, fallback), props("coze", "openai"));
 
-        assertThat(gateway.complete("系统", "问题")).isEqualTo("备用回复");
+        assertThat(gateway.complete("系统", "问题").content()).isEqualTo("备用回复");
         assertThat(primary.calls).isZero();
         assertThat(fallback.calls).isEqualTo(1);
     }
@@ -48,7 +48,12 @@ class AiCompletionGatewayTest {
         FakeProvider fallback = new FakeProvider("openai", false, null, false);
         AiCompletionGateway gateway = new AiCompletionGateway(List.of(primary, fallback), props("coze", "openai"));
 
-        assertThat(gateway.complete("系统", "问题")).isEqualTo(AiCompletionGateway.FALLBACK_REPLY);
+        AiCompletionResult result = gateway.complete("系统", "问题");
+
+        assertThat(result.content()).isEqualTo(AiCompletionGateway.FALLBACK_REPLY);
+        assertThat(result.served()).isFalse();
+        assertThat(result.provider()).isEqualTo(AiCompletionResult.PROVIDER_NONE);
+        assertThat(result.usageKnown()).isFalse();
     }
 
     @Test
@@ -57,7 +62,7 @@ class AiCompletionGatewayTest {
         AiLlmConfig.AiLlmProperties properties = props(" Coze ", "coze", " ", "openai");
         AiCompletionGateway gateway = new AiCompletionGateway(List.of(primary), properties);
 
-        assertThat(gateway.complete("系统", "问题")).isEqualTo("主回复");
+        assertThat(gateway.complete("系统", "问题").content()).isEqualTo("主回复");
         assertThat(primary.calls).isEqualTo(1);
     }
 
@@ -93,12 +98,12 @@ class AiCompletionGatewayTest {
         }
 
         @Override
-        public String complete(String systemPrompt, String userMessage) {
+        public AiCompletionResult complete(String systemPrompt, String userMessage) {
             calls++;
             if (fail) {
                 throw new AiProviderException("模拟失败");
             }
-            return reply;
+            return AiCompletionResult.withoutUsage(reply, name, "test-model");
         }
     }
 }

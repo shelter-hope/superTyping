@@ -17,6 +17,8 @@ class AdminDomainPolicyTest {
     private static final Set<String> PLATFORM = Set.of("ROLE_ADMIN", "ROLE_PLATFORM_ADMIN");
     private static final Set<String> CONTENT = Set.of("ROLE_ADMIN", "ROLE_CONTENT_ADMIN");
     private static final Set<String> DATA = Set.of("ROLE_ADMIN", "ROLE_DATA_ADMIN");
+    private static final Set<String> SUPPORT = Set.of("ROLE_ADMIN", "ROLE_SUPPORT");
+    private static final Set<String> REVIEWER = Set.of("ROLE_ADMIN", "ROLE_CONTENT_REVIEWER");
 
     @Test
     void superAdminCanAccessAllDomains() {
@@ -54,6 +56,34 @@ class AdminDomainPolicyTest {
         assertFalse(AdminDomainPolicy.isAllowed("/overview", "DELETE", DATA));
         assertFalse(AdminDomainPolicy.isAllowed("/users", "GET", DATA));
         assertFalse(AdminDomainPolicy.isAllowed("/system-notifications", "GET", DATA));
+    }
+
+    @Test
+    void supportCanOnlyReadPlatformUsers() {
+        assertTrue(AdminDomainPolicy.isAllowed("/users", "GET", SUPPORT));
+        assertTrue(AdminDomainPolicy.isAllowed("/users/12", "GET", SUPPORT));
+        assertFalse(AdminDomainPolicy.isAllowed("/users/12/status", "PATCH", SUPPORT));
+        assertFalse(AdminDomainPolicy.isAllowed("/users/12/role", "PATCH", SUPPORT));
+        assertFalse(AdminDomainPolicy.isAllowed("/system-params", "GET", SUPPORT));
+        assertFalse(AdminDomainPolicy.isAllowed("/overview", "GET", SUPPORT));
+        assertFalse(AdminDomainPolicy.isAllowed("/game-rules", "GET", SUPPORT));
+    }
+
+    @Test
+    void contentReviewerCanOnlyReadContent() {
+        assertTrue(AdminDomainPolicy.isAllowed("/game-rules", "GET", REVIEWER));
+        assertTrue(AdminDomainPolicy.isAllowed("/system-notifications", "GET", REVIEWER));
+        assertTrue(AdminDomainPolicy.isAllowed("/system-dictionaries", "GET", REVIEWER));
+        assertFalse(AdminDomainPolicy.isAllowed("/game-rules", "PUT", REVIEWER));
+        assertFalse(AdminDomainPolicy.isAllowed("/system-notifications", "POST", REVIEWER));
+        assertFalse(AdminDomainPolicy.isAllowed("/users", "GET", REVIEWER));
+        assertFalse(AdminDomainPolicy.isAllowed("/overview", "GET", REVIEWER));
+    }
+
+    @Test
+    void newScopedRolesAreNotTreatedAsSuperAdmin() {
+        assertFalse(AdminDomainPolicy.isSuperAdmin(SUPPORT));
+        assertFalse(AdminDomainPolicy.isSuperAdmin(REVIEWER));
     }
 
     @Test
@@ -97,6 +127,7 @@ class AdminDomainPolicyTest {
     void domainMappingCoversOrderedPrefixes() {
         assertEquals(AdminDomain.DATA, AdminDomainPolicy.domainOf("/leaderboard-entries"));
         assertEquals(AdminDomain.DATA, AdminDomainPolicy.domainOf("/user-model-adapt-logs/trend"));
+        assertEquals(AdminDomain.DATA, AdminDomainPolicy.domainOf("/ai-usage"));
         assertEquals(AdminDomain.CONTENT, AdminDomainPolicy.domainOf("/system-dictionaries"));
         assertEquals(AdminDomain.CONTENT, AdminDomainPolicy.domainOf("/system-monster-common-configs"));
         assertEquals(AdminDomain.PLATFORM, AdminDomainPolicy.domainOf("/users/1/status"));

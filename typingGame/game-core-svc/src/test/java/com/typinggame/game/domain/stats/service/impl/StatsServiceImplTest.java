@@ -4,8 +4,12 @@ import com.typinggame.game.domain.record.entity.GameRecord;
 import com.typinggame.game.domain.record.service.GameRecordQueryService;
 import com.typinggame.game.domain.stats.entity.CharacterStats;
 import com.typinggame.game.domain.stats.repository.CharacterStatsRepository;
+import com.typinggame.dto.stats.ErrorComparisonDTO;
 import com.typinggame.dto.stats.RoundTrendPointDTO;
 import com.typinggame.dto.stats.TrainingPackDTO;
+import com.typinggame.dto.stats.TrainingSuggestionDTO;
+import com.typinggame.dto.stats.TrendPointDTO;
+import com.typinggame.dto.stats.TypingBehaviorDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -198,11 +202,198 @@ class StatsServiceImplTest {
         assertThat(pack.getSessions().get(2).getTargetAccuracy()).isEqualTo(98.0);
     }
 
+    @Test
+    void typingBehaviorAggregatesRecordsAndCharacterErrors() {
+        when(gameRecordQueryService.findRecentByUser(7, 500)).thenReturn(List.of(
+                record(1, "2026-12-09T06:00:00Z", "endless", bd("200"), bd("240"), bd("95"), bd("98"), 100, 95),
+                record(2, "2026-12-10T06:00:00Z", "endless", bd("220"), bd("260"), bd("97"), bd("99"), 200, 190)));
+        CharacterStats typed = character("q", 3, "80.0");
+        CharacterStats untyped = character("1", 2, null);
+        untyped.setCharType(null);
+        CharacterStats clean = character("x", 0, "99.0");
+        when(characterStatsRepository.findByUserId(7)).thenReturn(List.of(typed, untyped, clean));
+        when(characterStatsRepository.findByUserIdOrderByErrorCountDesc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of(typed, untyped));
+
+        TypingBehaviorDTO result = service.analyzeTypingBehavior(7);
+
+        assertThat(result.getTotalGames()).isEqualTo(2);
+        assertThat(result.getAvgSpeed()).isEqualTo(210.0);
+        assertThat(result.getSpeedStdDev()).isEqualTo(10.0);
+        assertThat(result.getAvgAccuracy()).isEqualTo(96.0);
+        assertThat(result.getTotalChars()).isEqualTo(300);
+        assertThat(result.getTotalErrors()).isEqualTo(15);
+        assertThat(result.getRecentSpeeds()).containsExactly(200.0, 220.0);
+        // 无字符类型的错误归入 other，零错误字符不进入分布
+        assertThat(result.getErrorDistributionByType()).containsEntry("lower", 3).containsEntry("other", 2)
+                .hasSize(2);
+        assertThat(result.getTopErrorChars()).hasSize(2);
+        assertThat(result.getTopErrorChars().get(1).getAccuracy()).isNull();
+    }
+
+    @Test
+    void typingBehaviorHandlesEmptyData() {
+        when(gameRecordQueryService.findRecentByUser(7, 500)).thenReturn(List.of());
+        when(characterStatsRepository.findByUserId(7)).thenReturn(List.of());
+        when(characterStatsRepository.findByUserIdOrderByErrorCountDesc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+
+        TypingBehaviorDTO result = service.analyzeTypingBehavior(7);
+
+        assertThat(result.getTotalGames()).isZero();
+        assertThat(result.getAvgSpeed()).isZero();
+        assertThat(result.getSpeedStdDev()).isZero();
+        assertThat(result.getTotalChars()).isZero();
+        assertThat(result.getTotalErrors()).isZero();
+        assertThat(result.getRecentSpeeds()).isEmpty();
+    }
+
+    @Test
+    void trainingSuggestionsListWeakCharsAndComputeRecentAverages() {
+        when(characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of(character("q", 8, "86.0"), character("z", 6, "88.0")));
+        when(gameRecordQueryService.findRecentByUser(7, 20)).thenReturn(List.of(
+                record(1, "2026-12-09T06:00:00Z", "endless", bd("150"), bd("180"), bd("88"), bd("92"), 100, 88),
+                record(2, "2026-12-10T06:00:00Z", "endless", bd("170"), bd("190"), bd("90"), bd("93"), 100, 90)));
+
+        TrainingSuggestionDTO result = service.getTrainingSuggestions(7);
+
+        assertThat(result.getFocusChars()).hasSize(2);
+        assertThat(result.getSuggestedMode()).isEqualTo("endless");
+        assertThat(result.getSummary()).contains("q、z");
+        assertThat(result.getRecentAccuracy()).isEqualTo(89.0);
+        assertThat(result.getRecentSpeed()).isEqualTo(160.0);
+    }
+
+    @Test
+    void trainingSuggestionsFallBackWhenNoWeakChars() {
+        when(characterStatsRepository.findByUserIdOrderByAverageAccuracyAsc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+        when(gameRecordQueryService.findRecentByUser(7, 20)).thenReturn(List.of());
+
+        TrainingSuggestionDTO result = service.getTrainingSuggestions(7);
+
+        assertThat(result.getFocusChars()).isEmpty();
+        assertThat(result.getSummary()).isEqualTo("暂无易错字符数据，多玩几局后会给出针对性建议。");
+        assertThat(result.getRecentAccuracy()).isZero();
+        assertThat(result.getRecentSpeed()).isZero();
+    }
+
+    @Test
+    void progressTrendGroupsByDayAndSkipsRecordsWithoutCreateTime() {
+        GameRecord first = record(1, "2026-12-09T06:00:00Z", "endless", bd("200"), bd("240"), bd("96"), bd("98"), 100, 95);
+        GameRecord second = record(2, "2026-12-09T07:00:00Z", "endless", bd("220"), bd("260"), bd("98"), bd("99"), 200, 190);
+        GameRecord missingTime = record(3, "2026-12-09T08:00:00Z", "endless", bd("999"), bd("999"), bd("1"), bd("1"), 1, 0);
+        missingTime.setCreateTime(null);
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(first, second, missingTime));
+
+        List<TrendPointDTO> points = service.getProgressTrend(7, "week");
+
+        assertThat(points).hasSize(1);
+        TrendPointDTO point = points.get(0);
+        assertThat(point.getGameCount()).isEqualTo(2);
+        assertThat(point.getAvgSpeed()).isEqualTo(210.0);
+        assertThat(point.getPeakSpeed()).isEqualTo(260.0);
+        assertThat(point.getAvgAccuracy()).isEqualTo(97.0);
+        assertThat(point.getPeakAccuracy()).isEqualTo(99.0);
+        assertThat(point.getErrorCount()).isEqualTo(15);
+    }
+
+    @Test
+    void trendGroupsByMonthAndYearLabels() {
+        GameRecord first = record(1, "2026-12-09T06:00:00Z", "endless", bd("200"), bd("240"), bd("96"), bd("98"), 100, 95);
+        GameRecord second = record(2, "2026-12-09T07:00:00Z", "endless", bd("220"), bd("260"), bd("98"), bd("99"), 200, 190);
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(first, second));
+
+        String expectedMonday = java.time.LocalDate.of(2026, 12, 9)
+                .with(java.time.DayOfWeek.MONDAY).toString();
+        assertThat(service.getTrendData(7, "month")).extracting(TrendPointDTO::getLabel)
+                .containsExactly(expectedMonday);
+        assertThat(service.getTrendData(7, "year")).extracting(TrendPointDTO::getLabel)
+                .containsExactly("2026-12");
+    }
+
+    @Test
+    void trendReturnsEmptyWhenNoRecords() {
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of());
+
+        assertThat(service.getTrendData(7, "week")).isEmpty();
+    }
+
+    @Test
+    void trendRangeAliasesNormalizeAndDelegate() {
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of());
+
+        assertThat(service.getTrendData(7, "three-days")).isEmpty();
+        assertThat(service.getSpeedTrend(7, "all")).isEmpty();
+        assertThat(service.getAccuracyTrend(7, null)).isEmpty();
+        assertThat(service.getProgressTrend(7, "bogus")).isEmpty();
+        assertThat(service.getTrendData(7, "month")).isEmpty();
+        assertThat(service.getTrendData(7, "3days")).isEmpty();
+    }
+
+    @Test
+    void errorComparisonComputesNegativeRateAndMapsTopErrors() {
+        GameRecord thisWeek = record(1, "2026-12-09T06:00:00Z", "endless", bd("200"), bd("240"), bd("96"), bd("98"), 100, 90);
+        GameRecord lastWeek = record(2, "2026-12-02T06:00:00Z", "endless", bd("180"), bd("210"), bd("94"), bd("97"), 100, 80);
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(thisWeek), List.of(lastWeek));
+        when(characterStatsRepository.findByUserIdOrderByErrorCountDesc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of(character("q", 5, "88.0")));
+
+        ErrorComparisonDTO result = service.getErrorComparison(7);
+
+        assertThat(result.getThisWeekErrors()).isEqualTo(10);
+        assertThat(result.getLastWeekErrors()).isEqualTo(20);
+        assertThat(result.getChange()).isEqualTo(-10);
+        assertThat(result.getChangeRate()).isEqualTo(-0.5);
+        assertThat(result.getThisWeekTopErrors()).hasSize(1);
+        assertThat(result.getLastWeekTopErrors()).isEqualTo(result.getThisWeekTopErrors());
+    }
+
+    @Test
+    void errorComparisonRateIsOneWhenLastWeekEmptyButThisWeekHasErrors() {
+        GameRecord thisWeek = record(1, "2026-12-09T06:00:00Z", "endless", bd("200"), bd("240"), bd("96"), bd("98"), 100, 95);
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(thisWeek), List.of());
+        when(characterStatsRepository.findByUserIdOrderByErrorCountDesc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+
+        ErrorComparisonDTO result = service.getErrorComparison(7);
+
+        assertThat(result.getThisWeekErrors()).isEqualTo(5);
+        assertThat(result.getLastWeekErrors()).isZero();
+        assertThat(result.getChange()).isEqualTo(5);
+        assertThat(result.getChangeRate()).isEqualTo(1.0);
+    }
+
+    @Test
+    void errorComparisonRateIsZeroWhenBothWeeksEmpty() {
+        when(gameRecordQueryService.findByUserAndCreateTimeBetween(eq(7), any(Date.class), any(Date.class)))
+                .thenReturn(List.of(), List.of());
+        when(characterStatsRepository.findByUserIdOrderByErrorCountDesc(eq(7), any(PageRequest.class)))
+                .thenReturn(List.of());
+
+        ErrorComparisonDTO result = service.getErrorComparison(7);
+
+        assertThat(result.getThisWeekErrors()).isZero();
+        assertThat(result.getChangeRate()).isZero();
+        assertThat(result.getThisWeekTopErrors()).isEmpty();
+    }
+
+    private static BigDecimal bd(String value) {
+        return new BigDecimal(value);
+    }
+
     private CharacterStats character(String value, int errors, String accuracy) {
         CharacterStats stats = new CharacterStats();
         stats.setCharValue(value);
         stats.setErrorCount(errors);
-        stats.setAverageAccuracy(new BigDecimal(accuracy));
+        stats.setAverageAccuracy(accuracy == null ? null : new BigDecimal(accuracy));
         stats.setCharType("lower");
         return stats;
     }

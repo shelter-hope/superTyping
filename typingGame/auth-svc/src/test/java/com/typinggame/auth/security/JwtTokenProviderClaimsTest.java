@@ -102,4 +102,39 @@ class JwtTokenProviderClaimsTest {
         assertFalse(provider.isPasswordChangeRequired(provider.generateToken(9, "user")));
         assertFalse(provider.isPasswordChangeRequired("not-a-jwt"));
     }
+
+    @Test
+    void mfaEnrollmentFlagIsWrittenOnlyWhenRequested() {
+        String required = provider.generateToken(9, "platform_admin", false, true);
+        assertEquals(Boolean.TRUE,
+                parse(required).get(JwtTokenProvider.MFA_ENROLLMENT_REQUIRED_CLAIM, Boolean.class));
+        assertTrue(provider.isMfaEnrollmentRequired(required));
+
+        String normal = provider.generateToken(9, "platform_admin", false, false);
+        assertNull(parse(normal).get(JwtTokenProvider.MFA_ENROLLMENT_REQUIRED_CLAIM));
+        assertFalse(provider.isMfaEnrollmentRequired(normal));
+        assertFalse(provider.isMfaEnrollmentRequired("not-a-jwt"));
+    }
+
+    @Test
+    void refreshTokenCarriesMfaEnrollmentFlag() {
+        String refresh = provider.generateRefreshToken(9, "platform_admin", false, true);
+        Claims claims = parse(refresh);
+        assertEquals("refresh", claims.get("tokenType", String.class));
+        assertTrue(provider.isMfaEnrollmentRequired(refresh));
+    }
+
+    @Test
+    void mfaChallengeTokenIsShortLivedAndTyped() {
+        long before = System.currentTimeMillis();
+        String challenge = provider.generateMfaChallengeToken(42, "alice", 300_000L);
+        Claims claims = parse(challenge);
+
+        assertEquals("42", claims.getSubject());
+        assertEquals("mfa_challenge", claims.get("tokenType", String.class));
+        assertEquals("alice", claims.get("username", String.class));
+        assertNull(claims.get("role"), "挑战令牌不应携带角色，避免被当成授权凭据");
+        long ttl = claims.getExpiration().getTime() - before;
+        assertTrue(ttl > 295_000 && ttl <= 300_000, "挑战令牌 TTL 必须生效，实际=" + ttl);
+    }
 }

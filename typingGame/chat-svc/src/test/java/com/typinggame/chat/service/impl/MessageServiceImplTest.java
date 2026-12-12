@@ -39,12 +39,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -260,6 +264,77 @@ class MessageServiceImplTest {
         when(friendChatMessageRepository.findById(30)).thenReturn(Optional.of(quoted));
 
         assertThrows(IllegalArgumentException.class, () -> service.sendMessage(3, 5, "回复", "text", "q1", 30));
+    }
+
+    @Test
+    void facadeDelegatesToApplicationServices() {
+        SendMessageService send = mock(SendMessageService.class);
+        RecallMessageService recall = mock(RecallMessageService.class);
+        ConversationQueryService conversations = mock(ConversationQueryService.class);
+        MessageReadService read = mock(MessageReadService.class);
+        NotificationQueryService notifications = mock(NotificationQueryService.class);
+        MessageServiceImpl facade = new MessageServiceImpl(send, recall, conversations, read, notifications);
+
+        MessageDTO dto = new MessageDTO();
+        dto.setId(1);
+        when(conversations.getConversations(1)).thenReturn(List.of(dto));
+        when(conversations.getConversationMessages(1, 2, 0, 20)).thenReturn(List.of(dto));
+        when(conversations.getMessages(1, 2, 3)).thenReturn(List.of(dto));
+        when(conversations.getMessagesBefore(1, 2, 9, 10)).thenReturn(List.of(dto));
+        when(conversations.getConversationMessagesBefore(1, 7, 9, 10)).thenReturn(List.of(dto));
+        when(send.send(any(), any(), any(), any(), any(), any(), any())).thenReturn(dto);
+        when(send.sendGroupMessage(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(dto);
+        when(send.sendSystemNotice(any(), any(), any())).thenReturn(dto);
+        when(recall.recall(1, 5)).thenReturn(dto);
+        when(read.markMessageAsRead(1, 5)).thenReturn(true);
+        when(read.deleteMessage(1, 5)).thenReturn(false);
+        when(read.markAllSelfAddressedMessagesAsRead(eq(1), any())).thenReturn(3);
+        when(notifications.getUnreadCount(2)).thenReturn(4);
+        when(notifications.getUnreadCount(1)).thenReturn(6);
+        when(notifications.getSystemMessages(1)).thenReturn(List.of(dto));
+        when(notifications.markNotificationAsRead(1, 8)).thenReturn(true);
+        when(notifications.markAllNotificationsAsRead(1)).thenReturn(2);
+
+        assertSame(dto, facade.getConversations(1).get(0));
+        assertSame(dto, facade.getConversationMessages(1, 2, 0, 20).get(0));
+        assertSame(dto, facade.getMessages(1, 2, 3).get(0));
+        assertSame(dto, facade.getMessagesBefore(1, 2, 9, 10).get(0));
+        assertSame(dto, facade.getConversationMessagesBefore(1, 7, 9, 10).get(0));
+
+        assertSame(dto, facade.sendMessage(1, 2, "hi", "text"));
+        assertSame(dto, facade.sendMessage(1, 2, "hi", "text", "c"));
+        assertSame(dto, facade.sendMessage(1, 2, "hi", "text", "c", 9));
+        ArgumentCaptor<IntSupplier> unreadSuppliers = ArgumentCaptor.forClass(IntSupplier.class);
+        verify(send, times(3)).send(eq(1), eq(2), eq("hi"), eq("text"), any(), any(), unreadSuppliers.capture());
+        assertEquals(4, unreadSuppliers.getAllValues().get(0).getAsInt());
+
+        assertSame(dto, facade.sendGroupMessage(1, 10, "hi", "text", "c", 9, List.of(2), true));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Function<Integer, Integer>> unreadOf = ArgumentCaptor.forClass(Function.class);
+        verify(send).sendGroupMessage(eq(1), eq(10), eq("hi"), eq("text"), eq("c"), eq(9),
+                eq(List.of(2)), eq(true), unreadOf.capture());
+        assertEquals(4, unreadOf.getValue().apply(2));
+
+        assertSame(dto, facade.sendSystemNotice(1, "sys"));
+        verify(send).sendSystemNotice(eq(1), eq("sys"), unreadSuppliers.capture());
+        assertEquals(6, unreadSuppliers.getValue().getAsInt());
+
+        assertTrue(facade.markMessageAsRead(1, 5));
+        facade.markAllAsRead(1);
+        verify(read).markAllAsRead(1);
+        facade.markAsReadByFriend(1, 2);
+        verify(read).markAsReadByFriend(eq(1), eq(2), any());
+        facade.markConversationRead(1, 7);
+        verify(read).markConversationRead(eq(1), eq(7), any());
+        assertFalse(facade.deleteMessage(1, 5));
+        assertSame(dto, facade.recall(1, 5));
+
+        assertEquals(6, facade.getUnreadCount(1));
+        assertSame(dto, facade.getSystemMessages(1).get(0));
+        assertTrue(facade.markNotificationAsRead(1, 8));
+        assertEquals(5, facade.markAllSystemMessagesAsRead(1));
+        verify(read).markAllSelfAddressedMessagesAsRead(eq(1), any());
     }
 
     private void stubAcceptedPair() {

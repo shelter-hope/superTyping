@@ -2,7 +2,6 @@ package com.typinggame.game.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.common.exception.BusinessException;
-import com.typinggame.game.domain.game.entity.SystemParam;
 import com.typinggame.game.domain.game.entity.SystemMonsterConfig;
 import com.typinggame.game.service.admin.ConfigAdminService;
 import com.typinggame.game.domain.stats.service.admin.ConfusionAdminService;
@@ -12,7 +11,6 @@ import com.typinggame.game.domain.stats.service.CharacterStatsService;
 import com.typinggame.game.domain.game.service.MonsterDataService;
 import com.typinggame.game.domain.game.service.StringParentService;
 import com.typinggame.game.domain.game.service.admin.RuleAdminService;
-import com.typinggame.game.domain.game.repository.ConfigTemplateRepository;
 import com.typinggame.game.domain.stats.repository.KeyConfusionRepository;
 import com.typinggame.game.domain.leaderboard.repository.GameLeaderboardEntryRepository;
 import com.typinggame.game.domain.game.repository.GameModeConfigRepository;
@@ -29,13 +27,13 @@ import com.typinggame.game.domain.model.repository.UserModelParamsRepository;
 import com.typinggame.game.domain.game.repository.UserMonsterConfigRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -65,7 +63,7 @@ class InternalAdminServiceImplTest {
                 mock(GameModeConfigRepository.class), mock(UserModelAdaptLogRepository.class),
                 mock(UserGameModeConfigRepository.class), mock(UserMonsterConfigRepository.class),
                 mock(UserModelParamsRepository.class), objectMapper);
-        RuleAdminService rules = new RuleAdminService(systemParamRepository, mock(ConfigTemplateRepository.class), objectMapper);
+        RuleAdminService rules = new RuleAdminService(systemParamRepository, objectMapper);
         LeaderboardAdminService leaderboard = new LeaderboardAdminService(mock(GameLeaderboardEntryRepository.class), records);
         service = new InternalAdminServiceImpl(records, configs, rules, leaderboard,
                 new ConfusionAdminService(mock(KeyConfusionRepository.class)));
@@ -82,26 +80,20 @@ class InternalAdminServiceImplTest {
     }
 
     @Test
-    void savedRulesArePersistedAsJsonAndReadBack() {
-        when(systemParamRepository.findByParamName(MOVEMENT)).thenReturn(Optional.empty());
+    void savedRulesAreDeprecatedAndRejected() {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.saveRules("movement-rules", Map.of("minSpeed", 1.5, "maxSpeed", 2.5)));
 
-        service.saveRules("movement-rules", Map.of("minSpeed", 1.5, "maxSpeed", 2.5));
-
-        ArgumentCaptor<SystemParam> saved = ArgumentCaptor.forClass(SystemParam.class);
-        verify(systemParamRepository).save(saved.capture());
-        assertEquals(MOVEMENT, saved.getValue().getParamName());
-        assertEquals("json", saved.getValue().getParamType());
-
-        when(systemParamRepository.findByParamName(MOVEMENT)).thenReturn(Optional.of(saved.getValue()));
-        assertEquals(1.5, service.getRules("movement-rules").get("minSpeed"));
+        assertEquals(409, error.getCode());
+        assertTrue(error.getMessage().contains("怪物配置"));
+        verify(systemParamRepository, never()).save(any());
     }
 
     @Test
-    void rejectsInvalidMovementRules() {
+    void unknownRuleKeyIsNotFound() {
         BusinessException error = assertThrows(BusinessException.class,
-                () -> service.saveRules("movement-rules", Map.of("minSpeed", 3, "maxSpeed", 1)));
-        assertEquals(400, error.getCode());
-        verify(systemParamRepository, never()).save(any());
+                () -> service.getRules("unknown-rule"));
+        assertEquals(404, error.getCode());
     }
 
     @Test
