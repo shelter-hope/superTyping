@@ -8,6 +8,7 @@ import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.repository.UserInfoRepository;
 import com.typinggame.user.repository.UserDailyStatsRepository;
 import com.typinggame.user.service.UserService;
+import com.typinggame.user.support.storage.AvatarFileStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -15,16 +16,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * 领域服务实现：承接 Controller/用例编排。
@@ -33,13 +28,14 @@ import java.util.UUID;
 @Service
 public class UserServiceImpl implements UserService {
 
-    private static final Path AVATAR_DIR = Paths.get("uploads", "avatars");
-
     @Autowired
     private UserInfoRepository userInfoRepository;
 
     @Autowired
     private UserDailyStatsRepository userDailyStatsRepository;
+
+    @Autowired
+    private AvatarFileStore avatarFileStore;
 
     @Override
     public UserInfo getUserById(Integer userId) {
@@ -93,17 +89,8 @@ public class UserServiceImpl implements UserService {
 
         UserInfo userInfo = userInfoRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("用户不存在"));
-        String fileName = UUID.randomUUID() + "." + extension;
-        Path target = FilePolicy.resolveWithin(AVATAR_DIR, fileName);
-        try {
-            Files.createDirectories(AVATAR_DIR);
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            log.error("保存头像文件失败, userId={}", userId, e);
-            throw new IllegalStateException("头像文件保存失败");
-        }
-
-        String avatarUrl = "/uploads/avatars/" + fileName;
+        String fileName = avatarFileStore.save(file, extension);
+        String avatarUrl = AvatarFileStore.URL_PREFIX + fileName;
         userInfo.setAvatar(avatarUrl);
         userInfo.setUpdateTime(new Date());
         userInfoRepository.save(userInfo);
@@ -144,7 +131,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<UserDailyStats> getDailyStats(Integer userId, java.time.LocalDate date, java.time.LocalDate startDate, java.time.LocalDate endDate) {
         if (date != null) {
-            return List.of(userDailyStatsRepository.findByUserIdAndStatDate(userId, date).orElse(null));
+            // 单日查询最多一行；查不到时必须返回空列表，List.of(null) 会抛 NPE 破坏「空列表返回 []」契约
+            return userDailyStatsRepository.findByUserIdAndStatDate(userId, date)
+                    .map(List::of)
+                    .orElseGet(List::of);
         } else if (startDate != null && endDate != null) {
             return userDailyStatsRepository.findByUserIdAndStatDateBetween(userId, startDate, endDate);
         } else if (startDate != null) {

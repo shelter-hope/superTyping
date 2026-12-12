@@ -32,6 +32,8 @@ public class SecurityConfig {
                 .requireRole("/api/v1/internal/admin/**", "ADMIN")
                 // 账号注销编排入口：仅服务间调用，网关已对 /internal/ 统一 404
                 .permit("/api/v1/internal/accounts/**")
+                // 通知平台服务间发布：好友/游戏/任务事件写入统一通知中心
+                .permit("/api/v1/internal/notifications/**")
                 .build(http);
     }
 }

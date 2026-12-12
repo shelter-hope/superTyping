@@ -22,5 +22,10 @@ user:
   bootstrap:
     game-core-base-url: ${GAME_CORE_BASE_URL:http://localhost:8082/game-core-svc}
 
+# 好友申请通知写入 chat-svc；本地直跑同样需 localhost + context-path（chat-svc 端口 8084）。
+typinggame:
+  remote:
+    chat-svc-base-url: ${CHAT_SVC_BASE_URL:http://localhost:8084/chat-svc/api/v1/internal/notifications}
+
 jwt:
   secret: ${JWT_SECRET:H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}

@@ -33,12 +33,14 @@ import java.util.Set;
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
 
-    /** 可分配角色：user + 超级管理员 + 三域管理员（与 libs/security 令牌白名单保持一致）。 */
+    /** 可分配角色：user + 后台角色体系（与 libs/security 令牌白名单保持一致）。 */
     private static final Set<String> ROLES = Set.of(
-            "user", "admin", "platform_admin", "content_admin", "data_admin");
+            "user", "admin", "platform_admin", "content_admin", "data_admin",
+            "support", "content_reviewer");
 
     private static final Set<String> ADMIN_ROLES = Set.of(
-            "admin", "platform_admin", "content_admin", "data_admin");
+            "admin", "platform_admin", "content_admin", "data_admin",
+            "support", "content_reviewer");
 
     private final UserInfoRepository userInfoRepository;
     private final FriendRelationRepository friendRelationRepository;
@@ -83,7 +85,7 @@ public class InternalAdminServiceImpl implements InternalAdminService {
         UserInfo user = userInfoRepository.findById(userId).orElse(null);
         if (user == null) return false;
         if (role != null && !ROLES.contains(role)) {
-            throw BusinessException.badRequest("角色只能是 user、admin、platform_admin、content_admin 或 data_admin");
+            throw BusinessException.badRequest("角色只能是 user、admin、platform_admin、content_admin、data_admin、support 或 content_reviewer");
         }
         user.setRole(role != null ? role : user.getRole());
         userInfoRepository.save(user);

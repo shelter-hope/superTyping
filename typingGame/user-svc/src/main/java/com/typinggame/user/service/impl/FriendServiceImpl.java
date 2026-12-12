@@ -4,9 +4,12 @@ import com.typinggame.common.exception.BusinessException;
 import com.typinggame.common.im.PresenceKeys;
 import com.typinggame.dto.friend.FriendRequestDTO;
 import com.typinggame.dto.friend.FriendResponseDTO;
+import com.typinggame.dto.notification.NotificationPublishDTO;
+import com.typinggame.enums.NotificationType;
 import com.typinggame.user.entity.UserInfo;
 import com.typinggame.enums.FriendRelationStatus;
 import com.typinggame.user.entity.FriendRelation;
+import com.typinggame.user.support.client.NotificationClient;
 import com.typinggame.user.support.im.FriendEventPublisher;
 import com.typinggame.user.repository.FriendRelationRepository;
 import com.typinggame.user.repository.UserInfoRepository;
@@ -39,6 +42,9 @@ public class FriendServiceImpl implements FriendService {
 
     @Autowired
     private FriendEventPublisher friendEventPublisher;
+
+    @Autowired
+    private NotificationClient notificationClient;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
@@ -123,7 +129,26 @@ public class FriendServiceImpl implements FriendService {
         friendEventPublisher.friendRequest(senderId, receiverId, friendRelation.getId(), note);
         UserInfo sender = userInfoRepository.findById(senderId)
                 .orElseThrow(() -> BusinessException.notFound("用户不存在"));
+        publishFriendRequestNotification(sender, receiverId, friendRelation.getId(), note);
         return toRequest(friendRelation, sender, receiver);
+    }
+
+    /**
+     * 好友申请统一触达：写入通知中心；通知属于旁路，失败由客户端降级为仅 IM 事件，
+     * 不得影响已保存的好友关系。
+     */
+    private void publishFriendRequestNotification(UserInfo sender, Integer receiverId, Integer relationId, String note) {
+        String name = sender.getNickname() == null || sender.getNickname().isBlank()
+                ? sender.getUsername() : sender.getNickname();
+        NotificationPublishDTO request = new NotificationPublishDTO();
+        request.setUserIds(List.of(receiverId));
+        request.setNotificationType(NotificationType.FRIEND_REQUEST.getCode());
+        request.setBusinessId(relationId);
+        request.setTitle("好友申请");
+        request.setContent(note == null || note.isBlank()
+                ? name + " 请求添加你为好友"
+                : name + " 请求添加你为好友：" + note);
+        notificationClient.publish(request);
     }
 
     @Override

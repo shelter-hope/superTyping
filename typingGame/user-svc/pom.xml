@@ -25,6 +25,12 @@
             <artifactId>typing-game-security</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 跨服务内部调用唯一实现：好友申请等事件通过通知平台客户端发布 -->
+        <dependency>
+            <groupId>com.typinggame</groupId>
+            <artifactId>typing-game-remote</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -60,6 +66,15 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- 分布式追踪：Brave 桥接 + Zipkin 上报；默认关闭，TRACING_ENABLED=true 时开启（见 docs/observability.md） -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
         </dependency>
         <dependency>
             <groupId>com.alibaba.cloud</groupId>

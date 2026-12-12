@@ -4,7 +4,7 @@ import com.typinggame.chat.repository.FriendChatMessageRepository;
 import com.typinggame.chat.repository.SystemNotificationRepository;
 import com.typinggame.chat.repository.UserConversationRepository;
 import com.typinggame.chat.service.InternalAdminService;
-import com.typinggame.chat.support.client.UserProfileClient;
+import com.typinggame.chat.service.notification.NotificationService;
 import com.typinggame.common.admin.AdminFilter;
 import com.typinggame.common.admin.AdminPageSupport;
 import com.typinggame.common.exception.BusinessException;
@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,22 +25,20 @@ import java.util.Map;
  */
 @Service
 public class InternalAdminServiceImpl implements InternalAdminService {
-    /** system_notification.notification_type：2-系统公告 */
-    static final int TYPE_ANNOUNCEMENT = 2;
 
     private final UserConversationRepository userConversationRepository;
     private final FriendChatMessageRepository friendChatMessageRepository;
     private final SystemNotificationRepository systemNotificationRepository;
-    private final UserProfileClient userProfileClient;
+    private final NotificationService notificationService;
 
     public InternalAdminServiceImpl(UserConversationRepository userConversationRepository,
                                     FriendChatMessageRepository friendChatMessageRepository,
                                     SystemNotificationRepository systemNotificationRepository,
-                                    UserProfileClient userProfileClient) {
+                                    NotificationService notificationService) {
         this.userConversationRepository = userConversationRepository;
         this.friendChatMessageRepository = friendChatMessageRepository;
         this.systemNotificationRepository = systemNotificationRepository;
-        this.userProfileClient = userProfileClient;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -63,38 +60,11 @@ public class InternalAdminServiceImpl implements InternalAdminService {
         return AdminPageSupport.pageMap("items", systemNotificationRepository.findAll(filter, pageable(page, pageSize, "id")));
     }
 
+    /** 后台发布委托给通知平台模块，保证与服务间发布共用同一套校验与落库规则。 */
     @Override
     @Transactional
     public int publishNotification(Integer userId, String title, String content, Integer notificationType) {
-        if (title == null || title.isBlank() || title.length() > 100) {
-            throw BusinessException.badRequest("标题必须为 1-100 个字符");
-        }
-        if (content == null || content.isBlank() || content.length() > 500) {
-            throw BusinessException.badRequest("内容必须为 1-500 个字符");
-        }
-        List<Integer> receivers;
-        if (userId == null) {
-            receivers = userProfileClient.allUserIds();
-        } else {
-            if (!userProfileClient.exists(userId)) throw BusinessException.notFound("用户不存在: " + userId);
-            receivers = List.of(userId);
-        }
-        int type = notificationType == null ? TYPE_ANNOUNCEMENT : notificationType;
-        LocalDateTime now = LocalDateTime.now();
-        List<SystemNotification> rows = receivers.stream().map(uid -> {
-            SystemNotification n = new SystemNotification();
-            n.setUserId(uid);
-            n.setNotificationType(type);
-            n.setNotificationTitle(title.trim());
-            n.setNotificationContent(content.trim());
-            n.setIsRead(false);
-            n.setIsPersistent(true);
-            n.setSendTime(now);
-            n.setCreateTime(now);
-            return n;
-        }).toList();
-        systemNotificationRepository.saveAll(rows);
-        return rows.size();
+        return notificationService.publish(userId, title, content, notificationType, null, null);
     }
 
     @Override
