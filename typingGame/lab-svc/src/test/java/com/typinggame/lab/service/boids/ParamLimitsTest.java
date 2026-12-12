@@ -20,6 +20,17 @@ class ParamLimitsTest {
         assertThrows(IllegalArgumentException.class, () -> ParamLimits.check("unknown", map("count", 1)));
     }
 
+    @Test
+    void rejectsNonIntegerNonNumericAndOutOfRangeValues() {
+        assertThrows(IllegalArgumentException.class,
+                () -> ParamLimits.check("pso", map("count", 1.5, "inertia", 0.7, "cognitive", 1, "social", 1, "maxSpeed", 3)));
+        assertThrows(IllegalArgumentException.class,
+                () -> ParamLimits.check("pso", map("count", 80, "inertia", "0.7", "cognitive", 1, "social", 1, "maxSpeed", 3)));
+        assertThrows(IllegalArgumentException.class,
+                () -> ParamLimits.check("pso", map("count", 80, "inertia", 2.0, "cognitive", 1, "social", 1, "maxSpeed", 3)));
+        assertThrows(IllegalArgumentException.class, () -> ParamLimits.check("pso", null));
+    }
+
     private static Map<String, Object> map(Object... pairs) {
         Map<String, Object> params = new HashMap<>();
         for (int index = 0; index < pairs.length; index += 2) {

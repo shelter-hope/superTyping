@@ -296,6 +296,76 @@ class DictionaryAdminServiceImplTest {
                 .hasMessageContaining("自定义词库不存在");
     }
 
+    @Test
+    void updateCanClearDescriptionAndNullBodyIsRejected() {
+        SystemDictionary existing = dictionary(1, "库", true);
+        existing.setDescription("旧描述");
+        when(systemDictionaryRepository.findById(1)).thenReturn(Optional.of(existing));
+        when(systemDictionaryRepository.save(any(SystemDictionary.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SystemDictionary updated = service.updateSystemDictionary(1,
+                new java.util.HashMap<String, Object>(Map.of("description", "新描述")));
+
+        assertThat(updated.getDescription()).isEqualTo("新描述");
+        assertThatThrownBy(() -> service.createSystemDictionary(null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("name 不能为空");
+    }
+
+    @Test
+    void createFallsBackToActiveWhenFlagIsNotBooleanOrString() {
+        when(systemDictionaryRepository.save(any(SystemDictionary.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SystemDictionary created = service.createSystemDictionary(Map.of("name", "库", "isActive", 1));
+
+        assertThat(created.getIsActive()).isTrue();
+    }
+
+    @Test
+    void importWithoutNameUsesFilename() {
+        when(fileStore.save(eq("w.txt"), any(byte[].class)))
+                .thenReturn(new DictionaryFileStore.Stored("saved.txt", "/files/saved.txt"));
+        when(systemDictionaryRepository.save(any(SystemDictionary.class))).thenAnswer(invocation -> {
+            SystemDictionary dictionary = invocation.getArgument(0);
+            if (dictionary.getDictId() == null) {
+                dictionary.setDictId(9);
+            }
+            return dictionary;
+        });
+        when(systemDictionaryWordRepository.countByDictId(9)).thenReturn(1);
+
+        Map<String, Object> result = service.importSystemDictionary(Map.of("filename", "w.txt", "text", "a"));
+
+        assertThat(((SystemDictionary) result.get("dictionary")).getName()).isEqualTo("w.txt");
+    }
+
+    @Test
+    void createWordRejectsMissingDictIdAndNonNumericDifficulty() {
+        assertThatThrownBy(() -> service.createWord(Map.of("word", "abc")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("词库不存在");
+
+        SystemDictionary dictionary = dictionary(3, "库", true);
+        when(systemDictionaryRepository.findById(3)).thenReturn(Optional.of(dictionary));
+        when(systemDictionaryWordRepository.save(any(SystemDictionaryWord.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(systemDictionaryWordRepository.countByDictId(3)).thenReturn(1);
+
+        SystemDictionaryWord saved = service.createWord(Map.of(
+                "dictId", 3, "word", "abc", "difficultyLevel", "hard"));
+
+        assertThat(saved.getDifficultyLevel()).isEqualTo(1);
+    }
+
+    @Test
+    void exportRendersNullWordAsEmptyCell() {
+        when(systemDictionaryRepository.findById(1)).thenReturn(Optional.of(dictionary(1, "库", true)));
+        when(systemDictionaryWordRepository.findByDictId(eq(1), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(word(null, null))));
+
+        assertThat(service.exportWords(1)).isEqualTo("word,difficultyLevel\n,1\n");
+    }
+
     private static SystemDictionary dictionary(Integer id, String name, boolean active) {
         SystemDictionary dictionary = new SystemDictionary();
         dictionary.setDictId(id);

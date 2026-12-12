@@ -221,6 +221,23 @@ class InternalDictionaryServiceImplTest {
         assertTrue(dup.getLastPracticeTime() != null);
     }
 
+    @Test
+    void updatePracticeTreatsNullHistoryAsZero() {
+        DictionaryWord fresh = word("fresh", 0, 0, null);
+        fresh.setUserContinuousCorrect(null);
+        DictionaryPracticeUpdateDTO update = update(List.of(1), List.of(item("fresh", 1, 0)));
+        when(dictionaryWordRepository.findByDictIdInAndWordIn(eq(List.of(1)), any()))
+                .thenReturn(List.of(fresh));
+
+        assertEquals(1, service.updatePractice(update));
+
+        // 历史错误率与连胜为空按 0 处理：本次零错误后连胜 1，熟练度/难度均落在基础档
+        assertEquals(new BigDecimal("0.00"), fresh.getUserErrorRate());
+        assertEquals(1, fresh.getUserContinuousCorrect());
+        assertEquals(2, fresh.getProficiencyLevel());
+        assertEquals(2, fresh.getDifficultyLevel());
+    }
+
     private DictionaryPracticeUpdateDTO update(List<Integer> dictIds,
                                                List<DictionaryPracticeUpdateDTO.PracticeItem> items) {
         DictionaryPracticeUpdateDTO update = new DictionaryPracticeUpdateDTO();
@@ -237,7 +254,7 @@ class InternalDictionaryServiceImplTest {
         return item;
     }
 
-    private DictionaryWord word(String text, int total, int errors, int streak) {
+    private DictionaryWord word(String text, int total, int errors, Integer streak) {
         DictionaryWord word = new DictionaryWord();
         word.setDictId(1);
         word.setWord(text);

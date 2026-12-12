@@ -189,4 +189,12 @@ class OpenApiKeyFilterTest {
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(OpenApiKeyFilter.API_KEY_HEADER),
                 "明文密钥不得透传给下游服务");
     }
+
+    @Test
+    void runsBeforeGuardAndRateLimitFilters() {
+        OpenApiKeyFilter filter = filter(key -> Mono.just(
+                new ApiKeyValidation(true, true, Set.of(OpenApiScopes.SCOPE_LEADERBOARD_READ), false)), allowAll());
+
+        assertEquals(org.springframework.core.Ordered.HIGHEST_PRECEDENCE + 10, filter.getOrder());
+    }
 }

@@ -140,4 +140,119 @@ class LabRunServiceTest {
         assertEquals(8, page.getContent().get(0).userId());
         assertNull(page.getContent().get(0).metrics());
     }
+
+    @Test
+    void updateAndDeleteRejectMissingRun() {
+        when(runs.findByIdAndUserId(99L, 3)).thenReturn(Optional.empty());
+        LabRunRequest request = new LabRunRequest(
+                "pso", null, 1, null, null, null, null, null, null, null, null, null, null, null, null);
+
+        assertThrows(com.typinggame.lab.config.LabNotFoundException.class, () -> service.update(3, 99L, request));
+        assertThrows(com.typinggame.lab.config.LabNotFoundException.class, () -> service.delete(3, 99L));
+    }
+
+    @Test
+    void listFiltersByTrimmedAlgorithmAndClampsPaging() {
+        LabRun run = new LabRun();
+        run.setId(1L);
+        run.setUserId(3);
+        run.setAlgorithmId("pso");
+        run.setPluginId("pso");
+        run.setSchemaVersion(1);
+        run.setSeed(1);
+        run.setStatus("completed");
+        when(runs.findByUserIdAndAlgorithmIdOrderByCreatedAtDesc(any(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(run)));
+
+        Page<LabRunView> page = service.list(3, " pso ", -1, 999);
+
+        org.mockito.ArgumentCaptor<Pageable> captor = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(runs).findByUserIdAndAlgorithmIdOrderByCreatedAtDesc(any(), org.mockito.ArgumentMatchers.eq("pso"), captor.capture());
+        assertEquals(0, captor.getValue().getPageNumber());
+        assertEquals(50, captor.getValue().getPageSize());
+        assertEquals(1, page.getTotalElements());
+    }
+
+    @Test
+    void forkPresetFallsBackToRunTitleOrGeneratedName() {
+        LabRun run = new LabRun();
+        run.setId(5L);
+        run.setUserId(3);
+        run.setAlgorithmId("pso");
+        run.setTitle("  ");
+        run.setParamsJson("{\"count\":80,\"inertia\":0.7,\"cognitive\":1.4,\"social\":1.4,\"maxSpeed\":3}");
+        when(runs.findByIdAndUserId(5L, 3)).thenReturn(Optional.of(run));
+
+        service.forkPreset(3, 5L, null);
+
+        org.mockito.ArgumentCaptor<com.typinggame.lab.dto.PresetRequest> captor =
+                org.mockito.ArgumentCaptor.forClass(com.typinggame.lab.dto.PresetRequest.class);
+        verify(catalog).createUserPreset(org.mockito.ArgumentMatchers.eq(3), captor.capture());
+        assertEquals("来自实验 5", captor.getValue().name());
+        assertEquals("pso", captor.getValue().algorithmId());
+
+        run.setTitle("我的实验");
+        service.forkPreset(3, 5L, " ");
+        verify(catalog, org.mockito.Mockito.times(2)).createUserPreset(org.mockito.ArgumentMatchers.eq(3), captor.capture());
+        assertEquals("我的实验", captor.getValue().name());
+    }
+
+    @Test
+    void forkPresetRejectsMissingRun() {
+        when(runs.findByIdAndUserId(6L, 3)).thenReturn(Optional.empty());
+
+        assertThrows(com.typinggame.lab.config.LabNotFoundException.class, () -> service.forkPreset(3, 6L, "name"));
+    }
+
+    @Test
+    void trimsLongNotesAndKeepsPresetAndParsesTimes() {
+        LabRunRequest request = new LabRunRequest(
+                "pso", null, null, " 试跑 ", "x".repeat(1200), 7,
+                Map.of("count", 80, "inertia", 0.7, "cognitive", 1.4, "social", 1.4, "maxSpeed", 3),
+                5L, "completed", "2026-12-01 10:00:00", "2026-12-01 11:00:00", 1000, null, null, null);
+
+        LabRunView view = service.create(3, request);
+
+        assertEquals(1000, view.notes().length());
+        assertEquals("试跑", view.title());
+        assertEquals(5L, view.presetId());
+        assertEquals("2026-12-01T11:00", view.endedAt());
+        assertEquals("2026-12-01T10:00", view.startedAt());
+    }
+
+    @Test
+    void marksSchemaStaleWhenCatalogVersionDiffers() {
+        LabAlgorithm newer = new LabAlgorithm();
+        newer.setId("pso");
+        newer.setSchemaVersion(2);
+        when(algorithms.findById("pso")).thenReturn(Optional.of(newer));
+        LabRun run = new LabRun();
+        run.setId(7L);
+        run.setUserId(3);
+        run.setAlgorithmId("pso");
+        run.setSchemaVersion(1);
+        run.setStatus("completed");
+        when(runs.findByIdAndUserId(7L, 3)).thenReturn(Optional.of(run));
+
+        LabRunView view = service.get(3, 7L);
+
+        assertTrue(view.schemaStale());
+    }
+
+    @Test
+    void wrapsJsonSerializationFailure() throws Exception {
+        ObjectMapper broken = mock(ObjectMapper.class);
+        when(broken.writeValueAsString(any()))
+                .thenThrow(new com.fasterxml.jackson.core.JsonProcessingException("bad json") {
+                });
+        LabRunService brokenService = new LabRunService(runs, algorithms, catalog, broken);
+        LabRunRequest request = new LabRunRequest(
+                "pso", null, 1, null, null, 7,
+                Map.of("count", 80, "inertia", 0.7, "cognitive", 1.4, "social", 1.4, "maxSpeed", 3),
+                null, null, null, null, null, null, null, null);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> brokenService.create(3, request));
+        assertEquals("无法序列化 JSON", error.getMessage());
+    }
 }
