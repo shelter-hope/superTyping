@@ -6,12 +6,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -76,21 +80,21 @@ class WsTicketServiceTest {
         assertNull(service.consume(null));
         assertNull(service.consume("  "));
         assertNull(service.consume("a.b.c"));
-        verifyNoInteractions(valueOperations);
+        verify(redisTemplate, never()).execute(any(RedisScript.class), anyList());
     }
 
     @Test
     void consumeReturnsNullWhenTicketMissingOrValueCorrupted() {
-        when(valueOperations.getAndDelete("im:ticket:t1")).thenReturn(null);
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of("im:ticket:t1")))).thenReturn(null);
         assertNull(service.consume("t1"));
 
-        when(valueOperations.getAndDelete("im:ticket:t2")).thenReturn("not-a-number");
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of("im:ticket:t2")))).thenReturn("not-a-number");
         assertNull(service.consume("t2"));
     }
 
     @Test
     void consumeReturnsStoredUserId() {
-        when(valueOperations.getAndDelete("im:ticket:t3")).thenReturn("42");
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of("im:ticket:t3")))).thenReturn("42");
 
         assertEquals(Integer.valueOf(42), service.consume("t3"));
     }
