@@ -1,23 +1,34 @@
 /**
- * 启动台宫格：按 manifest.category 分组渲染应用卡片，支持关键字过滤。
+ * 启动台宫格：按 manifest.category 映射到产品线后分组渲染，支持关键字过滤。
  * 数据源固定为 enabledApps(ctx)（由调用方传入），本组件不做任何请求。
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { APP_CATEGORIES } from '@/workbench/types';
-import type { WorkbenchAppManifest } from '@/workbench/types';
+import type { AppCategory, WorkbenchAppManifest } from '@/workbench/types';
 
-/** 分组展示名（与 APP_CATEGORIES 枚举一一对应）；未声明 category 的应用归入兜底组，置底显示 */
-const CATEGORY_LABELS: Record<(typeof APP_CATEGORIES)[number], string> = {
-  game: '训练',
-  social: '沟通',
-  ai: '智能',
-  lab: '实验室',
-  civ: '文明',
-  tool: '工具',
-  biz: '管理',
+/** 产品线：启动台按产品线聚合展示，同一产品线可包含多个应用分类（如实验室与文明树归入「探索」） */
+type ProductLineKey = 'training' | 'communication' | 'intelligence' | 'exploration' | 'tools' | 'management';
+
+const CATEGORY_TO_PRODUCT_LINE: Record<AppCategory, ProductLineKey> = {
+  game: 'training',
+  social: 'communication',
+  ai: 'intelligence',
+  lab: 'exploration',
+  civ: 'exploration',
+  tool: 'tools',
+  biz: 'management',
 };
+
+/** 产品线展示顺序与分组名；未声明 category 的应用归入兜底组，置底显示 */
+const PRODUCT_LINES: { key: ProductLineKey; label: string }[] = [
+  { key: 'training', label: '训练' },
+  { key: 'communication', label: '沟通' },
+  { key: 'intelligence', label: '智能' },
+  { key: 'exploration', label: '探索' },
+  { key: 'tools', label: '工具' },
+  { key: 'management', label: '管理' },
+];
 
 const UNCATEGORIZED_KEY = '__uncategorized__';
 
@@ -38,17 +49,20 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
 
     const byKey = new Map<string, WorkbenchAppManifest[]>();
     for (const app of matched) {
-      const key = app.category ?? UNCATEGORIZED_KEY;
+      const key = app.category ? CATEGORY_TO_PRODUCT_LINE[app.category] : UNCATEGORIZED_KEY;
       const bucket = byKey.get(key);
       if (bucket) bucket.push(app);
       else byKey.set(key, [app]);
     }
-    // 分组顺序 = 枚举声明顺序 + 未分类兜底置底；组内沿用 registry 的 order 升序
-    return ([...APP_CATEGORIES, UNCATEGORIZED_KEY] as const)
+    // 分组顺序 = 产品线声明顺序 + 未分类兜底置底；组内沿用 registry 的 order 升序
+    return [...PRODUCT_LINES.map((line) => line.key), UNCATEGORIZED_KEY]
       .filter((key) => byKey.has(key))
       .map((key) => ({
         key,
-        label: key === UNCATEGORIZED_KEY ? '未分类' : CATEGORY_LABELS[key],
+        label:
+          key === UNCATEGORIZED_KEY
+            ? '未分类'
+            : PRODUCT_LINES.find((line) => line.key === key)?.label ?? key,
         apps: byKey.get(key) ?? [],
       }));
   }, [apps, keyword]);

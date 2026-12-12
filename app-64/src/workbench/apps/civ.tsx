@@ -12,7 +12,7 @@ export const civApp: WorkbenchAppManifest = {
   enabled: true,
   basePath: '/apps/civ',
   homePath: '/apps/civ',
-  // 独立「文明」分组；全屏 3D 场景隐藏应用内导航与页脚
+  // 归入「探索」产品线；全屏 3D 场景隐藏应用内导航与页脚
   category: 'civ',
   routes: [
     { path: '', name: '文明树', element: CivPage, immersive: true },

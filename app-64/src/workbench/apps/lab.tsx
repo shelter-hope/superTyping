@@ -13,7 +13,7 @@ export const labApp: WorkbenchAppManifest = {
   enabled: true,
   basePath: '/apps/lab',
   homePath: '/apps/lab',
-  // 独立「实验室」分组；实验快照不涉敏感数据域，故不声明 permissions
+  // 归入「探索」产品线；实验快照不涉敏感数据域，故不声明 permissions
   category: 'lab',
   routes: [
     { path: '', name: '实验台', element: LabPage, appNav: true },
