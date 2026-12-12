@@ -222,7 +222,7 @@ export default function DictionaryPage() {
           {loading ? (
             <div className="border-y border-border py-10">
               <div className="flex items-baseline justify-between">
-                <span className="label-mono text-[12px]">载入中</span>
+                <span className="label-mono text-[12px]">加载中</span>
                 <span className="label-mono text-[12px]">reading · lexicon</span>
               </div>
               <span className="mt-4 block h-px w-full overflow-hidden bg-border">

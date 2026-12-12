@@ -2,6 +2,7 @@
  * admin 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
 import { apiClient } from '@/db/client';
+import type { AdminPageResult } from '@/types/pagination';
 import type { ApiKeyCreated, ApiKeyEntry, ApiKeyUsagePoint } from '@/types/admin';
 import type {
   Profile,
@@ -30,10 +31,7 @@ import type {
   MonsterConfig,
 } from '@/types/database';
 
-export interface AdminPageResult<T> {
-  items: T[];
-  total: number;
-}
+export type { AdminPageResult } from '@/types/pagination';
 
 export interface AdminApiKeyCreatePayload {
   userId: number;
@@ -409,6 +407,43 @@ export async function adminDeleteGameRecord(recordId: number): Promise<void> {
   await apiClient.delete(`/admin/game-records/${recordId}`);
 }
 
+export interface AiUsageDailyItem {
+  usageDay: string;
+  provider: string;
+  model: string | null;
+  calls: number;
+  servedCalls: number;
+  /** 供应商未返回 token 的次数，这些调用无法计价。 */
+  unknownUsageCalls: number;
+  /** 有 token 但该供应商未配置单价的次数。 */
+  unpricedCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** 区间内无任何可计价调用时为 null。 */
+  estimatedCost: number | null;
+}
+
+export interface AiUsageSummary {
+  days: number;
+  items: AiUsageDailyItem[];
+  totalCalls: number;
+  totalServedCalls: number;
+  totalUnknownUsageCalls: number;
+  totalUnpricedCalls: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalEstimatedCost: number | null;
+}
+
+/**
+ * 后台 AI 用量与成本：最近 days 个自然日按供应商/模型聚合（数据域只读）。
+ * 费用按 ai.llm.pricing 配置的单价预估；用量未知或未定价时返回 null，不伪造 0。
+ */
+export async function adminGetAiUsage(days = 7): Promise<AiUsageSummary> {
+  const response = await apiClient.get('/admin/ai-usage', { params: { days } });
+  return response.data.data;
+}
+
 export interface UserModelAdaptLogDTO {
   logId: number;
   userId: number;
@@ -462,47 +497,12 @@ export async function updateMonsterConfig(type: string, updates: Partial<Monster
   await apiClient.patch(`/admin/monster-configs/${type}`, updates);
 }
 
-/** 后台规则配置，保存在 system_params（JSON），未配置时后端返回默认值 */
+/** 后台遗留规则项（system_params JSON），只读展示历史值；写入接口已废弃 */
 export type AdminRuleKey = 'character-rules' | 'movement-rules' | 'difficulty-params';
 
 export async function adminGetRules(key: AdminRuleKey): Promise<Record<string, unknown>> {
   const response = await apiClient.get(`/admin/${key}`);
   return response.data.data ?? {};
-}
-
-export async function adminSaveRules(key: AdminRuleKey, rules: Record<string, unknown>): Promise<void> {
-  await apiClient.patch(`/admin/${key}`, rules);
-}
-
-export interface ConfigTemplateSummary {
-  id: number;
-  name: string;
-  createdBy: number | null;
-  createTime: string | null;
-  updateTime: string | null;
-}
-
-export interface ConfigTemplateDetail extends ConfigTemplateSummary {
-  config: unknown;
-}
-
-export async function adminGetConfigTemplates(): Promise<ConfigTemplateSummary[]> {
-  const response = await apiClient.get('/admin/config-templates');
-  return response.data.data ?? [];
-}
-
-export async function adminGetConfigTemplate(id: number): Promise<ConfigTemplateDetail> {
-  const response = await apiClient.get(`/admin/config-templates/${id}`);
-  return response.data.data;
-}
-
-/** 同名模板会被覆盖 */
-export async function adminSaveConfigTemplate(name: string, config: unknown): Promise<void> {
-  await apiClient.post('/admin/config-templates', { name, config });
-}
-
-export async function adminDeleteConfigTemplate(id: number): Promise<void> {
-  await apiClient.delete(`/admin/config-templates/${id}`);
 }
 
 export async function adminGetGameRule(key: 'difficulty' | 'genetic') {

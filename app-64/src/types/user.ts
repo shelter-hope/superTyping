@@ -17,8 +17,15 @@ export interface Profile {
   createTime?: string;
 }
 
-/** 账号角色：user 普通用户；admin 超级管理员；其余三域管理员只能看到对应后台分区。 */
-export type UserRole = 'user' | 'admin' | 'platform_admin' | 'content_admin' | 'data_admin';
+/** 账号角色：user 普通用户；admin 超级管理员；其余后台角色只看到被授权的分区与权限点。 */
+export type UserRole =
+  | 'user'
+  | 'admin'
+  | 'platform_admin'
+  | 'content_admin'
+  | 'data_admin'
+  | 'support'
+  | 'content_reviewer';
 
 /** 用户应用配置，对应 UserAppConfig */
 export interface UserAppConfig {

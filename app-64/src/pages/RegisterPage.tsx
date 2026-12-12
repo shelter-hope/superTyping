@@ -70,7 +70,7 @@ export default function RegisterPage() {
       await signUp(username, password);
       toast({
         title: '注册成功',
-        description: '欢迎加入打字进化游戏！',
+        description: '欢迎加入键域！',
       });
       navigate('/');
     } catch (error) {
@@ -170,6 +170,17 @@ export default function RegisterPage() {
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             注册
           </Button>
+
+          <p className="mt-4 text-center text-[12px] leading-[1.8] text-muted-foreground">
+            注册即表示你已阅读并同意
+            <Link to="/legal/terms" className="mx-1 text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
+              《用户协议》
+            </Link>
+            与
+            <Link to="/legal/privacy" className="ml-1 text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
+              《隐私政策》
+            </Link>
+          </p>
 
           <p className="mt-6 text-center text-[12px] text-muted-foreground">
             已有档案？{' '}

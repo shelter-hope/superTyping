@@ -1,4 +1,5 @@
-// 后台操作日志：admin-svc 对所有写操作（POST/PATCH/PUT/DELETE）自动记录
+// 后台操作日志：admin-svc 对所有写操作（POST/PATCH/PUT/DELETE）自动记录；
+// 用户侧敏感操作（改密/注销/导出）以 AUDIT 方法上报到同一张审计表，可按方法筛选。
 import { Fragment, useEffect, useState } from 'react';
 import { adminGetOperationLogs, type AdminOperationLogEntry } from '@/services/admin';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -96,6 +97,7 @@ export default function OperationLogView() {
               <SelectItem value="PATCH">PATCH</SelectItem>
               <SelectItem value="PUT">PUT</SelectItem>
               <SelectItem value="DELETE">DELETE</SelectItem>
+              <SelectItem value="AUDIT">敏感操作</SelectItem>
             </SelectContent>
           </Select>
           <Select value={result} onValueChange={(v) => { setPage(1); setResult(v); }}>

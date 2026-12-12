@@ -32,7 +32,7 @@ export default function Header() {
       await signOut();
       toast({
         title: '已退出登录',
-        description: '期待您的再次光临！',
+        description: '下次训练见。',
       });
       navigate('/');
     } catch (error) {

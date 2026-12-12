@@ -37,7 +37,7 @@ export function AdminDataTable<T>({
   rows,
   rowKey,
   loading,
-  emptyText = '暂无数据。',
+  emptyText = '暂无数据',
   toolbar,
   pagination,
 }: AdminDataTableProps<T>) {

@@ -12,7 +12,17 @@ import { useConversationMessages } from './useConversationMessages';
 const NEW_SESSION_TITLE = '新会话';
 
 export function AiChatApp() {
-  const { sessions, loading, error, refresh, activeId, setActiveId, upsertNewSession } = useAiChatSessions();
+  const {
+    sessions,
+    loading,
+    error,
+    refresh,
+    activeId,
+    setActiveId,
+    upsertNewSession,
+    deleteSession,
+    deletingId,
+  } = useAiChatSessions();
   const {
     messages,
     loading: messagesLoading,
@@ -39,6 +49,14 @@ export function AiChatApp() {
     setMobileView('chat');
   };
 
+  // 删除不可恢复，先二次确认；失败保留原列表并提示，由用户重试
+  const handleDelete = (conversationId: number) => {
+    if (!window.confirm('删除该会话及其全部消息？此操作不可恢复。')) return;
+    void deleteSession(conversationId).catch(() => {
+      window.alert('删除失败，请稍后重试');
+    });
+  };
+
   return (
     <div className="flex h-[calc(100vh-14rem)] max-h-[720px] min-h-[480px] border border-border">
       <div className={mobileView === 'list' ? 'flex min-h-0 w-full md:w-64' : 'hidden min-h-0 md:flex md:w-64'}>
@@ -50,6 +68,8 @@ export function AiChatApp() {
           onSelect={handleSelect}
           onNew={handleNew}
           onRetry={() => void refresh()}
+          onDelete={handleDelete}
+          deletingId={deletingId}
         />
       </div>
       <div className={mobileView === 'chat' ? 'flex min-h-0 flex-1' : 'hidden min-h-0 flex-1 md:flex'}>

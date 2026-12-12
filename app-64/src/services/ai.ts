@@ -2,6 +2,7 @@
  * ai 域 HTTP 封装：仅通过 db/client 的 apiClient 访问后端。
  */
 import { apiClient, LONG_REQUEST_TIMEOUT_MS } from '@/db/client';
+import type { PageResult } from '@/types/pagination';
 
 export interface AiTrainingSummary {
   contextForPrompt: string;
@@ -57,9 +58,7 @@ export interface AiConversationItem {
 }
 
 /** 会话分页响应：page 从 1 起，total 为过滤后总数。 */
-export interface AiConversationPage {
-  items: AiConversationItem[];
-  total: number;
+export interface AiConversationPage extends PageResult<AiConversationItem> {
   page: number;
   pageSize: number;
 }
@@ -68,6 +67,11 @@ export interface AiConversationPage {
 export async function listAiConversations(page = 1, pageSize = 50): Promise<AiConversationPage> {
   const response = await apiClient.get('/ai/conversations', { params: { page, pageSize } });
   return response.data.data;
+}
+
+/** 删除本人 AI 会话及全部历史消息；不存在或非本人返回 404。 */
+export async function deleteAiConversation(conversationId: number): Promise<void> {
+  await apiClient.delete(`/ai/conversations/${conversationId}`);
 }
 
 /** 历史消息条目：messageRole 1=用户 2=助手；success=false 为生成失败占位。 */
@@ -80,9 +84,7 @@ export interface AiChatMessageItem {
 }
 
 /** 消息分页响应：后端按最近消息倒序返回，前端展示前反转成正序时间流。 */
-export interface AiChatMessagePage {
-  items: AiChatMessageItem[];
-  total: number;
+export interface AiChatMessagePage extends PageResult<AiChatMessageItem> {
   page: number;
   pageSize: number;
 }

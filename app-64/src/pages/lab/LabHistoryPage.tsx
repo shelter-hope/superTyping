@@ -86,7 +86,7 @@ export default function LabHistoryPage() {
 
       {error && <p className="mt-6 text-[13px] text-accent">{error}</p>}
       {loading ? (
-        <p className="mt-12 text-center text-[13px] text-muted-foreground">载入中…</p>
+        <p className="mt-12 text-center text-[13px] text-muted-foreground">加载中…</p>
       ) : runs.length === 0 ? (
         <p className="mt-12 border-y border-border py-14 text-center text-[13px] text-muted-foreground">
           还没有保存过实验。在实验台点「保存本次实验」。

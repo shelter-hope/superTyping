@@ -50,7 +50,7 @@ export function ForwardDialog({
       onOpenChange(false);
       onForwarded();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '转发失败，请稍后再试');
+      setError(e instanceof Error ? e.message : '转发失败，请稍后重试');
     } finally {
       setForwarding(false);
     }

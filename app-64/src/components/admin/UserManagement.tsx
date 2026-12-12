@@ -46,7 +46,7 @@ import { isAdminRole, USER_ROLE_LABELS } from '@/features/auth/roles';
 import { Search, Edit, Trash2, Shield, ShieldOff, Loader2, Ban, CircleCheck } from 'lucide-react';
 import UserAvatar from '@/components/profile/UserAvatar';
 
-export default function UserManagement() {
+export default function UserManagement({ readOnly = false }: { readOnly?: boolean }) {
   const [users, setUsers] = useState<Profile[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -262,6 +262,10 @@ export default function UserManagement() {
                       <TableCell>{user.createTime ? new Date(user.createTime).toLocaleDateString() : '-'}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
+                          {readOnly ? (
+                            <span className="text-[12px] text-muted-foreground">只读</span>
+                          ) : (
+                            <>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -312,6 +316,8 @@ export default function UserManagement() {
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -392,6 +398,8 @@ export default function UserManagement() {
                       <SelectItem value="platform_admin">{USER_ROLE_LABELS.platform_admin}</SelectItem>
                       <SelectItem value="content_admin">{USER_ROLE_LABELS.content_admin}</SelectItem>
                       <SelectItem value="data_admin">{USER_ROLE_LABELS.data_admin}</SelectItem>
+                      <SelectItem value="support">{USER_ROLE_LABELS.support}</SelectItem>
+                      <SelectItem value="content_reviewer">{USER_ROLE_LABELS.content_reviewer}</SelectItem>
                     </SelectContent>
                   </Select>
                 ) : (

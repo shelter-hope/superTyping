@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
  */
 
 /** 载入态：等宽小标签 + 扫光细线 + 骨架行，不用转圈图标 */
-export function LoadingState({ label = '载入中 · LOADING', rows = 3 }: { label?: string; rows?: number }) {
+export function LoadingState({ label = '加载中 · LOADING', rows = 3 }: { label?: string; rows?: number }) {
   return (
     <div className="mt-10" role="status" aria-live="polite">
       <div className="flex items-center gap-3">

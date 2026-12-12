@@ -65,7 +65,7 @@ export function CreateGroupDialog({
       onOpenChange(false);
       onCreated(group.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '创建失败，请稍后再试');
+      setError(e instanceof Error ? e.message : '创建失败，请稍后重试');
     } finally {
       setCreating(false);
     }
@@ -194,7 +194,7 @@ export function GroupManageDialog({
       await load();
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败，请稍后再试');
+      setError(e instanceof Error ? e.message : '操作失败，请稍后重试');
     }
   }
 
@@ -212,7 +212,7 @@ export function GroupManageDialog({
       onOpenChange(false);
       onLeft();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败，请稍后再试');
+      setError(e instanceof Error ? e.message : '操作失败，请稍后重试');
     }
   }
 

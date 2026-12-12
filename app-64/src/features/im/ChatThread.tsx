@@ -115,7 +115,7 @@ export function ChatThread({ friendId, groupId }: ChatThreadProps) {
         />
         <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="label-mono text-[12px]">载入中 · LOADING</span>
+          <span className="label-mono text-[12px]">加载中 · LOADING</span>
         </div>
       </PageBody>
     );

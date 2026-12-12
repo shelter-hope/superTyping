@@ -43,7 +43,7 @@ interface SystemDictionaryWord {
   difficultyLevel?: number;
 }
 
-export default function SystemDictionaryManagement() {
+export default function SystemDictionaryManagement({ readOnly = false }: { readOnly?: boolean }) {
   const [items, setItems] = useState<SystemDictionary[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -141,7 +141,7 @@ export default function SystemDictionaryManagement() {
               搜索
             </Button>
             <Input className="max-w-xs" placeholder="新词库名称" value={newName} onChange={(e) => setNewName(e.target.value)} />
-            <Button variant="outline" onClick={() => void createDict()}>新建</Button>
+            <Button variant="outline" onClick={() => void createDict()} disabled={readOnly}>新建</Button>
             <label className="text-sm">
               导入 txt/csv
               <input className="ml-2 text-sm" type="file" accept=".txt,.csv,text/plain,text/csv" onChange={(e) => void importFile(e.target.files?.[0])} />
@@ -181,9 +181,9 @@ export default function SystemDictionaryManagement() {
                             <BookOpen className="w-4 h-4 mr-1" />
                             单词
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => void toggleDict(d)}>{d.isActive ? '停用' : '启用'}</Button>
+                          <Button variant="ghost" size="sm" onClick={() => void toggleDict(d)} disabled={readOnly}>{d.isActive ? '停用' : '启用'}</Button>
                           <Button variant="ghost" size="sm" onClick={() => void exportDict(d.dictId)}>导出</Button>
-                          <Button variant="ghost" size="sm" onClick={() => void removeDict(d.dictId)}>删除</Button>
+                          <Button variant="ghost" size="sm" onClick={() => void removeDict(d.dictId)} disabled={readOnly}>删除</Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -269,7 +269,7 @@ export default function SystemDictionaryManagement() {
                       <TableCell>{w.totalCount ?? '-'}</TableCell>
                       <TableCell>{w.errorCount ?? '-'}</TableCell>
                       <TableCell>{w.difficultyLevel ?? '-'}</TableCell>
-                      <TableCell><Button variant="ghost" size="sm" onClick={() => void removeWord(w.wordId)}>删除</Button></TableCell>
+                      <TableCell><Button variant="ghost" size="sm" onClick={() => void removeWord(w.wordId)} disabled={readOnly}>删除</Button></TableCell>
                     </TableRow>
                   ))}
                   {words.length === 0 && (
@@ -285,7 +285,7 @@ export default function SystemDictionaryManagement() {
           )}
           <div className="flex gap-2">
             <Input placeholder="新增单词" value={newWord} onChange={(e) => setNewWord(e.target.value)} />
-            <Button onClick={() => void addWord()}>添加</Button>
+            <Button onClick={() => void addWord()} disabled={readOnly}>添加</Button>
           </div>
           <DialogFooter className="mt-3">
             <Button variant="outline" onClick={() => setWordDialogOpen(false)}>
@@ -301,7 +301,7 @@ export default function SystemDictionaryManagement() {
           {customItems.map((item) => (
             <div key={item.dictId} className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2">
               <span>{item.name} · 用户 {item.userId} · {item.isPublic ? '公开' : '未公开'}</span>
-              <Button size="sm" variant="outline" onClick={() => void setVisibility(item)}>{item.isPublic ? '下架' : '公开'}</Button>
+              <Button size="sm" variant="outline" onClick={() => void setVisibility(item)} disabled={readOnly}>{item.isPublic ? '下架' : '公开'}</Button>
             </div>
           ))}
           {customItems.length === 0 && <p className="text-sm text-muted-foreground">没有待审核的自定义词库。</p>}

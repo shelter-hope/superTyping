@@ -4,8 +4,15 @@
  */
 import type { UserRole } from '@/types/user';
 
-/** 管理员角色集合：超级管理员 + 三域管理员。 */
-export const ADMIN_ROLES: UserRole[] = ['admin', 'platform_admin', 'content_admin', 'data_admin'];
+/** 后台角色集合：超级管理员 + 三域管理员 + 客服 + 内容审核。 */
+export const ADMIN_ROLES: UserRole[] = [
+  'admin',
+  'platform_admin',
+  'content_admin',
+  'data_admin',
+  'support',
+  'content_reviewer',
+];
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
   user: '普通用户',
@@ -13,6 +20,8 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   platform_admin: '平台管理员',
   content_admin: '内容运营',
   data_admin: '数据分析',
+  support: '客服',
+  content_reviewer: '内容审核',
 };
 
 /** 是否后台管理员（任意一域即可进入管理台）。 */

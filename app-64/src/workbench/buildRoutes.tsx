@@ -5,6 +5,8 @@ import { isExperimentalEnabled, workbenchApps } from './registry';
 const LauncherPage = lazy(() => import('@/pages/LauncherPage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'));
+const LegalPage = lazy(() => import('@/pages/LegalPage'));
+const DeveloperDocsPage = lazy(() => import('@/pages/DeveloperDocsPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
 function alias(from: string, to: string, immersive = false): RouteConfig {
@@ -97,6 +99,29 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
       name: '注册',
       path: '/register',
       element: RegisterPage,
+      requireAuth: false,
+      visible: false,
+    },
+    {
+      // 法务文本对外公开：登录前即可查看，组件按路径区分用户协议/隐私政策
+      name: '用户协议',
+      path: '/legal/terms',
+      element: LegalPage,
+      requireAuth: false,
+      visible: false,
+    },
+    {
+      name: '隐私政策',
+      path: '/legal/privacy',
+      element: LegalPage,
+      requireAuth: false,
+      visible: false,
+    },
+    {
+      // 开放接口文档对外公开：集成方登录前即可查阅，内容与网关开放 API 契约保持一致
+      name: '开放接口文档',
+      path: '/developers/open-api',
+      element: DeveloperDocsPage,
       requireAuth: false,
       visible: false,
     },

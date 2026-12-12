@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
+  deleteAiConversation,
   listAiConversations,
   type AiConversationItem,
 } from '@/services/ai';
@@ -14,6 +15,7 @@ export function useAiChatSessions() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -53,6 +55,21 @@ export function useAiChatSessions() {
     setActiveId((current) => current ?? item.conversationId);
   }, []);
 
+  /**
+   * 删除本人会话：服务端成功后才从列表移除；删除当前选中会话时清空 activeId，
+   * 由消息 hook 回到「新会话」状态。失败向上抛，由调用方提示，不吞异常。
+   */
+  const deleteSession = useCallback(async (conversationId: number) => {
+    setDeletingId(conversationId);
+    try {
+      await deleteAiConversation(conversationId);
+      setSessions((prev) => prev.filter((entry) => entry.conversationId !== conversationId));
+      setActiveId((current) => (current === conversationId ? null : current));
+    } finally {
+      setDeletingId(null);
+    }
+  }, []);
+
   return {
     sessions,
     loading,
@@ -61,5 +78,7 @@ export function useAiChatSessions() {
     activeId,
     setActiveId,
     upsertNewSession,
+    deleteSession,
+    deletingId,
   };
 }

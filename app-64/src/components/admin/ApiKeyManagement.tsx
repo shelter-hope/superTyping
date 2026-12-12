@@ -1,5 +1,6 @@
 // 开放读 API Key 管理：按用户签发/查看/吊销，供第三方只读集成使用（明文仅在创建时展示一次）
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   adminCreateApiKey,
   adminGetApiKeys,
@@ -190,6 +191,14 @@ export default function ApiKeyManagement() {
           <p className="text-sm text-muted-foreground">
             开放读接口位于 <code className="font-mono">/api/v1/open/**</code>，调用时在请求头携带
             <code className="mx-1 font-mono">X-API-Key</code>。密钥明文只在创建后显示一次，请立即保存。
+            <Link
+              to="/developers/open-api"
+              target="_blank"
+              rel="noreferrer"
+              className="ml-1 underline decoration-accent decoration-2 underline-offset-4 hover:text-foreground"
+            >
+              查看接口文档
+            </Link>
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">

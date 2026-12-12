@@ -30,7 +30,7 @@ const SELECT_CLASS =
 type VersionRow = { version: number; status: string; grayPercent: number; grayUserIds: number[] };
 type GrayInput = { percent: string; userIds: string };
 
-export default function GameRuleManagement() {
+export default function GameRuleManagement({ readOnly = false }: { readOnly?: boolean }) {
   const { toast } = useToast();
   const [versions, setVersions] = useState<VersionRow[]>([]);
   const [grayInputs, setGrayInputs] = useState<Record<number, GrayInput>>({});
@@ -155,7 +155,8 @@ export default function GameRuleManagement() {
           </p>
         </CardHeader>
         <CardContent>
-          <form className="space-y-6" onSubmit={difficultyForm.handleSubmit(saveDifficulty)}>
+          <form onSubmit={difficultyForm.handleSubmit(saveDifficulty)}>
+            <fieldset className="space-y-6" disabled={readOnly}>
             {difficultyFieldGroups.map((group) => (
               <div key={group.title} className="space-y-3">
                 <h3 className="label-mono">{group.title}</h3>
@@ -177,6 +178,7 @@ export default function GameRuleManagement() {
               {difficultyForm.formState.errors.root?.message || Object.values(difficultyForm.formState.errors)[0]?.message}
             </div>
             <Button type="submit">保存草稿</Button>
+            </fieldset>
           </form>
         </CardContent>
       </Card>
@@ -190,6 +192,7 @@ export default function GameRuleManagement() {
         </CardHeader>
         <CardContent>
           <form className="grid gap-3 sm:grid-cols-2" onSubmit={geneticForm.handleSubmit(saveGenetic)}>
+            <fieldset className="contents" disabled={readOnly}>
             <label className="space-y-1 text-sm">
               <span className="text-muted-foreground">局内父本上限</span>
               <Input type="number" {...geneticForm.register('inRoundParentLimit', { valueAsNumber: true })} />
@@ -244,6 +247,7 @@ export default function GameRuleManagement() {
             <Button type="submit" className="justify-self-start">
               保存草稿
             </Button>
+            </fieldset>
           </form>
         </CardContent>
       </Card>
@@ -272,6 +276,7 @@ export default function GameRuleManagement() {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={readOnly}
                       onClick={() => void (isOlder ? rollback(version.version) : publish(version.version))}
                     >
                       {isOlder ? '回滚至此' : '发布此版本'}
@@ -289,6 +294,7 @@ export default function GameRuleManagement() {
                         className="h-8 w-24"
                         value={input.percent}
                         onChange={(event) => updateGrayInput(version.version, { percent: event.target.value })}
+                        disabled={readOnly}
                       />
                     </label>
                     <label className="space-y-1 text-sm">
@@ -297,9 +303,10 @@ export default function GameRuleManagement() {
                         className="h-8 w-56"
                         value={input.userIds}
                         onChange={(event) => updateGrayInput(version.version, { userIds: event.target.value })}
+                        disabled={readOnly}
                       />
                     </label>
-                    <Button size="sm" variant="outline" onClick={() => void saveGray(version.version)}>
+                    <Button size="sm" variant="outline" onClick={() => void saveGray(version.version)} disabled={readOnly}>
                       设置灰度
                     </Button>
                   </div>
@@ -310,7 +317,7 @@ export default function GameRuleManagement() {
           {versions.length === 0 && (
             <p className="text-sm text-muted-foreground">还没有已保存的版本。未发布时游戏使用代码默认值。</p>
           )}
-          <Button size="sm" variant="ghost" onClick={() => void clearGray()}>
+          <Button size="sm" variant="ghost" onClick={() => void clearGray()} disabled={readOnly}>
             关闭全部灰度
           </Button>
         </CardContent>

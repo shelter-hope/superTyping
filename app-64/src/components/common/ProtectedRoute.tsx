@@ -9,8 +9,8 @@ interface ProtectedRouteProps {
   requireAdmin?: boolean;
 }
 
-/** 强制改密期间仍可访问的页面：设置页（含 `/settings` 及其应用内别名）与登录/注册页。 */
-const PASSWORD_CHANGE_ALLOWED_PATHS = [
+/** 强制改密与强制启用 MFA 期间仍可访问的页面：设置页（含应用内别名）与登录/注册页。 */
+const SECURITY_SETUP_ALLOWED_PATHS = [
   '/settings',
   '/apps/settings',
   '/apps/typing/settings',
@@ -23,7 +23,7 @@ export default function ProtectedRoute({
   requireAuth = false,
   requireAdmin = false,
 }: ProtectedRouteProps) {
-  const { user, loading, isAdmin, mustChangePassword, signOut } = useAuth();
+  const { user, loading, isAdmin, mustChangePassword, mfaEnrollmentRequired, signOut } = useAuth();
   const location = useLocation();
 
   // 仅受保护路由等待认证加载；公开页直接渲染，避免登录页/首页双重加载态（F-16）
@@ -36,7 +36,7 @@ export default function ProtectedRoute({
   }
 
   // 首次登录 / 默认口令：除设置页与登录注册外一律引导改密（后端过滤器同样会拦截业务接口）
-  if (user && mustChangePassword && !PASSWORD_CHANGE_ALLOWED_PATHS.includes(location.pathname)) {
+  if (user && mustChangePassword && !SECURITY_SETUP_ALLOWED_PATHS.includes(location.pathname)) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="label-mono text-[12px] text-muted-foreground">403 · PASSWORD CHANGE REQUIRED</p>
@@ -47,6 +47,31 @@ export default function ProtectedRoute({
         <div className="mt-1 flex items-center gap-4">
           <Link to="/settings" className="text-[13px] underline underline-offset-4">
             前往设置修改密码
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="text-[13px] text-muted-foreground underline underline-offset-4"
+          >
+            退出登录
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // 角色被策略要求启用 MFA：引导到设置页绑定，后端过滤器同样只放行绑定流程与账号自助端点
+  if (user && mfaEnrollmentRequired && !SECURITY_SETUP_ALLOWED_PATHS.includes(location.pathname)) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="label-mono text-[12px] text-muted-foreground">403 · MFA ENROLLMENT REQUIRED</p>
+        <p className="display-serif text-[18px]">当前角色要求启用双因素认证</p>
+        <p className="max-w-sm text-[13px] leading-[1.8] text-muted-foreground">
+          为保障管理账号安全，请先在设置页绑定认证器 App。启用成功后需要重新登录，验证码将作为登录第二步。
+        </p>
+        <div className="mt-1 flex items-center gap-4">
+          <Link to="/settings" className="text-[13px] underline underline-offset-4">
+            前往设置启用双因素认证
           </Link>
           <button
             type="button"

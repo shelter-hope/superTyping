@@ -17,7 +17,7 @@ const monsterTypeNames: Record<string, string> = {
   SMART: '智慧型',
 };
 
-export default function MonsterConfigManagement() {
+export default function MonsterConfigManagement({ readOnly = false }: { readOnly?: boolean }) {
   const [configs, setConfigs] = useState<MonsterConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -134,6 +134,7 @@ export default function MonsterConfigManagement() {
                         max="100"
                         value={editedScores[config.type] || 0}
                         onChange={(e) => handleScoreChange(config.type, e.target.value)}
+                        disabled={readOnly}
                         className="w-24"
                       />
                     </div>
@@ -146,13 +147,13 @@ export default function MonsterConfigManagement() {
               <Button
                 variant="outline"
                 onClick={loadConfigs}
-                disabled={!hasChanges || saving}
+                disabled={!hasChanges || saving || readOnly}
               >
                 重置
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={!hasChanges || saving}
+                disabled={!hasChanges || saving || readOnly}
               >
                 {saving ? (
                   <>
@@ -189,19 +190,19 @@ export default function MonsterConfigManagement() {
         {typeConfigs.map((config) => (
           <form key={config.id} className="grid gap-2 rounded border p-3 sm:grid-cols-4" onSubmit={(event) => void saveType(event, config.id)}>
             <div className="font-medium sm:col-span-4">{config.type}</div>
-            <Input name="initSpeed" type="number" step="0.01" defaultValue={config.initSpeed} placeholder="初始速度" />
-            <Input name="initStrLength" type="number" defaultValue={config.initStrLength} placeholder="初始长度" />
-            <Input name="score" type="number" defaultValue={config.score} placeholder="积分" />
-            <Button type="submit">保存</Button>
+            <Input name="initSpeed" type="number" step="0.01" defaultValue={config.initSpeed} placeholder="初始速度" disabled={readOnly} />
+            <Input name="initStrLength" type="number" defaultValue={config.initStrLength} placeholder="初始长度" disabled={readOnly} />
+            <Input name="score" type="number" defaultValue={config.score} placeholder="积分" disabled={readOnly} />
+            <Button type="submit" disabled={readOnly}>保存</Button>
           </form>
         ))}
         {commonConfigs.map((config) => (
           <form key={config.id} className="grid gap-2 rounded border p-3 sm:grid-cols-5" onSubmit={(event) => void saveCommon(event, config.id)}>
-            <Input name="minSpeed" type="number" step="0.01" defaultValue={config.minSpeed} />
-            <Input name="maxSpeed" type="number" step="0.01" defaultValue={config.maxSpeed} />
-            <Input name="minStrLength" type="number" defaultValue={config.minStrLength} />
-            <Input name="maxStrLength" type="number" defaultValue={config.maxStrLength} />
-            <Button type="submit">保存约束</Button>
+            <Input name="minSpeed" type="number" step="0.01" defaultValue={config.minSpeed} disabled={readOnly} />
+            <Input name="maxSpeed" type="number" step="0.01" defaultValue={config.maxSpeed} disabled={readOnly} />
+            <Input name="minStrLength" type="number" defaultValue={config.minStrLength} disabled={readOnly} />
+            <Input name="maxStrLength" type="number" defaultValue={config.maxStrLength} disabled={readOnly} />
+            <Button type="submit" disabled={readOnly}>保存约束</Button>
           </form>
         ))}
       </CardContent>

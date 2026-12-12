@@ -88,7 +88,7 @@ export default function MessageCenterPage() {
 
   // 进入消息中心时拉取数据，保证未读数是最新的。
   // 不再按 pathname 判断：实际路由为 /apps/social/messages（旧 /messages 只是重定向别名），
-  // 之前的 '/messages' 判断永远不成立，会让页面一直停在“载入中”。
+  // 之前的 '/messages' 判断永远不成立，会让页面一直停在“加载中”。
   useEffect(() => {
     if (user) {
       loadData();
@@ -240,7 +240,7 @@ export default function MessageCenterPage() {
         />
         <div className="mt-10 flex items-center gap-3 border-t border-border pt-6">
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="label-mono text-[12px]">载入中 · LOADING</span>
+          <span className="label-mono text-[12px]">加载中 · LOADING</span>
         </div>
       </PageBody>
     );

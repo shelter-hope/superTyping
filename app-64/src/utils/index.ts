@@ -37,9 +37,8 @@ export function isAuthError(error: unknown): boolean {
   return false;
 }
 
-export type Params = Partial<
-  Record<keyof URLSearchParams, string | number | null | undefined>
->;
+/** 查询参数集合：键为业务查询字段名（非 URLSearchParams 方法名）。 */
+export type Params = Partial<Record<string, string | number | null | undefined>>;
 
 export function createQueryString(
   params: Params,

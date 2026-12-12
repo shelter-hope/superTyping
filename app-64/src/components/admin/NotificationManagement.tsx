@@ -14,7 +14,7 @@ import { Loader2, Search, Send, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 
-export default function NotificationManagement() {
+export default function NotificationManagement({ readOnly = false }: { readOnly?: boolean }) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [targetUserId, setTargetUserId] = useState('');
@@ -105,7 +105,7 @@ export default function NotificationManagement() {
       header: '操作',
       className: 'text-right',
       cell: (n) => (
-        <Button variant="ghost" size="sm" onClick={() => handleDelete(n)}>
+        <Button variant="ghost" size="sm" onClick={() => handleDelete(n)} disabled={readOnly}>
           <Trash2 className="w-4 h-4" />
         </Button>
       ),
@@ -145,7 +145,7 @@ export default function NotificationManagement() {
               onChange={(e) => setTargetUserId(e.target.value)}
             />
           </div>
-          <Button onClick={handlePublish} disabled={!canPublish}>
+          <Button onClick={handlePublish} disabled={!canPublish || readOnly}>
             {publishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
             发布
           </Button>

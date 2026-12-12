@@ -3,11 +3,9 @@
  * 职责边界：只负责数据获取与状态；错误提示由 onError 交给调用方，保留各页既有文案。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AdminPageResult } from '@/types/pagination';
 
-export interface AdminPageResult<T> {
-  items: T[];
-  total: number;
-}
+export type { AdminPageResult } from '@/types/pagination';
 
 export interface AdminQueryParams<F> {
   page: number;

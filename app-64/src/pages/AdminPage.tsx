@@ -17,6 +17,7 @@ import {
   FlaskConical,
   Microscope,
   KeyRound,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react';
 import GameRuleManagement from '@/components/admin/GameRuleManagement';
@@ -35,6 +36,7 @@ import OperationLogView from '@/components/admin/OperationLogView';
 import ApiKeyManagement from '@/components/admin/ApiKeyManagement';
 import AdvancedConfigManagement from '@/components/admin/AdvancedConfigManagement';
 import LabManagement from '@/components/admin/LabManagement';
+import AiUsageOverview from '@/components/admin/AiUsageOverview';
 import { adminGetOverview, type AdminOverview } from '@/services/admin';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -42,6 +44,8 @@ import {
   ADMIN_DOMAIN_LABELS,
   ADMIN_DOMAIN_ORDER,
   ADMIN_TAB_DOMAINS,
+  canAccessAdminTab,
+  hasAdminPermission,
   roleAdminDomains,
   type AdminTabId,
 } from '@/features/admin/adminDomains';
@@ -65,6 +69,7 @@ const TABS: AdminTab[] = [
   { id: 'systemDicts', name: '系统词库', icon: BookOpen },
   { id: 'leaderboard', name: '排行榜条目', icon: BarChart3 },
   { id: 'charStats', name: '字符统计', icon: BarChart3 },
+  { id: 'aiUsage', name: 'AI 用量', icon: Gauge },
   { id: 'keyConfusion', name: '按键混淆', icon: KeyRound },
   { id: 'notifications', name: '系统公告', icon: Megaphone },
   { id: 'logs', name: '操作日志', icon: ScrollText },
@@ -75,9 +80,10 @@ const TABS: AdminTab[] = [
 export default function AdminPage() {
   const [params, setParams] = useSearchParams();
   const { profile } = useAuth();
-  // 导航只展示当前角色可访问的分区；服务端仍会按 AdminDomainPolicy 二次校验（前端过滤不作为安全边界）。
+  // 导航按权限点过滤；服务端 AdminDomainPolicy + AdminRolePermissions 仍会二次校验（前端过滤不作为安全边界）。
   const allowedDomains = roleAdminDomains(profile?.role);
-  const visibleTabs = TABS.filter((tab) => allowedDomains.includes(ADMIN_TAB_DOMAINS[tab.id]));
+  const visibleTabs = TABS.filter((tab) => canAccessAdminTab(profile?.role, tab.id));
+  const readOnlyRole = profile?.role === 'support' || profile?.role === 'content_reviewer';
   const requestedTab = params.get('tab') as AdminTabId | null;
   const activeTab = requestedTab && visibleTabs.some((tab) => tab.id === requestedTab)
     ? requestedTab
@@ -144,14 +150,25 @@ export default function AdminPage() {
             <p className="label-mono text-muted-foreground">访问受限</p>
             <h1 className="mt-2 font-serif text-2xl">当前账号没有后台分区权限</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              请联系超级管理员分配平台管理、内容运营或数据分析角色。
+              请联系超级管理员分配平台管理、内容运营、数据分析、客服或内容审核角色。
             </p>
           </div>
         ) : null}
+        {activeTab && readOnlyRole ? (
+          <p className="mb-5 border border-border px-4 py-3 text-[13px] text-muted-foreground">
+            当前角色为只读：可查看本分区数据，修改动作需由对应管理员完成。
+          </p>
+        ) : null}
         {activeTab === 'dashboard' && <DashboardView />}
-        {activeTab === 'users' && <UserManagement />}
+        {activeTab === 'users' && (
+          <UserManagement readOnly={!hasAdminPermission(profile?.role, 'platform.users.write')} />
+        )}
         {activeTab === 'records' && <GameRecordManagement />}
-        {activeTab === 'monsters' && <MonsterConfigManagement />}
+        {activeTab === 'monsters' && (
+          <MonsterConfigManagement
+            readOnly={!hasAdminPermission(profile?.role, 'content.monster.write')}
+          />
+        )}
         {activeTab === 'trend' && (
           <div className="space-y-6">
             <AdaptLogTrend />
@@ -161,13 +178,24 @@ export default function AdminPage() {
         {activeTab === 'systemParams' && <SystemParamsManagement />}
         {activeTab === 'apiKeys' && <ApiKeyManagement />}
         {activeTab === 'advanced' && <AdvancedConfigManagement />}
-        {activeTab === 'systemDicts' && <SystemDictionaryManagement />}
+        {activeTab === 'systemDicts' && (
+          <SystemDictionaryManagement
+            readOnly={!hasAdminPermission(profile?.role, 'content.dict.write')}
+          />
+        )}
         {activeTab === 'leaderboard' && <LeaderboardManagement />}
         {activeTab === 'charStats' && <CharacterStatsOverview />}
+        {activeTab === 'aiUsage' && <AiUsageOverview />}
         {activeTab === 'keyConfusion' && <KeyConfusionManagement />}
-        {activeTab === 'notifications' && <NotificationManagement />}
+        {activeTab === 'notifications' && (
+          <NotificationManagement
+            readOnly={!hasAdminPermission(profile?.role, 'content.notice.write')}
+          />
+        )}
         {activeTab === 'logs' && <OperationLogView />}
-        {activeTab === 'rules' && <GameRuleManagement />}
+        {activeTab === 'rules' && (
+          <GameRuleManagement readOnly={!hasAdminPermission(profile?.role, 'content.rule.write')} />
+        )}
         {activeTab === 'lab' && <LabManagement />}
       </main>
     </div>

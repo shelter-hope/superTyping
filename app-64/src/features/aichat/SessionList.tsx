@@ -2,7 +2,7 @@
  * aichat 会话列表（展示组件）：置顶/最近排序由服务端给定，本组件只渲染与选择。
  * 交互约定：点击切换会话；选中项高亮；空态引导新建会话。
  */
-import { Loader2, MessageSquarePlus } from 'lucide-react';
+import { Loader2, MessageSquarePlus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { sessionTimeText } from './format';
@@ -16,9 +16,21 @@ interface SessionListProps {
   onSelect: (conversationId: number) => void;
   onNew: () => void;
   onRetry: () => void;
+  onDelete: (conversationId: number) => void;
+  deletingId: number | null;
 }
 
-export function SessionList({ sessions, activeId, loading, error, onSelect, onNew, onRetry }: SessionListProps) {
+export function SessionList({
+  sessions,
+  activeId,
+  loading,
+  error,
+  onSelect,
+  onNew,
+  onRetry,
+  onDelete,
+  deletingId,
+}: SessionListProps) {
   return (
     <aside aria-label="会话列表" className="flex h-full w-full flex-col border-r border-border md:w-64">
       <div className="border-b border-border p-3">
@@ -46,13 +58,14 @@ export function SessionList({ sessions, activeId, loading, error, onSelect, onNe
           <ul className="divide-y divide-border">
             {sessions.map((session) => {
               const active = session.conversationId === activeId;
+              const deleting = deletingId === session.conversationId;
               return (
-                <li key={session.conversationId}>
+                <li key={session.conversationId} className={`flex items-stretch ${active ? 'bg-muted' : ''}`}>
                   <button
                     type="button"
                     onClick={() => onSelect(session.conversationId)}
                     aria-current={active ? 'true' : undefined}
-                    className={`block w-full px-3 py-3 text-left transition-colors hover:bg-muted/60 ${active ? 'bg-muted' : ''}`}
+                    className="block min-w-0 flex-1 px-3 py-3 text-left transition-colors hover:bg-muted/60"
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-[13px] font-medium">
@@ -62,6 +75,20 @@ export function SessionList({ sessions, activeId, loading, error, onSelect, onNe
                         {sessionTimeText(session.lastMessageTime)}
                       </span>
                     </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(session.conversationId)}
+                    disabled={deleting}
+                    aria-label={`删除会话：${session.title || '未命名会话'}`}
+                    title="删除会话"
+                    className="shrink-0 px-2 text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                  >
+                    {deleting ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    ) : (
+                      <Trash2 className="size-3.5" aria-hidden />
+                    )}
                   </button>
                 </li>
               );

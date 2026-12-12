@@ -21,7 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 function LoadingFallback() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-      <p className="label-mono text-[12px]">载入中</p>
+      <p className="label-mono text-[12px]">加载中</p>
       <span className="h-[1px] w-24 overflow-hidden bg-border">
         <span className="block h-full w-1/3 animate-loading-sweep bg-foreground" />
       </span>

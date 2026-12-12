@@ -10,7 +10,16 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { AlertTriangle, Volume2, VolumeX } from 'lucide-react';
-import { changePassword, deleteAccountRequest } from '@/services/auth';
+import {
+  beginMfaSetup,
+  changePassword,
+  deleteAccountRequest,
+  disableMfa,
+  enableMfa,
+  fetchMfaStatus,
+  type MfaSetup,
+  type MfaStatus,
+} from '@/services/auth';
 import { getGameRecommend } from '@/services/game';
 import { getCurrentTrainingGoal, saveCurrentTrainingGoal, updateSoundSettings } from '@/services/user';
 import { getTrainingPack, type TrainingPack } from '@/services/stats';
@@ -68,7 +77,7 @@ const helpGroups: { title: string; items: ReactNode[] }[] = [
 
 export default function SettingsPage() {
   const { config, updateConfig } = useGameConfig();
-  const { user, mustChangePassword, signOut } = useAuth();
+  const { user, mustChangePassword, mfaEnrollmentRequired, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [oldPassword, setOldPassword] = useState('');
@@ -93,6 +102,17 @@ export default function SettingsPage() {
   const [packLoading, setPackLoading] = useState(true);
   const [packStarting, setPackStarting] = useState(false);
 
+  // 双因素认证：状态、未确认的绑定密钥、启用后仅展示一次的恢复码
+  const [mfaStatus, setMfaStatus] = useState<MfaStatus | null>(null);
+  const [mfaLoading, setMfaLoading] = useState(true);
+  const [mfaSetup, setMfaSetup] = useState<MfaSetup | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaEnabling, setMfaEnabling] = useState(false);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [mfaDisablePassword, setMfaDisablePassword] = useState('');
+  const [mfaDisableCode, setMfaDisableCode] = useState('');
+  const [mfaDisabling, setMfaDisabling] = useState(false);
+
   useEffect(() => {
     // 强制改密期间后端会拦截业务接口：跳过专项包加载，避免必然失败的请求与噪音
     if (user?.userId == null || mustChangePassword) {
@@ -108,6 +128,38 @@ export default function SettingsPage() {
       .catch((error) => console.warn('加载专项训练包失败:', error))
       .finally(() => {
         if (active) setPackLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.userId, mustChangePassword]);
+
+  /** 读取 MFA 状态：强制改密期间后端会拦截，直接跳过避免噪音请求。 */
+  async function loadMfaStatus() {
+    try {
+      const status = await fetchMfaStatus();
+      setMfaStatus(status);
+    } catch (error) {
+      console.warn('加载双因素认证状态失败:', error);
+    } finally {
+      setMfaLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!user?.userId || mustChangePassword) {
+      setMfaLoading(false);
+      return;
+    }
+    let active = true;
+    setMfaLoading(true);
+    fetchMfaStatus()
+      .then((status) => {
+        if (active) setMfaStatus(status);
+      })
+      .catch((error) => console.warn('加载双因素认证状态失败:', error))
+      .finally(() => {
+        if (active) setMfaLoading(false);
       });
     return () => {
       active = false;
@@ -239,6 +291,94 @@ export default function SettingsPage() {
       });
     } finally {
       setSavingPassword(false);
+    }
+  }
+
+  async function handleBeginMfaSetup() {
+    setMfaEnabling(true);
+    try {
+      const setup = await beginMfaSetup();
+      setMfaSetup(setup);
+      setMfaCode('');
+      setRecoveryCodes([]);
+    } catch (error) {
+      toast({
+        title: '无法开始绑定',
+        description: error instanceof Error ? error.message : '请稍后重试',
+        variant: 'destructive',
+      });
+    } finally {
+      setMfaEnabling(false);
+    }
+  }
+
+  async function handleEnableMfa(event: React.FormEvent) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(mfaCode.trim())) {
+      toast({ title: '验证码格式不正确', description: '请输入认证器 App 中的 6 位数字验证码', variant: 'destructive' });
+      return;
+    }
+    setMfaEnabling(true);
+    try {
+      const codes = await enableMfa(mfaCode.trim());
+      setRecoveryCodes(codes);
+      setMfaSetup(null);
+      setMfaCode('');
+      void loadMfaStatus();
+      toast({ title: '双因素认证已启用', description: '请立即保存下方恢复码。' });
+      if (mfaEnrollmentRequired) {
+        // 旧 access token 仍带「需绑定」声明，后端会继续拦截业务接口，必须重新登录换发令牌
+        toast({ title: '请重新登录', description: '启用成功，请使用密码和验证码重新登录。' });
+        await signOut();
+        navigate('/login', { replace: true });
+      }
+    } catch (error) {
+      toast({
+        title: '启用失败',
+        description: error instanceof Error ? error.message : '请检查验证码后重试',
+        variant: 'destructive',
+      });
+    } finally {
+      setMfaEnabling(false);
+    }
+  }
+
+  async function handleDisableMfa(event: React.FormEvent) {
+    event.preventDefault();
+    if (!mfaDisablePassword) {
+      toast({ title: '请输入密码', description: '停用双因素认证前需要验证当前密码', variant: 'destructive' });
+      return;
+    }
+    if (!mfaDisableCode.trim()) {
+      toast({ title: '请输入验证码', description: '请输入当前验证码或一次性恢复码', variant: 'destructive' });
+      return;
+    }
+    setMfaDisabling(true);
+    try {
+      await disableMfa(mfaDisablePassword, mfaDisableCode.trim());
+      setMfaDisablePassword('');
+      setMfaDisableCode('');
+      setRecoveryCodes([]);
+      void loadMfaStatus();
+      toast({ title: '双因素认证已停用', description: '后续登录只需密码。' });
+    } catch (error) {
+      toast({
+        title: '停用失败',
+        description: error instanceof Error ? error.message : '请检查密码与验证码',
+        variant: 'destructive',
+      });
+    } finally {
+      setMfaDisabling(false);
+    }
+  }
+
+  /** 复制密钥/恢复码：浏览器禁用剪贴板时给出明确提示，避免用户以为已复制。 */
+  async function copyMfaValue(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast({ title: `${label}已复制` });
+    } catch {
+      toast({ title: '复制失败', description: '请手动选择文本复制', variant: 'destructive' });
     }
   }
 
@@ -559,6 +699,171 @@ export default function SettingsPage() {
                 </Button>
               </div>
             </form>
+          </section>
+
+          {/* 双因素认证 */}
+          <section>
+            <GroupHeading title="双因素认证" note="mfa · totp" />
+
+            {mfaStatus?.required && !mfaStatus.enabled ? (
+              <div className="mt-4 border border-accent/40 bg-accent/5 px-4 py-3 text-[13px] leading-[1.8]">
+                当前角色要求启用双因素认证。完成绑定后需要重新登录，此后每次登录都需输入认证器验证码。
+              </div>
+            ) : null}
+
+            <div className="mt-2 divide-y divide-border border-y border-border">
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div className="min-w-0">
+                  <p className="text-[13px]">认证器 App（TOTP）</p>
+                  <p className="mt-1 text-[12px] leading-[1.7] text-muted-foreground">
+                    使用任意支持 TOTP 的认证器（如 Google Authenticator、1Password）生成动态验证码。
+                  </p>
+                  <p className="label-mono mt-2 text-[11px] text-muted-foreground">
+                    {mfaLoading
+                      ? '读取状态中…'
+                      : mfaStatus?.enabled
+                        ? `已启用 · 恢复码剩余 ${mfaStatus.recoveryCodesRemaining}`
+                        : '未启用'}
+                  </p>
+                </div>
+                {!mfaLoading && !mfaStatus?.enabled && !mfaSetup ? (
+                  <Button type="button" onClick={() => void handleBeginMfaSetup()} disabled={mfaEnabling || mustChangePassword}>
+                    {mfaEnabling ? '生成中…' : '开始绑定'}
+                  </Button>
+                ) : null}
+                {mfaSetup ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setMfaSetup(null);
+                      setMfaCode('');
+                    }}
+                  >
+                    取消绑定
+                  </Button>
+                ) : null}
+              </div>
+
+              {mfaSetup ? (
+                <form className="py-4" onSubmit={(event) => void handleEnableMfa(event)}>
+                  <p className="text-[12px] leading-[1.8] text-muted-foreground">
+                    1. 在认证器中手动添加以下密钥（Base32），或复制绑定链接后手动导入：
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <code className="mono-num min-w-0 flex-1 break-all border border-border bg-muted/40 px-3 py-2 text-[12.5px]">
+                      {mfaSetup.secret}
+                    </code>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void copyMfaValue(mfaSetup.secret, '密钥')}>
+                      复制密钥
+                    </Button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <code className="mono-num min-w-0 flex-1 truncate border border-border bg-muted/40 px-3 py-2 text-[11.5px] text-muted-foreground">
+                      {mfaSetup.otpauthUri}
+                    </code>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void copyMfaValue(mfaSetup.otpauthUri, '绑定链接')}>
+                      复制链接
+                    </Button>
+                  </div>
+
+                  <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <div className="min-w-0 max-w-xs">
+                      <Label htmlFor="mfa-enable-code" className="cursor-pointer text-[13px]">
+                        2. 输入认证器当前验证码
+                      </Label>
+                      <Input
+                        id="mfa-enable-code"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="6 位数字"
+                        value={mfaCode}
+                        onChange={(event) => setMfaCode(event.target.value)}
+                        autoComplete="one-time-code"
+                        className="mt-2"
+                      />
+                    </div>
+                    <Button type="submit" disabled={mfaEnabling || !mfaCode.trim()}>
+                      {mfaEnabling ? '启用中…' : '确认启用'}
+                    </Button>
+                  </div>
+                  <p className="mt-3 text-[12px] leading-[1.7] text-muted-foreground">
+                    密钥仅本次展示；启用成功后请立即保存恢复码，用于设备丢失时登录。
+                  </p>
+                </form>
+              ) : null}
+
+              {recoveryCodes.length > 0 ? (
+                <div className="py-4">
+                  <p className="text-[13px] text-foreground">恢复码（仅显示一次）</p>
+                  <p className="mt-1 text-[12px] leading-[1.7] text-muted-foreground">
+                    每个恢复码只能使用一次。请离线保存，不要截图发到聊天工具。
+                  </p>
+                  <ul className="mono-num mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {recoveryCodes.map((code) => (
+                      <li key={code} className="border border-border bg-muted/40 px-2 py-1.5 text-[12px]">
+                        {code}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button type="button" variant="outline" size="sm" onClick={() => void copyMfaValue(recoveryCodes.join('\n'), '恢复码')}>
+                      复制全部
+                    </Button>
+                    <Button type="button" size="sm" onClick={() => setRecoveryCodes([])}>
+                      我已保存
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {mfaStatus?.enabled && recoveryCodes.length === 0 ? (
+                <form className="py-4" onSubmit={(event) => void handleDisableMfa(event)}>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <Label htmlFor="mfa-disable-password" className="cursor-pointer text-[13px]">
+                        当前密码
+                      </Label>
+                      <Input
+                        id="mfa-disable-password"
+                        type="password"
+                        value={mfaDisablePassword}
+                        onChange={(event) => setMfaDisablePassword(event.target.value)}
+                        autoComplete="current-password"
+                        className="mt-2"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <Label htmlFor="mfa-disable-code" className="cursor-pointer text-[13px]">
+                        验证码或恢复码
+                      </Label>
+                      <Input
+                        id="mfa-disable-code"
+                        value={mfaDisableCode}
+                        onChange={(event) => setMfaDisableCode(event.target.value)}
+                        placeholder="6 位验证码 / 一次性恢复码"
+                        autoComplete="one-time-code"
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                    <span className="text-[12px] leading-[1.7] text-muted-foreground">
+                      {mfaStatus.required
+                        ? '当前角色要求启用双因素认证，不能停用。'
+                        : '停用后登录只需密码；恢复码同时失效。'}
+                    </span>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={mfaDisabling || mfaStatus.required || !mfaDisablePassword || !mfaDisableCode.trim()}
+                    >
+                      {mfaDisabling ? '停用中…' : '停用双因素认证'}
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+            </div>
           </section>
 
           {/* 注销账号 */}

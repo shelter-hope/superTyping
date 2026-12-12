@@ -31,7 +31,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       setResults(await searchMessages(kw));
       setSearched(true);
     } catch {
-      setError('搜索失败，请稍后再试');
+      setError('搜索失败，请稍后重试');
     } finally {
       setSearching(false);
     }
