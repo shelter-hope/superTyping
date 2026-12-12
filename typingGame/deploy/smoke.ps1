@@ -1,17 +1,14 @@
 ﻿# typing-game 冒烟脚本（P4-3）
-# 用途：compose 起栈后确认 8 个服务健康（网关 + 7 个核心微服务）+ 关键业务链路可用
-#       实验能力 lab-svc 默认不启动，需先 `docker compose --profile lab up -d lab-svc` 并加 -IncludeLab
+# 用途：compose 起栈后确认 10 个服务健康（网关 + 7 个核心微服务 + lab-svc + civ-svc）+ 关键业务链路可用
 # 用法：
 #   pwsh ./deploy/smoke.ps1                # 默认 127.0.0.1
 #   pwsh ./deploy/smoke.ps1 -BaseUrl http://127.0.0.1:8080 -TimeoutSeconds 300
-#   pwsh ./deploy/smoke.ps1 -IncludeLab    # 同时检查实验服务 lab-svc
 #   pwsh ./deploy/smoke.ps1 -Username test -Password test123 -NewPassword 'Test@12345'
 #       种子账号被标记「首次登录强制改密」时，脚本先走真实改密链路再登录验证业务接口；
 #       重复运行会用 NewPassword 登录，避免第二次执行失败
 param(
     [string]$BaseUrl = "http://127.0.0.1:8080",
     [int]$TimeoutSeconds = 240,
-    [switch]$IncludeLab,
     [string]$Username = "test",
     [string]$Password = "test123",
     [string]$NewPassword = "Test@12345"
@@ -89,12 +86,10 @@ $services = @(
     @{ Name = 'ai-svc';       Url = 'http://127.0.0.1:8083/ai-svc/actuator/health' },
     @{ Name = 'chat-svc';     Url = 'http://127.0.0.1:8084/chat-svc/actuator/health' },
     @{ Name = 'admin-svc';    Url = 'http://127.0.0.1:8085/admin-svc/actuator/health' },
-    @{ Name = 'dict-svc';     Url = 'http://127.0.0.1:8087/dict-svc/actuator/health' }
+    @{ Name = 'dict-svc';     Url = 'http://127.0.0.1:8087/dict-svc/actuator/health' },
+    @{ Name = 'lab-svc';      Url = 'http://127.0.0.1:8086/lab-svc/actuator/health' },
+    @{ Name = 'civ-svc';      Url = 'http://127.0.0.1:8089/civ-svc/actuator/health' }
 )
-# 实验能力不随默认栈启动，只有显式启用 profile lab 后才纳入健康检查
-if ($IncludeLab) {
-    $services += @{ Name = 'lab-svc'; Url = 'http://127.0.0.1:8086/lab-svc/actuator/health' }
-}
 
 Write-Host "== 1/3 等待服务健康 ==" -ForegroundColor Cyan
 foreach ($svc in $services) {
@@ -165,8 +160,7 @@ if ($token) {
 
 Write-Host "`n== 3/3 结果 ==" -ForegroundColor Cyan
 if ($script:failures -eq 0) {
-    $serviceCount = if ($IncludeLab) { '9 个服务' } else { '8 个服务' }
-    Write-Host ("冒烟通过：{0}健康 + 核心链路可用" -f $serviceCount) -ForegroundColor Green
+    Write-Host "冒烟通过：10 个服务健康 + 核心链路可用" -ForegroundColor Green
     exit 0
 } else {
     Write-Host ("冒烟失败：{0} 项" -f $script:failures) -ForegroundColor Red

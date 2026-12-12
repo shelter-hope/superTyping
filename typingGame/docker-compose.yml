@@ -1,12 +1,11 @@
 # typing-game 全栈编排（P4-3）
 # 基础设施：nacos（注册中心）、redis、mysql（9 个空 schema，表由各服务 Flyway V1 建立）
-# 业务服务：api-gateway + 7 个核心微服务；lab-svc（实验能力）与 civ-svc（独立子产品）
-# 默认不启动，分别使用 --profile lab / --profile civ 显式开启。
+# 业务服务：api-gateway + 7 个核心微服务 + lab-svc（群体智能实验室）+ civ-svc（文明树）
+# 默认栈包含全部业务服务，无需 profile 即可全部启动。
 #
 # 使用：
 #   mvn -q -DskipTests -DskipITs package
 #   docker compose up -d --build
-#   docker compose --profile lab up -d lab-svc              # 可选：实验能力
 #   docker compose --profile observability up -d             # 可选：Prometheus + Loki + Promtail + Grafana + Zipkin
 #   TRACING_ENABLED=true docker compose --profile observability up -d   # 同时开启分布式追踪
 #   ./deploy/smoke.ps1
@@ -291,10 +290,8 @@ services:
       retries: 12
       start_period: 40s
 
-  # 实验能力：生产默认不启动；前端还需显式开启 VITE_ENABLE_EXPERIMENTS=true
   lab-svc:
     <<: *service-defaults
-    profiles: ["lab"]
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
@@ -337,7 +334,6 @@ services:
 
   civ-svc:
     <<: *service-defaults
-    profiles: ["civ"]
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
