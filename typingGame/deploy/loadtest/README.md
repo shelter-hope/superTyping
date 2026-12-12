@@ -74,6 +74,28 @@ docker run --rm -i -v ${PWD}:/scripts \
 
 常用参数：`-e VUS=100` 调整并发；`--summary-export=result.json` 导出结果归档。
 
+### 5.1 本机备用工具（未安装 k6 时）
+
+`local/LocalReadLoadTest.java` 是 JDK 22 单文件工具，接口组合与 `read-path.js` 一致（登录 → 排行榜 → 系统词库 → 游戏配置 → 用户配置），用虚拟线程施压并输出每接口计数、错误、429 与 P50/P95/P99：
+
+```bash
+# 在 typingGame 目录：java <文件> <并发> <秒数> <迭代间隔ms>
+java deploy/loadtest/local/LocalReadLoadTest.java 10 30 100
+# 可用环境变量覆盖：BASE_URL / TEST_USERNAME / TEST_PASSWORD / THINK_MS
+```
+
+边界：结果只代表当前本机与当前数据量，**不能**替代 staging/prod 正式容量基线；运行前同样需要抬高网关限流（`GATEWAY_IP_PER_SECOND` / `GATEWAY_USER_PER_SECOND`），否则会先撞 429。
+
+`local/LocalSettleLoadTest.java` 是结算写链路工具，请求体与 `settle-path.js` 对齐（`POST /api/v1/game/records`），默认**只做参数与连通性自检、不写入**，必须显式加 `--write` 才会真正提交对局：
+
+```bash
+# 在 typingGame 目录：java <文件> --write <并发> <秒数> <迭代间隔ms>
+java deploy/loadtest/local/LocalSettleLoadTest.java --write 10 30 300
+# 账号默认 loadtest_writer，可用 TEST_USERNAME / TEST_PASSWORD / BASE_URL 覆盖
+```
+
+**会真实写入对局记录、字符统计、排行榜与自适应参数**：只能在本人本机测试库或专用压测库执行，禁止指向 staging 以外的共享/生产库；执行后按压测账号与时间窗清理，或直接恢复快照。同只读工具一样，结果不替代 staging 正式基线。
+
 ## 6. 结果记录模板
 
 ```

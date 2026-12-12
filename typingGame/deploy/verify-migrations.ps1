@@ -1,11 +1,11 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    空库执行各服务 Flyway V1 迁移并校验收敛结果（P4-4 的自动化闸门）。
+    空库执行各服务全部 Flyway 迁移（V*__*.sql，按版本号排序）并校验收敛结果（P4-4 的自动化闸门）。
 
 .DESCRIPTION
-    对 7 个服务逐个：建一个临时 schema → 执行该服务的 V1__init.sql → 用 information_schema
-    统计实际表数 → 与脚本内 CREATE TABLE 数量比对 → 再断言脚本里没有跨 schema 的 REFERENCES。
+    对 9 个服务逐个：建一个临时 schema → 按版本顺序执行该服务 db/migration 下全部 V*__*.sql
+    → 用 information_schema 统计实际表数 → 与脚本内 CREATE TABLE 总数比对 → 再断言脚本里没有跨 schema 的 REFERENCES。
     全部通过后删除临时 schema（-Keep 保留现场）。
 
     只要本脚本通过，就可以确认「空库 + 服务自举」这条路是通的；它不依赖本机已有数据，
@@ -70,20 +70,25 @@ $rows = New-Object System.Collections.Generic.List[object]
 
 foreach ($key in $services.Keys) {
     $svc = $services[$key]
-    $script = Join-Path $root "$svc/src/main/resources/db/migration/V1__init.sql"
-    if (-not (Test-Path $script)) { $failures.Add("缺少迁移脚本: $svc/V1__init.sql"); continue }
+    $migrationDir = Join-Path $root "$svc/src/main/resources/db/migration"
+    $migrations = @(Get-ChildItem -Path $migrationDir -Filter 'V*__*.sql' -ErrorAction SilentlyContinue |
+        Sort-Object { [int](($_.Name -split '__')[0].TrimStart('V')) })
+    if ($migrations.Count -eq 0) { $failures.Add("缺少迁移脚本: $svc/db/migration/V*__*.sql"); continue }
 
     $tmp = "typing_verify_$key"
-    $text = [System.IO.File]::ReadAllText($script, [System.Text.Encoding]::UTF8)
+    $texts = @($migrations | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8) })
+    $joined = $texts -join "`n"
 
     # 脚本自身声明的表数 / 跨 schema 引用数
-    $declared = ([regex]::Matches($text, '(?im)^\s*CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?')).Count
-    $crossRef = ([regex]::Matches($text, '(?i)REFERENCES\s+`?(\w+)`?\.')).Count
-    if ($crossRef -gt 0) { $failures.Add("$svc/V1__init.sql 仍含跨 schema 外键引用 $crossRef 处") }
+    $declared = ([regex]::Matches($joined, '(?im)^\s*CREATE\s+TABLE\s+(IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?')).Count
+    $crossRef = ([regex]::Matches($joined, '(?i)REFERENCES\s+`?(\w+)`?\.')).Count
+    if ($crossRef -gt 0) { $failures.Add("$svc 迁移脚本仍含跨 schema 外键引用 $crossRef 处") }
 
     try {
         Invoke-Mysql -Sql "DROP DATABASE IF EXISTS $tmp; CREATE DATABASE $tmp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" | Out-Null
-        Invoke-Mysql -Schema $tmp -ImportFile $script.Replace('\', '/') | Out-Null
+        foreach ($migration in $migrations) {
+            Invoke-Mysql -Schema $tmp -ImportFile $migration.FullName.Replace('\', '/') | Out-Null
+        }
         $actual = [int](Invoke-Mysql -Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$tmp';")
         $fk = [int](Invoke-Mysql -Sql "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_type = 'FOREIGN KEY' AND table_schema = '$tmp';")
         $seed = [int](Invoke-Mysql -Sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$tmp' AND table_rows > 0;")

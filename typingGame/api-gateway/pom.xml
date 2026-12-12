@@ -32,6 +32,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- 分布式追踪：Brave 桥接 + Zipkin 上报；默认关闭，TRACING_ENABLED=true 时开启（见 docs/observability.md） -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
         <!-- 可选 Redis 分布式限流（ReactiveStringRedisTemplate）；默认 backend=memory，不启用时不访问 Redis -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

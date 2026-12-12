@@ -7,9 +7,10 @@
 #   mvn -q -DskipTests -DskipITs package
 #   docker compose up -d --build
 #   docker compose --profile lab up -d lab-svc              # 可选：实验能力
-#   docker compose --profile observability up -d             # 可选：Prometheus + Loki + Promtail + Grafana
+#   docker compose --profile observability up -d             # 可选：Prometheus + Loki + Promtail + Grafana + Zipkin
+#   TRACING_ENABLED=true docker compose --profile observability up -d   # 同时开启分布式追踪
 #   ./deploy/smoke.ps1
-#   Grafana http://localhost:3000（admin/admin）、Prometheus http://localhost:9090
+#   Grafana http://localhost:3000（admin/admin）、Prometheus http://localhost:9090、Zipkin http://localhost:9411
 #
 # 说明：
 #   - 每个服务只连自己的 schema，见 spring.datasource.url；
@@ -44,9 +45,18 @@ x-service-env: &service-env
   REDIS_HOST: redis
   REDIS_PASSWORD: ${REDIS_PASSWORD:-123456}
   JWT_SECRET: ${JWT_SECRET:-H5FQLg1tDHnqxGXoNhAKDvSwQfkQLDa4W+I72dPruXE=}
+  # MFA：加密密钥用于 TOTP 密钥落库加密，生产必须显式注入（Base64 的 16/24/32 字节）；
+  # 未注入时 auth-svc 会由 JWT_SECRET 派生并告警，仅限本地。REQUIRED_ROLES 为空表示全员可选。
+  AUTH_MFA_ISSUER: ${AUTH_MFA_ISSUER:-键域 KeyDom}
+  AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:-}
+  AUTH_MFA_REQUIRED_ROLES: ${AUTH_MFA_REQUIRED_ROLES:-}
   # Nacos 鉴权默认关闭，留空即不启用客户端认证；生产在 .env 同时注入服务端 NACOS_AUTH_* 与客户端账号口令
   SPRING_CLOUD_NACOS_DISCOVERY_USERNAME: ${NACOS_USERNAME:-}
   SPRING_CLOUD_NACOS_DISCOVERY_PASSWORD: ${NACOS_PASSWORD:-}
+  # 分布式追踪默认关闭；观测栈下把 TRACING_ENABLED 设为 true 后，span 上报到 compose 内的 zipkin 服务
+  TRACING_ENABLED: ${TRACING_ENABLED:-false}
+  TRACING_SAMPLE_RATE: ${TRACING_SAMPLE_RATE:-0.1}
+  ZIPKIN_ENDPOINT: ${ZIPKIN_ENDPOINT:-http://zipkin:9411/api/v2/spans}
 
 services:
   nacos:
@@ -389,6 +399,18 @@ services:
       - promtail-positions:/var/lib/promtail
     depends_on:
       - loki
+    networks:
+      - typing-game-network
+
+  # 分布式追踪后端：内存存储（重启即清空），仅用于本地/演示排查；生产请接持久化存储或托管追踪服务
+  zipkin:
+    image: openzipkin/zipkin:3.4
+    container_name: zipkin
+    profiles: ["observability"]
+    environment:
+      - STORAGE_TYPE=mem
+    ports:
+      - "9411:9411"
     networks:
       - typing-game-network
 

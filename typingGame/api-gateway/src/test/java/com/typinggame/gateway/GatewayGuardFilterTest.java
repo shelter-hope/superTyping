@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
@@ -105,5 +106,54 @@ class GatewayGuardFilterTest {
         assertNotNull(forwarded.get());
         assertEquals("trace-12345678", exchange.getResponse().getHeaders().getFirst("X-Trace-Id"));
         assertEquals("trace-12345678", forwarded.get().getRequest().getHeaders().getFirst("X-Trace-Id"));
+    }
+
+    @Test
+    void illegalTraceIdIsRegenerated() {
+        GatewayGuardFilter filter = new GatewayGuardFilter(allowAll(), allowAll());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/leaderboard")
+                        .remoteAddress(new InetSocketAddress("10.0.0.8", 4567))
+                        .header("X-Trace-Id", "bad id!")
+                        .build());
+
+        filter.filter(exchange, forwardingChain()).block();
+
+        String traceId = exchange.getResponse().getHeaders().getFirst("X-Trace-Id");
+        assertNotNull(traceId);
+        assertNotEquals("bad id!", traceId);
+        assertEquals(36, traceId.length());
+    }
+
+    @Test
+    void missingRemoteAddressUsesUnknownBucket() {
+        GatewayGuardFilter filter = new GatewayGuardFilter(allowAll(), allowAll());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/leaderboard").build());
+
+        filter.filter(exchange, forwardingChain()).block();
+
+        assertNotNull(forwarded.get());
+        assertNotNull(exchange.getResponse().getHeaders().getFirst("X-Trace-Id"));
+    }
+
+    @Test
+    void nonBearerAuthorizationSkipsUserLimit() {
+        GatewayGuardFilter filter = new GatewayGuardFilter(allowAll(), denyAll());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/v1/leaderboard")
+                        .remoteAddress(new InetSocketAddress("10.0.0.8", 4567))
+                        .header("Authorization", "Basic abc")
+                        .build());
+
+        filter.filter(exchange, forwardingChain()).block();
+
+        assertNotNull(forwarded.get());
+    }
+
+    @Test
+    void filterRunsAtHighestPrecedence() {
+        assertEquals(org.springframework.core.Ordered.HIGHEST_PRECEDENCE,
+                new GatewayGuardFilter(allowAll(), allowAll()).getOrder());
     }
 }
