@@ -19,6 +19,9 @@ public interface AiChatMessageRepository extends JpaRepository<AiChatMessage, In
     /** 账号注销：删除该用户全部 AI 对话消息。 */
     void deleteByUserId(Integer userId);
 
+    /** 单会话删除：先清消息再删会话，避免外键悬挂（按会话归属校验后调用）。 */
+    long deleteByConversation_Id(Integer conversationId);
+
     /** 保留期清理：统计早于截止时间的会话下消息数。 */
     long countByConversation_UpdateTimeBefore(java.util.Date cutoff);
 

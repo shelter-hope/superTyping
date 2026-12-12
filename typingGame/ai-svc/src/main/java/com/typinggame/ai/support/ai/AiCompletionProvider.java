@@ -16,7 +16,7 @@ public interface AiCompletionProvider {
     /**
      * 生成回复；网络、鉴权、协议解析等技术失败抛 {@link AiProviderException}。
      *
-     * @return 非空回复文本，超长由实现截断
+     * @return 非空回复文本 + 实际 provider/model + 供应商 usage（未返回时 tokens 为 null），超长由实现截断
      */
-    String complete(String systemPrompt, String userMessage);
+    AiCompletionResult complete(String systemPrompt, String userMessage);
 }

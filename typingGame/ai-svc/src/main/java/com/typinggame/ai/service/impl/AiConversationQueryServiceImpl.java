@@ -1,15 +1,14 @@
 package com.typinggame.ai.service.impl;
 
 import com.typinggame.ai.dto.AiChatMessageItemDTO;
-import com.typinggame.ai.dto.AiChatMessagePageDTO;
 import com.typinggame.ai.dto.AiConversationItemDTO;
-import com.typinggame.ai.dto.AiConversationPageDTO;
 import com.typinggame.ai.entity.AiChatMessage;
 import com.typinggame.ai.entity.AiConversation;
 import com.typinggame.ai.repository.AiChatMessageRepository;
 import com.typinggame.ai.repository.AiConversationRepository;
 import com.typinggame.ai.service.AiConversationQueryService;
 import com.typinggame.common.exception.BusinessException;
+import com.typinggame.dto.common.PageResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,7 +35,7 @@ public class AiConversationQueryServiceImpl implements AiConversationQueryServic
     private AiChatMessageRepository aiChatMessageRepository;
 
     @Override
-    public AiConversationPageDTO listConversations(Integer userId, int page, int pageSize) {
+    public PageResponse<AiConversationItemDTO> listConversations(Integer userId, int page, int pageSize) {
         Pageable pageable = checkedPageable(page, pageSize);
         Page<AiConversation> result = aiConversationRepository.findByUserIdOrderByIsTopDescLastMessageTimeDesc(userId, pageable);
         List<AiConversationItemDTO> items = result.getContent().stream()
@@ -48,16 +47,11 @@ public class AiConversationQueryServiceImpl implements AiConversationQueryServic
                         .isTop(conversation.getIsTop())
                         .build())
                 .toList();
-        return AiConversationPageDTO.builder()
-                .items(items)
-                .total(result.getTotalElements())
-                .page(page)
-                .pageSize(pageSize)
-                .build();
+        return PageResponse.of(items, result.getTotalElements(), page, pageSize);
     }
 
     @Override
-    public AiChatMessagePageDTO listMessages(Integer userId, Integer conversationId, int page, int pageSize) {
+    public PageResponse<AiChatMessageItemDTO> listMessages(Integer userId, Integer conversationId, int page, int pageSize) {
         // 归属校验先行：他人会话与不存在会话返回同一 404 语义，不泄露会话存在性
         aiConversationRepository.findByIdAndUserId(conversationId, userId)
                 .orElseThrow(() -> BusinessException.notFound("会话不存在"));
@@ -72,12 +66,7 @@ public class AiConversationQueryServiceImpl implements AiConversationQueryServic
                         .success(message.getIsSuccess())
                         .build())
                 .toList();
-        return AiChatMessagePageDTO.builder()
-                .items(items)
-                .total(result.getTotalElements())
-                .page(page)
-                .pageSize(pageSize)
-                .build();
+        return PageResponse.of(items, result.getTotalElements(), page, pageSize);
     }
 
     /** 分页参数统一防御：非法值直接 400（参数错误语义），拒绝静默修正掩盖前端缺陷。 */

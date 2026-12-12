@@ -29,7 +29,9 @@ public class CozeWorkflowProvider implements AiCompletionProvider {
     }
 
     @Override
-    public String complete(String systemPrompt, String userMessage) {
-        return llmWorkflowClient.complete(systemPrompt, userMessage);
+    public AiCompletionResult complete(String systemPrompt, String userMessage) {
+        // Coze 工作流响应不暴露 token usage，保持 tokens 为空由后台按「用量未知」统计
+        return AiCompletionResult.withoutUsage(
+                llmWorkflowClient.complete(systemPrompt, userMessage), PROVIDER_NAME, null);
     }
 }

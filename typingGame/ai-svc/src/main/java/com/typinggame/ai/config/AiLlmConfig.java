@@ -8,8 +8,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** AI LLM / 工作流 HTTP 客户端配置（与集群内 RestTemplate 分离）。 */
 @Slf4j
@@ -94,6 +97,18 @@ public class AiLlmConfig {
             private int connectTimeoutMs = 3000;
             private int readTimeoutMs = 15000;
             private OpenAi openai = new OpenAi();
+            /**
+             * 按供应商配置 token 单价（元 / 百万 token），用于预估调用成本。
+             * 未配置的供应商不计算费用（记录为未知），避免用默认 0 伪装成「免费」。
+             */
+            private Map<String, Price> pricing = new LinkedHashMap<>();
+        }
+
+        /** 供应商单价；input/output 均按百万 token 计价。 */
+        @Data
+        public static class Price {
+            private BigDecimal inputPerMillion = BigDecimal.ZERO;
+            private BigDecimal outputPerMillion = BigDecimal.ZERO;
         }
 
         /** OpenAI 兼容端点配置，可指向 DeepSeek、通义等兼容服务。 */

@@ -33,7 +33,7 @@ public class AiCompletionGateway {
         }
     }
 
-    public String complete(String systemPrompt, String userMessage) {
+    public AiCompletionResult complete(String systemPrompt, String userMessage) {
         for (String name : resolveOrder()) {
             AiCompletionProvider provider = providers.get(name);
             if (provider == null || !provider.available()) {
@@ -46,7 +46,7 @@ public class AiCompletionGateway {
             }
         }
         log.warn("AI 供应商均不可用，返回降级文案，configured={}", resolveOrder());
-        return FALLBACK_REPLY;
+        return AiCompletionResult.withoutUsage(FALLBACK_REPLY, AiCompletionResult.PROVIDER_NONE, null);
     }
 
     /** 首选供应商在前，备用供应商按配置顺序去重；忽略空值。 */

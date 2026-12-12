@@ -1,6 +1,8 @@
 package com.typinggame.ai.controller;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import com.typinggame.ai.dto.AiUsageSummaryDTO;
+import com.typinggame.ai.service.AiUsageQueryService;
 import com.typinggame.ai.service.InternalAdminService;
 import com.typinggame.vo.ResultMessage;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +21,12 @@ import java.util.Map;
 @RequestMapping("/api/v1/internal/admin")
 public class InternalAdminController {
     private final InternalAdminService internalAdminService;
+    private final AiUsageQueryService aiUsageQueryService;
 
-    public InternalAdminController(InternalAdminService internalAdminService) {
+    public InternalAdminController(InternalAdminService internalAdminService,
+                                   AiUsageQueryService aiUsageQueryService) {
         this.internalAdminService = internalAdminService;
+        this.aiUsageQueryService = aiUsageQueryService;
     }
 
     @GetMapping("/ai-conversations")
@@ -34,5 +39,11 @@ public class InternalAdminController {
     public ResponseEntity<ResultMessage<Map<String, Object>>> messages(@RequestParam Integer conversationId,
                                                                        @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize) {
         return ResponseEntity.ok(ResultMessage.success(internalAdminService.getAiChatMessages(page, pageSize, conversationId)));
+    }
+
+    /** AI 用量与成本：按自然日/供应商/模型聚合，供后台数据分析域只读查看。 */
+    @GetMapping("/ai-usage")
+    public ResponseEntity<ResultMessage<AiUsageSummaryDTO>> usage(@RequestParam(defaultValue = "7") int days) {
+        return ResponseEntity.ok(ResultMessage.success(aiUsageQueryService.dailyUsage(days)));
     }
 }

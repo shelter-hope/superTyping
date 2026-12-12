@@ -56,7 +56,7 @@ public class OpenAiCompatibleProvider implements AiCompletionProvider {
     }
 
     @Override
-    public String complete(String systemPrompt, String userMessage) {
+    public AiCompletionResult complete(String systemPrompt, String userMessage) {
         AiLlmConfig.AiLlmProperties.OpenAi openAi = properties.getLlm().getOpenai();
         if (!available()) {
             throw new AiProviderException("OpenAI 兼容端点未配置 base-url 或 model");
@@ -84,7 +84,7 @@ public class OpenAiCompatibleProvider implements AiCompletionProvider {
             if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
                 throw new AiProviderException("OpenAI 兼容端点返回异常状态：" + response.getStatusCode().value());
             }
-            return parseReply(response.getBody());
+            return parseResult(response.getBody(), openAi.getModel());
         } catch (ResourceAccessException e) {
             log.warn("OpenAI 兼容端点超时或网络不可达: {}", e.getMessage());
             throw new AiProviderException("OpenAI 兼容端点超时或网络不可达", e);
@@ -96,16 +96,28 @@ public class OpenAiCompatibleProvider implements AiCompletionProvider {
         }
     }
 
-    private String parseReply(String respBody) throws Exception {
+    private AiCompletionResult parseResult(String respBody, String model) throws Exception {
         JsonNode root = objectMapper.readTree(respBody);
         JsonNode choices = root.path("choices");
         if (choices.isArray() && !choices.isEmpty()) {
             String content = choices.get(0).path("message").path("content").asText(null);
             if (content != null && !content.isBlank()) {
-                return limitReply(content);
+                JsonNode usage = root.path("usage");
+                return new AiCompletionResult(
+                        limitReply(content), PROVIDER_NAME, model,
+                        tokenCount(usage, "prompt_tokens"), tokenCount(usage, "completion_tokens"));
             }
         }
         throw new AiProviderException("OpenAI 兼容端点未返回有效内容");
+    }
+
+    /** 兼容端点未返回 usage 时保持 null（未知），不能用估算值替代。 */
+    private static Integer tokenCount(JsonNode usage, String field) {
+        if (usage == null || !usage.hasNonNull(field)) {
+            return null;
+        }
+        int value = usage.get(field).asInt(-1);
+        return value < 0 ? null : value;
     }
 
     private String limitReply(String reply) {
