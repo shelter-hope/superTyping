@@ -65,6 +65,36 @@ class AiServiceImplTest {
         assertThat(summary.getContextForPrompt()).contains("暂无足够字符统计数据");
     }
 
+    @Test
+    void handlesNullMetricsAndFewerErrorsThisWeek() {
+        when(gameCoreClient.weakChars(7, 10)).thenReturn(Collections.emptyList());
+        GameRecordSummaryDTO blank = new GameRecordSummaryDTO();
+        blank.setUserId(7);
+        when(gameCoreClient.recentRecords(7, 20)).thenReturn(Collections.singletonList(blank));
+        when(gameCoreClient.recordsBetween(any(), any(), any()))
+                .thenReturn(Collections.singletonList(blank))
+                .thenReturn(Collections.singletonList(record(100, 95, 90, 100)));
+
+        AiTrainingSummaryDTO summary = aiService.getTrainingSummary(7);
+
+        assertThat(summary.getRecentAccuracy()).isZero();
+        assertThat(summary.getRecentSpeed()).isZero();
+        assertThat(summary.getErrorComparisonSummary()).contains("较上周减少 5 次");
+        assertThat(summary.getContextForPrompt()).contains("平均准确率 0.0%");
+    }
+
+    @Test
+    void treatsNullComparisonRecordsAsZeroErrors() {
+        when(gameCoreClient.weakChars(7, 10)).thenReturn(Collections.emptyList());
+        when(gameCoreClient.recentRecords(7, 20)).thenReturn(Collections.emptyList());
+        when(gameCoreClient.recordsBetween(any(), any(), any())).thenReturn(null).thenReturn(null);
+
+        AiTrainingSummaryDTO summary = aiService.getTrainingSummary(7);
+
+        assertThat(summary.getErrorComparisonSummary()).contains("本周错误数：0，上周：0");
+        assertThat(summary.getErrorComparisonSummary()).contains("与上周持平");
+    }
+
     private WeakCharDTO weakChar(String charValue) {
         WeakCharDTO dto = new WeakCharDTO();
         dto.setUserId(7);

@@ -127,6 +127,16 @@ class TokenRevocationServiceTest {
     }
 
     @Test
+    void revokeUserSwallowsRedisFailure() {
+        org.mockito.Mockito.doThrow(new IllegalStateException("redis down"))
+                .when(valueOperations).set(anyString(), anyString(), any(Duration.class));
+
+        service.revokeUser(9, Duration.ofMinutes(5));
+
+        verify(valueOperations).set(eq("auth:revoked-user:9"), eq("1"), eq(Duration.ofMinutes(5)));
+    }
+
+    @Test
     void isRevokedReadsTokenFlag() {
         when(jwtTokenProvider.getTokenId("jwt")).thenReturn("tid-1");
         when(redisTemplate.hasKey("auth:revoked:tid-1")).thenReturn(true);

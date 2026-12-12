@@ -193,6 +193,22 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void allowsMfaEnrollmentOptionsAndRejectsNullServletPath() throws Exception {
+        stubToken("jwt", 6, "admin", false, true);
+        when(tokenRevocationService.isUserRevoked(6)).thenReturn(false);
+        HttpServletRequest options = bearerRequest("jwt", "OPTIONS", "/api/v1/chat/friends");
+        HttpServletRequest nullPath = bearerRequest("jwt", "GET", null);
+        captureWriter();
+
+        filter.doFilterInternal(options, response, chain);
+        filter.doFilterInternal(nullPath, response, chain);
+
+        verify(chain).doFilter(options, response);
+        verify(chain, never()).doFilter(nullPath, response);
+        verify(response).setStatus(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
     void providerFailureDoesNotBreakRequestChain() throws Exception {
         HttpServletRequest request = bearerRequest("boom", "GET", "/api/v1/game/start");
         when(jwtTokenProvider.validateToken("boom")).thenThrow(new IllegalStateException("bad token"));

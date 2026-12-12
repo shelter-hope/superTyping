@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -96,5 +97,50 @@ class LoginAttemptGuardTest {
         assertThatCode(() -> guard.ensureNotLocked("alice")).doesNotThrowAnyException();
         assertThatCode(() -> guard.recordFailure("alice")).doesNotThrowAnyException();
         assertThatCode(() -> guard.clear("alice")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void missingCounterAllowsLoginAndNullUsernameUsesEmptyKey() {
+        when(valueOperations.get("auth:login:fail:")).thenReturn(null);
+
+        assertThatCode(() -> guard.ensureNotLocked(null)).doesNotThrowAnyException();
+
+        verify(valueOperations).get("auth:login:fail:");
+    }
+
+    @Test
+    void writeAndDeleteRedisErrorsAreSwallowed() {
+        when(valueOperations.increment(KEY)).thenThrow(new IllegalStateException("incr down"));
+        doThrow(new IllegalStateException("del down")).when(redisTemplate).delete(KEY);
+
+        assertThatCode(() -> guard.recordFailure("alice")).doesNotThrowAnyException();
+        assertThatCode(() -> guard.clear("alice")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void missingTtlFallsBackToConfiguredLockMinutes() {
+        when(valueOperations.get(KEY)).thenReturn("5");
+        when(redisTemplate.getExpire(KEY, TimeUnit.SECONDS)).thenReturn(0L);
+
+        assertThatThrownBy(() -> guard.ensureNotLocked("alice"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("15 分钟");
+    }
+
+    @Test
+    void ttlReadFailureFallsBackToConfiguredLockMinutes() {
+        when(valueOperations.get(KEY)).thenReturn("5");
+        when(redisTemplate.getExpire(KEY, TimeUnit.SECONDS)).thenThrow(new IllegalStateException("ttl down"));
+
+        assertThatThrownBy(() -> guard.ensureNotLocked("alice"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("15 分钟");
+    }
+
+    @Test
+    void dirtyCounterValueTreatedAsNotLocked() {
+        when(valueOperations.get(KEY)).thenReturn("not-a-number");
+
+        assertThatCode(() -> guard.ensureNotLocked("alice")).doesNotThrowAnyException();
     }
 }

@@ -116,6 +116,22 @@ class JwtTokenProviderTest {
         assertThat(provider.getJwtRefreshExpiration()).isEqualTo(600_000L);
     }
 
+    @Test
+    void convenienceOverloadsDelegateWithExpectedDefaults() {
+        String access = provider.generateToken(42);
+        String refresh = provider.generateRefreshToken(42);
+        String refreshWithRole = provider.generateRefreshToken(42, "support");
+        String refreshRestricted = provider.generateRefreshToken(42, "support", true);
+
+        assertThat(provider.getUserIdFromToken(access)).isEqualTo(42);
+        assertThat(provider.getRoleFromToken(access)).isEqualTo("user");
+        assertThat(provider.getTokenType(refresh)).isEqualTo("refresh");
+        assertThat(provider.getRoleFromToken(refresh)).isEqualTo("user");
+        assertThat(provider.getRoleFromToken(refreshWithRole)).isEqualTo("support");
+        assertThat(provider.isPasswordChangeRequired(refreshRestricted)).isTrue();
+        assertThat(provider.isMfaEnrollmentRequired(refreshRestricted)).isFalse();
+    }
+
     private void setField(String name, Object value) throws Exception {
         Field field = JwtTokenProvider.class.getDeclaredField(name);
         field.setAccessible(true);

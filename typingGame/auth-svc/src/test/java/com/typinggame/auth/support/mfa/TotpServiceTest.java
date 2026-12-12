@@ -37,6 +37,26 @@ class TotpServiceTest {
     }
 
     @Test
+    void rejectsIllegalBase32AndEmptyDecodedKey() {
+        // 非法字符必须显式失败；合法但解出空密钥时 HMAC 初始化异常同样按失败处理，绝不放行
+        assertTrue(totpService.matchingStep("!!!!", "123456", 59).isEmpty());
+        assertTrue(totpService.matchingStep("A", "123456", 59).isEmpty());
+    }
+
+    @Test
+    void skipsNegativeStepBesideEpoch() {
+        // epoch=29 时 counter=0，前一步为 -1 应被跳过；验证码属于下一步时仍能命中
+        assertEquals(OptionalLong.of(1), totpService.matchingStep(SECRET, "287082", 29));
+    }
+
+    @Test
+    void otpauthUriDefaultsBlankIssuerAndAccount() {
+        String uri = totpService.otpauthUri("  ", null, SECRET);
+        assertTrue(uri.startsWith("otpauth://totp/KeyDom%3Auser?"));
+        assertTrue(uri.contains("issuer=KeyDom"));
+    }
+
+    @Test
     void generatedSecretIsRandomBase32() {
         String first = totpService.generateSecret();
         String second = totpService.generateSecret();

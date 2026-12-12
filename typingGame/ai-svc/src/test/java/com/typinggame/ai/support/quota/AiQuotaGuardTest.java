@@ -17,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,7 +39,7 @@ class AiQuotaGuardTest {
         properties.getQuota().setDailyMessages(2);
         properties.getQuota().setDailyChars(100);
         guard = new AiQuotaGuard(redisTemplate, properties);
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 
     @Test
@@ -96,5 +98,41 @@ class AiQuotaGuardTest {
         assertThat(snapshot.getRemainingMessages()).isEqualTo(1);
         assertThat(snapshot.getCharsUsed()).isEqualTo(30);
         assertThat(snapshot.getRemainingChars()).isEqualTo(70);
+    }
+
+    @Test
+    void disabledQuotaSkipsPrecheckAndRecording() {
+        AiLlmConfig.AiLlmProperties properties = new AiLlmConfig.AiLlmProperties();
+        properties.getQuota().setDailyMessages(0);
+        properties.getQuota().setDailyChars(0);
+        AiQuotaGuard disabled = new AiQuotaGuard(redisTemplate, properties);
+
+        assertThatCode(() -> disabled.ensureWithinQuota(7, 999)).doesNotThrowAnyException();
+        assertThatCode(() -> disabled.recordUsage(7, 999, 999)).doesNotThrowAnyException();
+        verify(valueOperations, never()).increment(anyString());
+        verify(valueOperations, never()).increment(anyString(), anyLong());
+
+        when(valueOperations.get(anyString())).thenReturn(null);
+        AiQuotaDTO snapshot = disabled.snapshot(7);
+        assertThat(snapshot.getRemainingMessages()).isEqualTo(-1);
+        assertThat(snapshot.getRemainingChars()).isEqualTo(-1);
+        assertThat(snapshot.getMessagesUsed()).isZero();
+    }
+
+    @Test
+    void recordUsageSwallowsRedisFailure() {
+        when(valueOperations.increment(contains(":messages"))).thenThrow(new IllegalStateException("incr down"));
+
+        assertThatCode(() -> guard.recordUsage(7, 10, 10)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void snapshotFailsOpenWhenRedisUnavailable() {
+        when(valueOperations.get(anyString())).thenThrow(new IllegalStateException("read down"));
+
+        AiQuotaDTO snapshot = guard.snapshot(7);
+
+        assertThat(snapshot.getMessagesUsed()).isZero();
+        assertThat(snapshot.getRemainingMessages()).isEqualTo(2);
     }
 }

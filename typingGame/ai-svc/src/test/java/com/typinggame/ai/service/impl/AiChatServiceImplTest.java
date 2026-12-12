@@ -183,6 +183,89 @@ class AiChatServiceImplTest {
     }
 
     @Test
+    void reusesOwnedConversationAndFallsBackToDefaultSystemPrompt() {
+        AiChatRequestDTO request = new AiChatRequestDTO();
+        request.setMessage("你好");
+        request.setConversationId(5);
+        AiConversation conversation = new AiConversation();
+        conversation.setId(5);
+        conversation.setUserId(9);
+        when(aiContentSafetyGuard.rejectReason("你好")).thenReturn(null);
+        when(userProfileClient.fetchProfile(9)).thenReturn(new UserProfileDTO());
+        when(conversationRepository.findById(5)).thenReturn(Optional.of(conversation));
+        when(aiLlmProperties.getDefaultRobotId()).thenReturn(1);
+        when(aiService.getTrainingSummary(9)).thenReturn(null);
+        when(aiCompletionGateway.complete("你是打字训练助手。", "你好"))
+                .thenReturn(new AiCompletionResult("回复", "openai", "deepseek-chat", 1, 2));
+        when(aiContentSafetyGuard.sanitize("回复"))
+                .thenReturn(new AiContentSafetyGuard.SanitizedOutput("回复", false));
+        when(messageRepository.save(any(AiChatMessage.class))).thenAnswer(invocation -> {
+            AiChatMessage message = invocation.getArgument(0);
+            message.setId(21);
+            return message;
+        });
+
+        AiChatResponseDTO response = aiChatService.chat(9, request);
+
+        assertThat(response.getReply()).isEqualTo("回复");
+        assertThat(response.getConversationId()).isEqualTo(5);
+        assertThat(response.getMessageId()).isEqualTo(21);
+        verify(conversationRepository).save(conversation);
+    }
+
+    @Test
+    void rejectsConversationOwnedByAnotherUser() {
+        AiChatRequestDTO request = new AiChatRequestDTO();
+        request.setMessage("你好");
+        request.setConversationId(5);
+        AiConversation conversation = new AiConversation();
+        conversation.setId(5);
+        conversation.setUserId(8);
+        when(aiContentSafetyGuard.rejectReason("你好")).thenReturn(null);
+        when(userProfileClient.fetchProfile(9)).thenReturn(new UserProfileDTO());
+        when(conversationRepository.findById(5)).thenReturn(Optional.of(conversation));
+
+        AiChatResponseDTO response = aiChatService.chat(9, request);
+
+        assertThat(response.getReply()).isEqualTo("会话不存在或无权访问。");
+        assertThat(response.getConversationId()).isZero();
+        verifyNoInteractions(messageRepository, aiCompletionGateway);
+    }
+
+    @Test
+    void swallowsUsageRecorderFailureAndReturnsMaskedReply() {
+        AiChatRequestDTO request = new AiChatRequestDTO();
+        request.setMessage("你好");
+        when(aiContentSafetyGuard.rejectReason("你好")).thenReturn(null);
+        when(userProfileClient.fetchProfile(9)).thenReturn(new UserProfileDTO());
+        when(aiLlmProperties.getDefaultRobotId()).thenReturn(1);
+        when(aiLlmProperties.getDefaultConversationTitle()).thenReturn("默认");
+        when(conversationRepository.findFirstByUserIdAndAiRobotIdAndConversationTitleOrderByUpdateTimeDesc(9, 1, "默认"))
+                .thenReturn(Optional.empty());
+        when(conversationRepository.save(any(AiConversation.class))).thenAnswer(invocation -> {
+            AiConversation conversation = invocation.getArgument(0);
+            conversation.setId(11);
+            return conversation;
+        });
+        when(messageRepository.save(any(AiChatMessage.class))).thenAnswer(invocation -> {
+            AiChatMessage message = invocation.getArgument(0);
+            message.setId(21);
+            return message;
+        });
+        when(aiService.getTrainingSummary(9)).thenReturn(new AiTrainingSummaryDTO());
+        when(aiCompletionGateway.complete(anyString(), eq("你好")))
+                .thenReturn(new AiCompletionResult("敏感回复", "openai", "deepseek-chat", 1, 2));
+        when(aiContentSafetyGuard.sanitize("敏感回复"))
+                .thenReturn(new AiContentSafetyGuard.SanitizedOutput("***", true));
+        org.mockito.Mockito.doThrow(new IllegalStateException("usage down"))
+                .when(aiUsageRecorder).record(eq(9), eq(11), any(AiCompletionResult.class));
+
+        AiChatResponseDTO response = aiChatService.chat(9, request);
+
+        assertThat(response.getReply()).isEqualTo("***");
+    }
+
+    @Test
     void deletesOwnedConversationAfterClearingMessages() {
         AiConversation conversation = new AiConversation();
         conversation.setId(11);
