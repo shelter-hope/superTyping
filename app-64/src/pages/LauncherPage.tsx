@@ -5,19 +5,25 @@ import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import ParallaxScene from '@/components/common/ParallaxScene';
 import AppsDashboard from '@/components/common/workbench-shell/AppsDashboard';
 import { loadRecentActivity } from '@/workbench/activity';
-import { enabledApps } from '@/workbench/registry';
+import { launcherApps } from '@/workbench/registry';
+import type { ActivityItem, WorkbenchAppManifest } from '@/workbench/types';
 import {
   getRemoteAppsVersion,
   subscribeRemoteApps,
 } from '@/workbench/registry.remote';
-import type { ActivityItem } from '@/workbench/types';
 
 export default function LauncherPage() {
   const { user, isAdmin } = useAuth();
   const ctx = { user, isAdmin };
   // 远程清单版本订阅：清单到达/清空时重渲染，宫格随之增删远程应用入口
   useSyncExternalStore(subscribeRemoteApps, getRemoteAppsVersion);
-  const apps = enabledApps(ctx);
+  // 入口始终全量展示：未登录/无权限的卡片标记为锁定，不再从宫格里消失
+  const apps = launcherApps();
+  const lockLabel = (app: WorkbenchAppManifest): string | null => {
+    const enabled = typeof app.enabled === 'function' ? app.enabled(ctx) : app.enabled;
+    if (enabled) return null;
+    return user ? '无访问权限' : '登录后可用';
+  };
   const [activity, setActivity] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
@@ -44,7 +50,7 @@ export default function LauncherPage() {
         />
       </div>
 
-      <AppsDashboard apps={apps} />
+      <AppsDashboard apps={apps} lockLabel={lockLabel} />
 
       <section className="mt-12">
         <div className="flex items-baseline justify-between border-b border-border pb-2">

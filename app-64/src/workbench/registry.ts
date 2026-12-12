@@ -90,6 +90,14 @@ export function enabledApps(ctx: WorkbenchUserCtx): WorkbenchAppManifest[] {
   );
 }
 
+/**
+ * 启动台完整入口：只过滤隐藏项，不按登录态裁剪。
+ * 访客态仍展示全部入口（由调用方标记为锁定），避免登录前后宫格数量突变、入口忽隐忽现。
+ */
+export function launcherApps(): WorkbenchAppManifest[] {
+  return mergedView.filter((app) => !app.hiddenFromLauncher);
+}
+
 export function findAppByPath(pathname: string): WorkbenchAppManifest | undefined {
   return mergedView.find(
     (app) => pathname === app.basePath || pathname.startsWith(`${app.basePath}/`)

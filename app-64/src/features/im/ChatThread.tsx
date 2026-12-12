@@ -3,13 +3,14 @@
  * 职责边界：持有 useChatSession 与页面级 UI 状态（搜索锚点、转发、群管理），
  * 消息渲染与写信栏分别下沉到 ChatMessageList / ChatComposer；页面只解析路由参数。
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
 import { PageBody, PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useAuth } from '@/contexts/AuthContext';
+import { cn } from '@/utils';
 import type { MessageDTO } from '@/types/database';
 import { downloadAttachmentAsFile } from './attachmentBlob';
 import { ChatComposer } from './ChatComposer';
@@ -30,9 +31,28 @@ interface ChatThreadProps {
   friendId: number;
   /** 群 id；单聊时为 0 */
   groupId: number;
+  /** 作为聊天页右栏嵌入时去掉容器留白，由外层双栏布局控制尺寸 */
+  embedded?: boolean;
 }
 
-export function ChatThread({ friendId, groupId }: ChatThreadProps) {
+/** 页面壳：独立路由时用 PageBody 统一留白，嵌入双栏时退化为普通容器 */
+function Shell({
+  embedded,
+  className,
+  children,
+}: {
+  embedded?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return embedded ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <PageBody className={className}>{children}</PageBody>
+  );
+}
+
+export function ChatThread({ friendId, groupId, embedded }: ChatThreadProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -107,7 +127,7 @@ export function ChatThread({ friendId, groupId }: ChatThreadProps) {
   // 路由参数非法（缺 id）时 loading 永远不会结束，直接落到下方未找到分支
   if (loading && (friendId > 0 || groupId > 0)) {
     return (
-      <PageBody>
+      <Shell embedded={embedded}>
         <PageHeader
           eyebrow="对话 · THREAD"
           title={isGroup ? '群聊' : '单聊'}
@@ -117,13 +137,13 @@ export function ChatThread({ friendId, groupId }: ChatThreadProps) {
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           <span className="label-mono text-[12px]">加载中 · LOADING</span>
         </div>
-      </PageBody>
+      </Shell>
     );
   }
 
   if (isGroup ? !group : !friend) {
     return (
-      <PageBody>
+      <Shell embedded={embedded}>
         <PageHeader
           eyebrow="对话 · THREAD"
           title={isGroup ? '群聊' : '单聊'}
@@ -139,12 +159,18 @@ export function ChatThread({ friendId, groupId }: ChatThreadProps) {
             返回消息中心
           </Button>
         </div>
-      </PageBody>
+      </Shell>
     );
   }
 
   return (
-    <PageBody className="flex h-[calc(100dvh-3.75rem)] min-h-[420px] flex-col">
+    <Shell
+      embedded={embedded}
+      className={cn(
+        'flex min-h-[420px] flex-col',
+        embedded ? 'h-[calc(100dvh-7rem)]' : 'h-[calc(100dvh-3.75rem)]'
+      )}
+    >
       <PageHeader
         eyebrow="对话 · THREAD"
         title={isGroup ? (group?.name ?? '群聊') : (friend?.username ?? '单聊')}
@@ -247,6 +273,6 @@ export function ChatThread({ friendId, groupId }: ChatThreadProps) {
           onLeft={() => navigate('/apps/social/messages')}
         />
       )}
-    </PageBody>
+    </Shell>
   );
 }

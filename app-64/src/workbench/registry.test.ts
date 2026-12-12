@@ -3,6 +3,7 @@ import { buildWorkbenchRoutes } from './buildRoutes';
 import {
   enabledApps,
   findAppByPath,
+  launcherApps,
   registerExternalApps,
   workbenchApps,
 } from './registry';
@@ -229,5 +230,16 @@ describe('workbench registerExternalApps 护栏', () => {
 
     expect(findAppByPath('/apps/team')).toBeUndefined();
     expect(findAppByPath('/apps/wiki')?.id).toBe('wiki');
+  });
+});
+
+describe('launcherApps 访客态入口完整性', () => {
+  it('未登录仍返回需登录/管理员的应用，避免登录前后宫格数量突变', () => {
+    const ids = launcherApps().map((app) => app.id);
+    expect(ids).toContain('social');
+    expect(ids).toContain('ai');
+    expect(ids).toContain('admin');
+    // 对照：enabledApps 会按登录态裁剪，宫格数据源必须走 launcherApps 才能保持入口稳定
+    expect(enabledApps({ user: null, isAdmin: false }).map((app) => app.id)).not.toContain('social');
   });
 });

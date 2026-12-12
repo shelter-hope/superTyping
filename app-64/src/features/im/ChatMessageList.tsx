@@ -2,6 +2,7 @@
  * IM 消息流渲染：气泡形态、引用快照、撤回/已读标记与消息操作按钮。
  * 职责边界：只做展示与回调上抛；搜索定位高亮、滚动与下载失败提示由 ChatThread 负责。
  */
+import { Fragment } from 'react';
 import { FileText, Forward, Reply, Undo2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,21 @@ interface ChatMessageListProps {
   onQuote: (message: MessageDTO) => void;
   onForward: (message: MessageDTO) => void;
   onSaveFile: (message: MessageDTO) => void;
+}
+
+/** 日期分割标签：今天/昨天/月日（跨年补年份），跨天消息之间插入分割线 */
+function formatDay(value: string) {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return '今天';
+  if (date.toDateString() === yesterday.toDateString()) return '昨天';
+  return date.toLocaleDateString('zh-CN', {
+    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 }
 
 function ChatImage({ attachmentId }: { attachmentId: string }) {
@@ -56,8 +72,12 @@ export function ChatMessageList({
 
   return (
     <div className="space-y-6">
-      {messages.map((message) => {
+      {messages.map((message, index) => {
         const isMe = message.senderId === userId;
+        const previous = messages[index - 1];
+        const showDay =
+          !previous ||
+          new Date(previous.sendTime).toDateString() !== new Date(message.sendTime).toDateString();
         const senderName = isMe
           ? (username || '我')
           : (message.senderName ||
@@ -67,8 +87,17 @@ export function ChatMessageList({
             '对方');
         const rowHighlighted = highlightId === message.id;
         return (
+          <Fragment key={message.clientMsgId || message.id}>
+            {showDay && (
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" aria-hidden />
+                <span className="label-mono text-[12px] text-muted-foreground">
+                  {formatDay(message.sendTime)}
+                </span>
+                <span className="h-px flex-1 bg-border" aria-hidden />
+              </div>
+            )}
           <div
-            key={message.clientMsgId || message.id}
             data-mid={message.id > 0 ? message.id : undefined}
             className={`group -mx-2 flex gap-3 rounded-[2px] px-2 py-1 transition-colors ${
               isMe ? 'flex-row-reverse' : 'flex-row'
@@ -186,6 +215,7 @@ export function ChatMessageList({
               </div>
             </div>
           </div>
+          </Fragment>
         );
       })}
     </div>

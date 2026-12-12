@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import type { AppCategory, WorkbenchAppManifest } from '@/workbench/types';
 
 /** 产品线：启动台按产品线聚合展示，同一产品线可包含多个应用分类（如实验室与文明树归入「探索」） */
@@ -32,7 +32,13 @@ const PRODUCT_LINES: { key: ProductLineKey; label: string }[] = [
 
 const UNCATEGORIZED_KEY = '__uncategorized__';
 
-export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }) {
+interface AppsDashboardProps {
+  apps: WorkbenchAppManifest[];
+  /** 返回 null 表示可进入；返回文案表示入口锁定（未登录/无权限），卡片置灰但仍展示 */
+  lockLabel?: (app: WorkbenchAppManifest) => string | null;
+}
+
+export default function AppsDashboard({ apps, lockLabel }: AppsDashboardProps) {
   const [keyword, setKeyword] = useState('');
 
   const groups = useMemo(() => {
@@ -99,19 +105,42 @@ export default function AppsDashboard({ apps }: { apps: WorkbenchAppManifest[] }
               <span className="label-mono text-[12px] text-muted-foreground">{group.apps.length}</span>
             </div>
             <div className="motion-stagger mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.apps.map((app) => (
-                <Link
-                  key={app.id}
-                  to={app.homePath}
-                  className="group motion-lift border border-border bg-card p-4 hover:border-accent"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="font-serif text-[17px] leading-none group-hover:text-accent">{app.title}</h4>
-                    <span className="label-mono text-[12px] text-muted-foreground">{app.id}</span>
-                  </div>
-                  <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">{app.blurb}</p>
-                </Link>
-              ))}
+              {group.apps.map((app) => {
+                const lock = lockLabel?.(app) ?? null;
+                if (lock) {
+                  return (
+                    <div
+                      key={app.id}
+                      aria-disabled
+                      className="border border-dashed border-border bg-muted/20 p-4"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h4 className="font-serif text-[17px] leading-none text-muted-foreground">
+                          {app.title}
+                        </h4>
+                        <span className="label-mono flex shrink-0 items-center gap-1 text-[12px] text-muted-foreground">
+                          <Lock className="size-3" aria-hidden />
+                          {lock}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">{app.blurb}</p>
+                    </div>
+                  );
+                }
+                return (
+                  <Link
+                    key={app.id}
+                    to={app.homePath}
+                    className="group motion-lift border border-border bg-card p-4 hover:border-accent"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="font-serif text-[17px] leading-none group-hover:text-accent">{app.title}</h4>
+                      <span className="label-mono text-[12px] text-muted-foreground">{app.id}</span>
+                    </div>
+                    <p className="mt-3 text-[12.5px] leading-5 text-muted-foreground">{app.blurb}</p>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         ))
