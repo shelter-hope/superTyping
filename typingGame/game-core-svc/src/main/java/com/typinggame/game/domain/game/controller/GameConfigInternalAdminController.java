@@ -31,6 +31,13 @@ public class GameConfigInternalAdminController {
         this.internalAdminService = internalAdminService;
     }
 
+    @GetMapping("/system-params")
+    public ResponseEntity<ResultMessage<Map<String, Object>>> systemParams(@RequestParam(defaultValue = "1") int page,
+                                                                           @RequestParam(defaultValue = "20") int pageSize,
+                                                                           @RequestParam(required = false) String paramName) {
+        return ok(internalAdminService.getSystemParams(page, pageSize, paramName));
+    }
+
     @GetMapping("/system-monster-type-configs")
     public ResponseEntity<ResultMessage<List<Map<String, Object>>>> monsterTypes() {
         return ResponseEntity.ok(ResultMessage.success(internalAdminService.getSystemMonsterTypeConfigs()));

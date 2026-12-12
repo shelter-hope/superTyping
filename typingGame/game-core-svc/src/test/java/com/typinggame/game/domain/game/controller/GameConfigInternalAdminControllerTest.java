@@ -32,6 +32,14 @@ class GameConfigInternalAdminControllerTest {
     }
 
     @Test
+    void systemParamsForwardPaginationAndFilter() {
+        when(internalAdminService.getSystemParams(2, 10, "difficulty")).thenReturn(Map.of("total", 1));
+
+        assertEquals(Map.of("total", 1), controller.systemParams(2, 10, "difficulty").getBody().getData());
+        verify(internalAdminService).getSystemParams(2, 10, "difficulty");
+    }
+
+    @Test
     void monsterQueriesReturnServicePayloads() {
         List<Map<String, Object>> types = List.of(Map.of("id", 1));
         when(internalAdminService.getSystemMonsterTypeConfigs()).thenReturn(types);
