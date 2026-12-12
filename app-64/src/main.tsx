@@ -15,6 +15,10 @@ import "./index.css";
 import App from "./App.tsx";
 import { AppErrorBoundary } from "./components/common/AppErrorBoundary.tsx";
 import { AppWrapper } from "./components/common/PageMeta.tsx";
+import { initTheme } from "./features/theme/themes.ts";
+
+// 渲染前应用已保存的界面主题，避免先闪默认主题再切换
+initTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

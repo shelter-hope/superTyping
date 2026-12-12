@@ -183,6 +183,97 @@
     color-scheme: dark;
   }
 
+  /* —— 蓝图主题：冷灰底 + 无衬线标题 + 蓝色强调，去掉纸纹 ——
+     与「纸与墨」共用组件结构，只替换设计令牌；新增主题照此追加一段 [data-theme='<id>'] 即可。 */
+  html[data-theme='blueprint'] {
+    --radius: 0.25rem;
+
+    --background: 210 24% 97%;
+    --foreground: 215 30% 14%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 30% 16%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 30% 16%;
+
+    --primary: 215 30% 14%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 217 91% 52%;
+
+    --secondary: 214 22% 93%;
+    --secondary-foreground: 215 28% 20%;
+
+    --muted: 214 20% 94%;
+    --muted-foreground: 215 14% 40%;
+    --text-tertiary: 215 12% 46%;
+
+    --accent: 217 91% 52%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 214 18% 87%;
+    --input: 214 20% 92%;
+    --ring: 217 91% 52%;
+
+    --chart-1: 215 30% 14%;
+    --chart-2: 217 91% 52%;
+    --chart-3: 158 64% 34%;
+    --chart-4: 32 90% 44%;
+    --chart-5: 215 12% 55%;
+
+    --sidebar: 215 25% 96%;
+    --sidebar-foreground: 215 28% 18%;
+    --sidebar-primary: 215 30% 14%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 214 22% 93%;
+    --sidebar-accent-foreground: 215 28% 18%;
+    --sidebar-border: 214 18% 87%;
+    --sidebar-ring: 217 91% 52%;
+
+    --ink: 215 30% 14%;
+    --vermilion: 217 91% 52%;
+    --seal-teal: 158 64% 34%;
+    --ochre: 32 90% 44%;
+    --amber: 32 90% 44%;
+    --success: 158 64% 34%;
+    --warning: 32 90% 44%;
+    --info: 217 91% 52%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(215 30% 16%), hsl(217 62% 42%));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(214 24% 97%));
+    --gradient-background:
+      radial-gradient(900px 420px at 50% -10%, hsl(217 80% 93% / 0.85), transparent 70%),
+      linear-gradient(180deg, hsl(210 24% 98%), hsl(214 22% 96%));
+
+    --shadow-card: 0 1px 2px hsl(215 20% 40% / 0.1);
+    --shadow-hover: 0 2px 6px hsl(215 20% 40% / 0.12);
+    --shadow-glow: none;
+
+    color-scheme: light;
+  }
+
+  /* 蓝图主题：标题改走无衬线。Tailwind 的 font-serif 是字面字体栈而非变量，
+     因此必须显式覆盖标题与 .font-serif 的 font-family。 */
+  html[data-theme='blueprint'] h1,
+  html[data-theme='blueprint'] h2,
+  html[data-theme='blueprint'] h3,
+  html[data-theme='blueprint'] .font-serif {
+    font-family: var(--font-sans);
+  }
+
+  /* 蓝图主题：去掉纸纹与衬线字距，贴近企业后台观感 */
+  html[data-theme='blueprint'] body {
+    letter-spacing: 0;
+    font-feature-settings: "tnum" 1;
+  }
+
+  html[data-theme='blueprint'] body::before {
+    opacity: 0;
+  }
+
   * {
     @apply border-border;
   }

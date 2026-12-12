@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import UserAvatar from '@/components/profile/UserAvatar';
 import { getDisplayName } from '@/lib/avatars';
 import AppSwitcher from '@/components/common/AppSwitcher';
+import ThemeSwitcher from '@/components/common/ThemeSwitcher';
 import CommandPalette from '@/components/common/workbench-shell/CommandPalette';
 import NotificationBell from '@/components/common/workbench-shell/NotificationBell';
 import { enabledApps } from '@/workbench/registry';
@@ -77,6 +78,7 @@ export default function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeSwitcher />
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
