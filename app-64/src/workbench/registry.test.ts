@@ -81,21 +81,25 @@ describe('workbench registry 护栏', () => {
     }
   });
 
-  it('独立子产品不出现在启动台，但保留直链解析', () => {
-    const visibleIds = enabledApps({ user: null, isAdmin: false }).map((app) => app.id);
-    expect(visibleIds).not.toContain('civ');
-    expect(findAppByPath('/apps/civ')?.id).toBe('civ');
+  it('实验室与文明树作为正式子产品常显于启动台', () => {
+    for (const ctx of [
+      { user: null, isAdmin: false },
+      { user: { userId: 1 }, isAdmin: false },
+      { user: { userId: 1 }, isAdmin: true },
+    ]) {
+      const visibleIds = enabledApps(ctx).map((app) => app.id);
+      expect(visibleIds).toContain('lab');
+      expect(visibleIds).toContain('civ');
+    }
   });
 
-  it('实验应用在未开启 VITE_ENABLE_EXPERIMENTS 时不进入启动台', () => {
-    const visibleIds = enabledApps({ user: { userId: 1 }, isAdmin: true }).map((app) => app.id);
-    expect(visibleIds).not.toContain('lab');
-  });
-
-  it('实验应用在默认构建下不注册路由与旧路径别名', () => {
+  it('实验室与文明树路由及旧路径别名始终注册', () => {
     const paths = buildWorkbenchRoutes().map((route) => route.path);
-    expect(paths).not.toContain('/apps/lab');
-    expect(paths).not.toContain('/lab');
+    expect(paths).toContain('/apps/lab');
+    expect(paths).toContain('/apps/lab/:algorithmId');
+    expect(paths).toContain('/apps/civ');
+    expect(paths).toContain('/lab');
+    expect(paths).toContain('/lab/:algorithmId');
   });
 
   it('enabled 过滤后 order 仍严格递增（启动台渲染顺序稳定）', () => {
