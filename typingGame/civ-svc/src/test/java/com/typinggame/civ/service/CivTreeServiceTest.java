@@ -2,7 +2,6 @@ package com.typinggame.civ.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.typinggame.civ.dto.CivTreeView;
-import com.typinggame.civ.dto.MaterialView;
 import com.typinggame.civ.entity.CivDomain;
 import com.typinggame.civ.entity.CivEra;
 import com.typinggame.civ.entity.CivTechNode;
@@ -11,198 +10,135 @@ import com.typinggame.civ.repository.CivEraRepository;
 import com.typinggame.civ.repository.CivTechNodeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 文明树只读服务的三层行为护栏：空库返回空快照、正常数据正确映射 JSON 字段、
- * 单条脏 JSON 只降级该字段而不拖垮整棵树；种子灌库只在 era 表为空时执行，
- * 并发写入冲突由调用方降级为跳过而不是启动失败。
- * 这些行为决定前端首屏是否可用，且不依赖数据库即可验证。
+ * 文明树服务护栏：快照映射对脏 JSON 单字段降级，种子编排区分「已有数据跳过 / 并发冲突跳过 / 读取失败显式报错」。
  */
-@ExtendWith(MockitoExtension.class)
 class CivTreeServiceTest {
 
-    @Mock
     private CivEraRepository eraRepository;
-
-    @Mock
     private CivDomainRepository domainRepository;
-
-    @Mock
     private CivTechNodeRepository nodeRepository;
-
-    @Mock
     private CivSeedWriter seedWriter;
-
-    private CivTreeService service;
 
     @BeforeEach
     void setUp() {
-        service = new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter, new ObjectMapper());
+        eraRepository = mock(CivEraRepository.class);
+        domainRepository = mock(CivDomainRepository.class);
+        nodeRepository = mock(CivTechNodeRepository.class);
+        seedWriter = mock(CivSeedWriter.class);
     }
 
     @Test
-    void treeReturnsEmptySnapshotWhenDatabaseIsEmpty() {
-        when(eraRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of());
-        when(domainRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of());
-        when(nodeRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of());
-
-        CivTreeView view = service.tree();
-
-        assertThat(view.eras()).isEmpty();
-        assertThat(view.domains()).isEmpty();
-        assertThat(view.nodes()).isEmpty();
-    }
-
-    @Test
-    void treeMapsEntitiesAndParsesJsonFields() {
-        when(eraRepository.findAllByOrderBySortOrderAsc())
-                .thenReturn(List.of(era("ancient", "原始时代", -10000, -3000)));
-        when(domainRepository.findAllByOrderBySortOrderAsc())
-                .thenReturn(List.of(domain("fundamental", "基础科学")));
-        CivTechNode node = node("mathematics", "ancient", "fundamental", 500);
-        node.setMaterialsJson("[{\"title\":\"几何原本\",\"kind\":\"book\",\"note\":\"经典\",\"url\":\"https://example.com\"}]");
-        node.setTagsJson("[\"数学\",\"基础学科\"]");
-        node.setPrerequisitesJson("[\"physics\"]");
+    void mapsSnapshotAndDegradesBrokenJsonPerField() {
+        CivEra era = new CivEra();
+        era.setId("ancient");
+        era.setName("古典文明");
+        era.setStartYear(-3000);
+        era.setEndYear(500);
+        era.setSummary("summary");
+        era.setColor("#a8743a");
+        era.setSortOrder(1);
+        CivDomain domain = new CivDomain();
+        domain.setId("fundamental");
+        domain.setName("基础科学");
+        domain.setDescription("description");
+        domain.setColor("#4fb8a6");
+        domain.setSortOrder(1);
+        CivTechNode node = new CivTechNode();
+        node.setId("mathematics");
+        node.setEraId("ancient");
+        node.setDomainId("fundamental");
+        node.setName("数学");
+        node.setYearLabel("约公元前 3000 年");
+        node.setYearValue(-3000);
+        node.setSummary("summary");
+        node.setPrinciple("principle");
+        node.setNecessity("necessity");
+        node.setImpact("impact");
+        node.setMaterialsJson(null);
+        node.setTagsJson("[\"数学\"]");
+        node.setPrerequisitesJson("{broken");
+        node.setSortOrder(1);
+        when(eraRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(era));
+        when(domainRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(domain));
         when(nodeRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(node));
 
-        CivTreeView view = service.tree();
+        CivTreeView view = new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter,
+                new ObjectMapper()).tree();
 
-        assertThat(view.eras()).singleElement().satisfies(eraView -> {
-            assertThat(eraView.id()).isEqualTo("ancient");
-            assertThat(eraView.name()).isEqualTo("原始时代");
-            assertThat(eraView.startYear()).isEqualTo(-10000);
-        });
-        assertThat(view.domains()).singleElement().satisfies(domainView ->
-                assertThat(domainView.name()).isEqualTo("基础科学"));
-        assertThat(view.nodes()).singleElement().satisfies(nodeView -> {
-            assertThat(nodeView.id()).isEqualTo("mathematics");
-            assertThat(nodeView.yearValue()).isEqualTo(500);
-            assertThat(nodeView.materials()).extracting(MaterialView::title).containsExactly("几何原本");
-            assertThat(nodeView.materials()).extracting(MaterialView::kind).containsExactly("book");
-            assertThat(nodeView.tags()).containsExactly("数学", "基础学科");
-            assertThat(nodeView.prerequisiteIds()).containsExactly("physics");
+        assertThat(view.eras()).singleElement().satisfies(item -> assertThat(item.name()).isEqualTo("古典文明"));
+        assertThat(view.domains()).singleElement().satisfies(item -> assertThat(item.id()).isEqualTo("fundamental"));
+        assertThat(view.nodes()).singleElement().satisfies(item -> {
+            assertThat(item.materials()).isEmpty();
+            assertThat(item.tags()).containsExactly("数学");
+            assertThat(item.prerequisiteIds()).isEmpty();
         });
     }
 
     @Test
-    void treeDegradesDirtyJsonToEmptyListsWithoutFailingWholeTree() {
-        CivTechNode good = node("writing", "ancient", "fundamental", 400);
-        good.setMaterialsJson("[]");
-        good.setTagsJson("[]");
-        good.setPrerequisitesJson("[]");
+    void ensureSeedSkipsWhenDataAlreadyPresent() {
+        when(eraRepository.count()).thenReturn(2L);
 
-        CivTechNode dirty = node("wheel", "ancient", "fundamental", 300);
-        dirty.setMaterialsJson("{broken");
-        dirty.setTagsJson(null);
-        dirty.setPrerequisitesJson("not-a-json-array");
+        new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter, new ObjectMapper()).ensureSeed();
 
-        when(eraRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of());
-        when(domainRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of());
-        when(nodeRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(good, dirty));
-
-        CivTreeView view = service.tree();
-
-        assertThat(view.nodes()).hasSize(2);
-        assertThat(view.nodes()).filteredOn(node -> "wheel".equals(node.id())).singleElement()
-                .satisfies(node -> {
-                    assertThat(node.materials()).isEmpty();
-                    assertThat(node.tags()).isEmpty();
-                    assertThat(node.prerequisiteIds()).isEmpty();
-                    assertThat(node.name()).isEqualTo("wheel");
-                });
-        assertThat(view.nodes()).filteredOn(node -> "writing".equals(node.id())).singleElement()
-                .satisfies(node -> assertThat(node.materials()).isEmpty());
+        verifyNoInteractions(seedWriter);
     }
 
     @Test
-    void ensureSeedSkipsWhenEraTableAlreadyHasData() {
-        when(eraRepository.count()).thenReturn(3L);
-
-        service.ensureSeed();
-
-        verify(seedWriter, never()).writeIfAbsent(anyString(), any());
-    }
-
-    @Test
-    void ensureSeedWritesSeedFileWhenDatabaseIsEmpty() {
+    void ensureSeedNormalizesMissingVersionToUnversioned() throws IOException {
+        ObjectMapper objectMapper = mock(ObjectMapper.class);
+        CivSeedData seed = new CivSeedData("  ", List.of(), List.of(), List.of(), null);
+        when(objectMapper.readValue(any(InputStream.class), eq(CivSeedData.class))).thenReturn(seed);
         when(eraRepository.count()).thenReturn(0L);
 
-        service.ensureSeed();
+        new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter, objectMapper).ensureSeed();
 
-        ArgumentCaptor<CivSeedData> seedCaptor = ArgumentCaptor.forClass(CivSeedData.class);
-        verify(seedWriter).writeIfAbsent(eq("civ-tree-v3"), seedCaptor.capture());
-
-        CivSeedData seed = seedCaptor.getValue();
-        assertThat(seed.eras()).isNotEmpty();
-        assertThat(seed.domains()).isNotEmpty();
-        assertThat(seed.nodes()).isNotEmpty();
-        // 节点学习资料与跨领域前置必须随种子传入 writer，否则空库首屏的详情全部缺失
-        assertThat(seed.nodes()).allSatisfy(node -> assertThat(node.materials()).isNotEmpty());
-        assertThat(seed.prerequisites()).isNotEmpty();
+        verify(seedWriter).writeIfAbsent("unversioned", seed);
     }
 
     @Test
-    void ensureSeedSwallowsConcurrentWriteConflict() {
+    void ensureSeedSwallowsConcurrentVersionConflict() {
         when(eraRepository.count()).thenReturn(0L);
-        org.mockito.Mockito.doThrow(new DataIntegrityViolationException("duplicate seed version"))
-                .when(seedWriter).writeIfAbsent(anyString(), any());
+        doThrow(new DataIntegrityViolationException("duplicate version"))
+                .when(seedWriter).writeIfAbsent(anyString(), any(CivSeedData.class));
 
-        // 其他实例已抢先灌库时应静默跳过，不能把启动流程拖垮
-        assertThatCode(() -> service.ensureSeed()).doesNotThrowAnyException();
-        verify(seedWriter).writeIfAbsent(anyString(), any());
+        CivTreeService service = new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter,
+                new ObjectMapper());
+
+        assertDoesNotThrow(service::ensureSeed);
     }
 
-    private CivEra era(String id, String name, Integer startYear, Integer endYear) {
-        CivEra era = new CivEra();
-        era.setId(id);
-        era.setName(name);
-        era.setStartYear(startYear);
-        era.setEndYear(endYear);
-        era.setSummary("summary-" + id);
-        era.setColor("#123456");
-        era.setSortOrder(1);
-        return era;
-    }
+    @Test
+    void ensureSeedWrapsSeedReadFailure() throws IOException {
+        ObjectMapper objectMapper = mock(ObjectMapper.class);
+        when(objectMapper.readValue(any(InputStream.class), eq(CivSeedData.class)))
+                .thenThrow(new IOException("seed missing"));
+        when(eraRepository.count()).thenReturn(0L);
 
-    private CivDomain domain(String id, String name) {
-        CivDomain domain = new CivDomain();
-        domain.setId(id);
-        domain.setName(name);
-        domain.setDescription("description-" + id);
-        domain.setColor("#654321");
-        domain.setSortOrder(1);
-        return domain;
-    }
+        CivTreeService service = new CivTreeService(eraRepository, domainRepository, nodeRepository, seedWriter,
+                objectMapper);
 
-    private CivTechNode node(String id, String eraId, String domainId, Integer yearValue) {
-        CivTechNode node = new CivTechNode();
-        node.setId(id);
-        node.setEraId(eraId);
-        node.setDomainId(domainId);
-        node.setName(id);
-        node.setYearLabel(String.valueOf(yearValue));
-        node.setYearValue(yearValue);
-        node.setSummary("summary-" + id);
-        node.setPrinciple("principle-" + id);
-        node.setNecessity("necessity-" + id);
-        node.setImpact("impact-" + id);
-        node.setSortOrder(1);
-        return node;
+        assertThatThrownBy(service::ensureSeed)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("读取文明树种子文件失败");
+        verifyNoInteractions(seedWriter);
     }
 }

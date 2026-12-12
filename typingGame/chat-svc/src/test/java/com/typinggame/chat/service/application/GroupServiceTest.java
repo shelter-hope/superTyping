@@ -1,6 +1,7 @@
 package com.typinggame.chat.service.application;
 
 import com.typinggame.chat.dto.GroupDTO;
+import com.typinggame.chat.dto.GroupMemberDTO;
 import com.typinggame.chat.entity.ChatGroup;
 import com.typinggame.chat.entity.ChatGroupMember;
 import com.typinggame.chat.entity.UserConversation;
@@ -18,7 +19,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -228,6 +232,149 @@ class GroupServiceTest {
         normal.setIsMuted(true);
         assertThrows(IllegalArgumentException.class, () -> service.assertCanSend(7, GROUP_ID));
         assertSame(ownerRow, service.assertCanSend(OWNER, GROUP_ID));
+    }
+
+    @Test
+    void createGroupHandlesNullNameInvalidIdsAndNullRoster() {
+        // 名称为 null 视同空串，直接拒绝
+        assertThrows(IllegalArgumentException.class, () -> service.createGroup(OWNER, null, List.of()));
+
+        stubGroupSave();
+        stubProfiles(OWNER, 5);
+        when(userConversationRepository.findByUserIdAndGroupId(any(), eq(GROUP_ID)))
+                .thenReturn(Optional.empty());
+        when(userConversationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // null/非正数成员被过滤，只剩群主与 5
+        GroupDTO filtered = service.createGroup(OWNER, "过滤群", Arrays.asList(null, 0, 5));
+        assertEquals(2, filtered.getMemberCount());
+
+        // 成员列表为 null 时只把群主入群
+        GroupDTO single = service.createGroup(OWNER, "单人群", null);
+        assertEquals(1, single.getMemberCount());
+    }
+
+    @Test
+    void inviteRejectsNullRosterAndOversizedResult() {
+        when(chatGroupMemberRepository.findByGroupIdAndUserId(GROUP_ID, 5))
+                .thenReturn(Optional.of(member(5, ChatGroupMember.ROLE_MEMBER)));
+        when(chatGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group()));
+
+        // memberIds 为 null 时等同于没有可邀请对象
+        when(chatGroupMemberRepository.findByGroupIdIn(any())).thenReturn(List.of(
+                member(OWNER, ChatGroupMember.ROLE_OWNER), member(5, ChatGroupMember.ROLE_MEMBER)));
+        assertThrows(IllegalArgumentException.class, () -> service.invite(5, GROUP_ID, null));
+
+        // 已有 50 人时再加 1 人超上限，在用户存在性校验前拦截
+        List<ChatGroupMember> roster = new ArrayList<>();
+        for (int i = 1; i <= 50; i++) {
+            roster.add(member(i, i == OWNER ? ChatGroupMember.ROLE_OWNER : ChatGroupMember.ROLE_MEMBER));
+        }
+        when(chatGroupMemberRepository.findByGroupIdIn(any())).thenReturn(roster);
+        assertThrows(IllegalArgumentException.class, () -> service.invite(5, GROUP_ID, List.of(51)));
+        verify(chatGroupMemberRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void removeMemberRejectsSelfAndNullTarget() {
+        when(chatGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group()));
+
+        assertThrows(IllegalArgumentException.class, () -> service.removeMember(OWNER, GROUP_ID, OWNER));
+        assertThrows(IllegalArgumentException.class, () -> service.removeMember(OWNER, GROUP_ID, null));
+        verify(chatGroupMemberRepository, never()).delete(any());
+    }
+
+    @Test
+    void disbandRejectsNonOwner() {
+        when(chatGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group()));
+
+        assertThrows(IllegalArgumentException.class, () -> service.disband(5, GROUP_ID));
+        verify(chatGroupRepository, never()).delete(any());
+    }
+
+    @Test
+    void announcementAcceptsNullAsEmpty() {
+        when(chatGroupRepository.findById(GROUP_ID)).thenReturn(Optional.of(group()));
+        when(chatGroupMemberRepository.findByGroupIdIn(any()))
+                .thenReturn(List.of(member(OWNER, ChatGroupMember.ROLE_OWNER)));
+        when(chatGroupMemberRepository.countByGroupId(GROUP_ID)).thenReturn(1L);
+
+        GroupDTO dto = service.setAnnouncement(OWNER, GROUP_ID, null);
+
+        assertEquals("", dto.getAnnouncement());
+    }
+
+    @Test
+    void getMyGroupsReturnsEmptyAndFiltersMissingGroups() {
+        when(chatGroupMemberRepository.findByUserId(OWNER)).thenReturn(List.of());
+        assertEquals(List.of(), service.getMyGroups(OWNER));
+
+        ChatGroupMember inGroup = member(OWNER, ChatGroupMember.ROLE_OWNER);
+        ChatGroupMember orphan = member(OWNER, ChatGroupMember.ROLE_MEMBER);
+        orphan.setGroupId(999);
+        when(chatGroupMemberRepository.findByUserId(OWNER)).thenReturn(List.of(inGroup, orphan));
+        when(chatGroupRepository.findAllById(List.of(GROUP_ID, 999))).thenReturn(List.of(group()));
+        ChatGroupMemberRepository.GroupCountProjection projection =
+                mock(ChatGroupMemberRepository.GroupCountProjection.class);
+        when(projection.getGroupId()).thenReturn(GROUP_ID);
+        when(projection.getTotal()).thenReturn(3L);
+        when(chatGroupMemberRepository.countByGroupIdIn(List.of(GROUP_ID, 999)))
+                .thenReturn(List.of(projection));
+
+        List<GroupDTO> groups = service.getMyGroups(OWNER);
+
+        assertEquals(1, groups.size());
+        assertEquals(GROUP_ID, groups.get(0).getId());
+        assertEquals(3, groups.get(0).getMemberCount());
+    }
+
+    @Test
+    void getMembersFillsProfilesAndDefaultsMissingOnes() {
+        ChatGroupMember ownerRow = member(OWNER, ChatGroupMember.ROLE_OWNER);
+        ChatGroupMember normal = member(7, ChatGroupMember.ROLE_MEMBER);
+        normal.setIsMuted(true);
+        normal.setJoinTime(LocalDateTime.of(2026, 1, 2, 3, 4));
+        when(chatGroupMemberRepository.findByGroupIdAndUserId(GROUP_ID, OWNER))
+                .thenReturn(Optional.of(ownerRow));
+        when(chatGroupMemberRepository.findByGroupIdOrderByRoleAscJoinTimeAsc(GROUP_ID))
+                .thenReturn(List.of(ownerRow, normal));
+        UserProfileDTO profile = new UserProfileDTO();
+        profile.setNickname("小七");
+        profile.setUsername("seven");
+        profile.setAvatar("seven.png");
+        when(userProfileClient.fetchProfiles(anyCollection())).thenReturn(Map.of(7, profile));
+
+        List<GroupMemberDTO> members = service.getMembers(OWNER, GROUP_ID);
+
+        assertEquals(2, members.size());
+        GroupMemberDTO memberSeven = members.get(1);
+        assertEquals("小七", memberSeven.getNickname());
+        assertEquals("seven", memberSeven.getUsername());
+        assertEquals("seven.png", memberSeven.getAvatar());
+        assertTrue(memberSeven.getMuted());
+        // 资料缺失的成员保留 null，不抛 NPE
+        assertEquals(null, members.get(0).getNickname());
+    }
+
+    @Test
+    void membershipAndGroupLookupsSurfaceBusinessErrors() {
+        when(chatGroupMemberRepository.findByGroupIdAndUserId(GROUP_ID, 99)).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> service.assertMember(99, GROUP_ID));
+
+        when(chatGroupRepository.findById(GROUP_ID)).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> service.removeMember(OWNER, GROUP_ID, 7));
+    }
+
+    @Test
+    void quitWithEmptyRosterSkipsBroadcast() {
+        when(chatGroupMemberRepository.findByGroupIdAndUserId(GROUP_ID, 5))
+                .thenReturn(Optional.of(member(5, ChatGroupMember.ROLE_MEMBER)));
+        when(chatGroupMemberRepository.findByGroupIdIn(any())).thenReturn(List.of());
+        when(userConversationRepository.findByUserIdAndGroupId(5, GROUP_ID)).thenReturn(Optional.empty());
+
+        service.quit(5, GROUP_ID);
+
+        verify(imEventBus, never()).publish(any(), any());
     }
 
     private void stubGroupSave() {

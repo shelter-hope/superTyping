@@ -1,8 +1,10 @@
 package com.typinggame.user.service.impl;
 
+import com.typinggame.common.exception.BusinessException;
 import com.typinggame.dto.user.DailyStatsUpdateDTO;
 import com.typinggame.dto.user.UserGameSummaryDTO;
 import com.typinggame.dto.user.UserProfileDTO;
+import com.typinggame.user.dto.InternalUserCreateDTO;
 import com.typinggame.user.entity.UserDailyStats;
 import com.typinggame.user.entity.UserInfo;
 import com.typinggame.user.repository.FriendRelationRepository;
@@ -15,6 +17,7 @@ import com.typinggame.user.service.UserRegistrationInitService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,8 +27,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -227,6 +232,114 @@ class InternalUserServiceImplTest {
         assertEquals(bd("0.85"), existing.getAvgAccuracy());
         assertEquals(bd("105"), existing.getPeakSpeed());
         assertEquals(bd("0.88"), existing.getPeakAccuracy());
+    }
+
+    @Test
+    void profileBatchAndAllIdsHandleEmptyNullAndRepositoryDelegation() {
+        assertEquals(List.of(), service.getProfiles(null));
+        assertEquals(List.of(), service.getProfiles(List.of()));
+        assertEquals(List.of(), service.getProfiles(java.util.Arrays.asList((Integer) null)));
+
+        when(userInfoRepository.findAllUserIds()).thenReturn(List.of(1, 2));
+        assertEquals(List.of(1, 2), service.getAllUserIds());
+    }
+
+    @Test
+    void applyGameSummaryHandlesNullInputsAndFreshUser() {
+        assertNull(service.applyGameSummary(null, new UserGameSummaryDTO(1, 1, bd("1"), bd("1"), bd("1"), bd("1"))));
+        assertNull(service.applyGameSummary(1, null));
+
+        UserInfo fresh = new UserInfo();
+        fresh.setUserId(2);
+        when(userInfoRepository.findById(2)).thenReturn(Optional.of(fresh));
+        when(userInfoRepository.save(any(UserInfo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.applyGameSummary(2, new UserGameSummaryDTO(50, 1, bd("70"), bd("0.6"), bd("80"), bd("0.65")));
+
+        // 无历史时直接采用本局值，不把缺失历史当 0 摊低均值
+        assertEquals(50, fresh.getBestScore());
+        assertEquals(1, fresh.getGameNum());
+        assertEquals(bd("70"), fresh.getAvgSpeed());
+        assertEquals(bd("0.6"), fresh.getAvgAccuracy());
+        assertEquals(bd("0.65"), fresh.getPeakAccuracy());
+    }
+
+    @Test
+    void upsertDailyStatsSkipsNullInputsAndDefaultsMissingDate() {
+        service.upsertDailyStats(null, update(LocalDate.of(2026, 1, 1), 1, 1, 1, "1", "1", "1", "1"));
+        service.upsertDailyStats(1, null);
+
+        when(userDailyStatsRepository.findByUserIdAndStatDate(eq(5), any(LocalDate.class)))
+                .thenReturn(Optional.empty());
+        when(userDailyStatsRepository.save(any(UserDailyStats.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.upsertDailyStats(5, update(null, 10, 5, 4, "60", "0.8", "70", "0.85"));
+
+        ArgumentCaptor<UserDailyStats> captor = ArgumentCaptor.forClass(UserDailyStats.class);
+        verify(userDailyStatsRepository).save(captor.capture());
+        assertEquals(LocalDate.now(), captor.getValue().getStatDate());
+    }
+
+    @Test
+    void createUserRejectsDuplicateAndTranslatesConstraintRace() {
+        when(userInfoRepository.findByUsername("dup")).thenReturn(Optional.of(user(1, "已有")));
+        InternalUserCreateDTO duplicate = new InternalUserCreateDTO();
+        duplicate.setUsername("dup");
+        duplicate.setNickname("重复");
+        BusinessException conflict = assertThrows(BusinessException.class, () -> service.createUser(duplicate));
+        assertEquals(409, conflict.getCode());
+
+        InternalUserCreateDTO race = new InternalUserCreateDTO();
+        race.setUsername("race");
+        race.setNickname("并发");
+        when(userInfoRepository.findByUsername("race")).thenReturn(Optional.empty());
+        when(userInfoRepository.save(any(UserInfo.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate username"));
+        assertEquals(409, assertThrows(BusinessException.class, () -> service.createUser(race)).getCode());
+    }
+
+    @Test
+    void createUserPersistsProfileAndRunsRegistrationInit() {
+        InternalUserCreateDTO create = new InternalUserCreateDTO();
+        create.setUsername("newbie");
+        create.setNickname("新同学");
+        when(userInfoRepository.findByUsername("newbie")).thenReturn(Optional.empty());
+        when(userInfoRepository.save(any(UserInfo.class))).thenAnswer(invocation -> {
+            UserInfo saved = invocation.getArgument(0);
+            saved.setUserId(33);
+            return saved;
+        });
+
+        UserProfileDTO profile = service.createUser(create);
+
+        assertEquals(33, profile.getUserId());
+        assertEquals("newbie", profile.getUsername());
+        assertEquals("新同学", profile.getNickname());
+        verify(userRegistrationInitService).initForNewUser(any(UserInfo.class));
+    }
+
+    @Test
+    void deleteUserRejectsNullId() {
+        assertFalse(service.deleteUser(null));
+    }
+
+    @Test
+    void usernameLookupAndLoginTouchHandleNullAndMissingRows() {
+        assertNull(service.getByUsername(null));
+        assertNull(service.getByUsername("  "));
+        when(userInfoRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+        assertNull(service.getByUsername("ghost"));
+
+        service.touchLastLogin(null);
+        when(userInfoRepository.findById(14)).thenReturn(Optional.empty());
+        service.touchLastLogin(14);
+        verify(userInfoRepository, org.mockito.Mockito.never()).save(any(UserInfo.class));
+
+        UserInfo existing = user(15, "十五");
+        when(userInfoRepository.findById(15)).thenReturn(Optional.of(existing));
+        service.touchLastLogin(15);
+        assertTrue(existing.getLastLoginTime() != null);
+        verify(userInfoRepository).save(existing);
     }
 
     private static DailyStatsUpdateDTO update(LocalDate day, int score, int totalChars, int correctChars,

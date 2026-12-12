@@ -179,6 +179,44 @@ class TrainingGoalServiceImplTest {
     }
 
     @Test
+    void rejectsNullUserOrRequest() {
+        TrainingGoalRequestDTO request = new TrainingGoalRequestDTO();
+        request.setPeriodType(TrainingGoal.PERIOD_WEEK);
+        request.setTargetGames(3);
+
+        assertThrows(IllegalArgumentException.class, () -> service.saveCurrentGoal(null, request));
+        assertThrows(IllegalArgumentException.class, () -> service.saveCurrentGoal(7, null));
+        verify(trainingGoalRepository, never()).save(any(TrainingGoal.class));
+    }
+
+    @Test
+    void nullTargetsYieldZeroProgressAndKeepExistingActiveRow() {
+        LocalDate today = LocalDate.now();
+        LocalDate monday = today.with(DayOfWeek.MONDAY);
+        TrainingGoal existing = goal(10, monday, monday.plusDays(6), 4, null);
+        when(trainingGoalRepository.findByUserIdAndPeriodTypeAndStartDate(eq(7), eq(TrainingGoal.PERIOD_WEEK), any(LocalDate.class)))
+                .thenReturn(Optional.of(existing));
+        when(trainingGoalRepository.findByUserIdAndStatus(7, TrainingGoal.STATUS_ACTIVE))
+                .thenReturn(List.of(existing));
+        when(trainingGoalRepository.save(any(TrainingGoal.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userDailyStatsRepository.findByUserIdAndStatDateBetween(eq(7), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of());
+
+        TrainingGoalRequestDTO request = new TrainingGoalRequestDTO();
+        request.setPeriodType(TrainingGoal.PERIOD_WEEK);
+
+        TrainingGoalView view = service.saveCurrentGoal(7, request);
+
+        // 同一目标行不应被归档（continue 分支），空目标按 0 进度返回
+        assertEquals(TrainingGoal.STATUS_ACTIVE, existing.getStatus());
+        assertEquals(0, view.getGamesDone());
+        assertEquals(0, view.getGamesProgressPercent());
+        assertNull(view.getAccuracy());
+        assertFalse(view.getGamesAchieved());
+        verify(trainingGoalRepository, times(1)).save(existing);
+    }
+
+    @Test
     void rejectsUnknownPeriodType() {
         TrainingGoalRequestDTO request = new TrainingGoalRequestDTO();
         request.setPeriodType("YEAR");

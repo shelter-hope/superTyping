@@ -21,8 +21,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -98,6 +100,48 @@ class CivSeedWriterTest {
             assertThat(node.getTagsJson()).contains("数学");
             assertThat(node.getPrerequisitesJson()).contains("physics");
         });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void treatsMissingPrerequisitesAndNullJsonFieldsAsEmptyLists() {
+        when(seedMetaRepository.existsById("civ-tree-v4")).thenReturn(false);
+        CivSeedData.EraSeed era = new CivSeedData.EraSeed(
+                "ancient", "古典文明", -3000, 500, "summary", "#a8743a", 1);
+        CivSeedData.DomainSeed domain = new CivSeedData.DomainSeed(
+                "fundamental", "基础科学", "description", "#4fb8a6", 1);
+        CivSeedData.NodeSeed node = new CivSeedData.NodeSeed(
+                "mathematics", "ancient", "fundamental", null, "数学", "约公元前 3000 年", -3000,
+                "summary", "principle", "necessity", "impact", null, null, 1);
+        CivSeedData seed = new CivSeedData("civ-tree-v4", List.of(era), List.of(domain), List.of(node), null);
+
+        writer.writeIfAbsent("civ-tree-v4", seed);
+
+        ArgumentCaptor<List<CivTechNode>> nodes = ArgumentCaptor.forClass(List.class);
+        verify(nodeRepository).saveAll(nodes.capture());
+        CivTechNode saved = nodes.getValue().get(0);
+        assertThat(saved.getMaterialsJson()).isEqualTo("[]");
+        assertThat(saved.getTagsJson()).isEqualTo("[]");
+        assertThat(saved.getPrerequisitesJson()).isEqualTo("[]");
+    }
+
+    @Test
+    void wrapsJsonSerializationFailure() {
+        ObjectMapper brokenMapper = mock(ObjectMapper.class);
+        try {
+            when(brokenMapper.writeValueAsString(any()))
+                    .thenThrow(new com.fasterxml.jackson.core.JsonProcessingException("cannot serialize") {
+                    });
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            throw new AssertionError("mock 配置不应抛出受检异常", ex);
+        }
+        CivSeedWriter brokenWriter = new CivSeedWriter(seedMetaRepository, eraRepository, domainRepository,
+                nodeRepository, brokenMapper);
+        when(seedMetaRepository.existsById("civ-tree-v5")).thenReturn(false);
+
+        assertThatThrownBy(() -> brokenWriter.writeIfAbsent("civ-tree-v5", sampleSeed()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("文明树节点 JSON 序列化失败");
     }
 
     private CivSeedData sampleSeed() {

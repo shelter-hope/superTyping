@@ -58,6 +58,32 @@ class ImNotifierTest {
     }
 
     @Test
+    void pushRecallFiltersInvalidTargetsAndDeduplicates() {
+        notifier.pushRecall(java.util.Arrays.asList(5, 5, 0, null, 7), "c-1");
+
+        ArgumentCaptor<Map<String, Object>> envelope = ArgumentCaptor.forClass(Map.class);
+        verify(publisher).publish(envelope.capture());
+        assertEquals(List.of(5, 7), envelope.getValue().get("targets"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> payload = (Map<String, Object>) envelope.getValue().get("payload");
+        assertEquals("RECALL", payload.get("type"));
+        assertEquals("c-1", payload.get("clientMsgId"));
+    }
+
+    @Test
+    void pushUnreadCarriesCount() {
+        notifier.pushUnread(5, 9);
+
+        ArgumentCaptor<Map<String, Object>> envelope = ArgumentCaptor.forClass(Map.class);
+        verify(publisher).publish(envelope.capture());
+        assertEquals(List.of(5), envelope.getValue().get("targets"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> payload = (Map<String, Object>) envelope.getValue().get("payload");
+        assertEquals("UNREAD", payload.get("type"));
+        assertEquals(9, payload.get("count"));
+    }
+
+    @Test
     void nonPositiveTargetIsSkipped() {
         notifier.pushRead(0, 3);
         verify(publisher, never()).publish(any());
