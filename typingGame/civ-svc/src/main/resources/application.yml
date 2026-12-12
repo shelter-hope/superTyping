@@ -8,6 +8,10 @@ spring:
     name: civ-svc
   profiles:
     default: local
+  # 快照缓存必须留在进程内：Redis starter 在 classpath 上会自动换成 RedisCacheManager，
+  # 用 JDK 序列化写入未实现 Serializable 的 CivTreeView，导致 /civ/tree 500。
+  cache:
+    type: simple
   flyway:
     enabled: true
     locations: classpath:db/migration
