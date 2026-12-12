@@ -94,12 +94,12 @@
 
 | ID | 优先级 | 前置 | 步骤 | 期望 |
 |----|--------|------|------|------|
-| H1 | P0 | 生产配置（未设 `VITE_ENABLE_EXPERIMENTS`） | 打开启动台并直接访问 `/apps/lab` | 启动台无实验室入口；直链落 404 |
-| H2 | P1 | 仓库根目录 | `cd typingGame && docker compose config --services` | 不含 `lab-svc`、`civ-svc`；加 `--profile lab` 后包含 `lab-svc` |
+| H1 | P0 | 默认配置 | 打开启动台并直接访问 `/apps/lab`、`/apps/civ` | 启动台显示实验室与文明树入口；两个直链均可用 |
+| H2 | P1 | 仓库根目录 | `cd typingGame && docker compose config --services` | 同时包含 `lab-svc`、`civ-svc`，无需任何 profile |
 | H3 | P0 | 栈已启动 | `pwsh ./deploy/smoke.ps1` | 健康检查与核心链路全通过；内部路径 404 断言通过 |
 | H4 | P1 | 栈已启动 | 访问各服务 `/actuator/health` 与 `/actuator/prometheus` | 健康 UP，指标可抓取 |
 | H5 | P1 | 改了迁移脚本 | `pwsh ./deploy/verify-migrations.ps1` | 空库执行迁移通过，表数量一致、无跨 schema 外键 |
-| H6 | P1 | 启用 `--profile lab` 并开前端实验开关 | 访问 `/apps/lab` 与 `/api/v1/lab/algorithms` | 页面可用、接口经网关返回算法目录；关闭开关后恢复隔离 |
+| H6 | P1 | 栈已启动 | 访问 `/apps/lab` 与 `/api/v1/lab/algorithms` | 页面可用、接口经网关返回算法目录 |
 | H7 | P2 | 未登录 | 访问 `/developers/open-api` | 页面正常显示接入概览、认证方式、接口列表与错误码；无控制台报错，不跳登录页 |
 
 ## I. 数据与恢复

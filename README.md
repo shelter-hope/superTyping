@@ -131,7 +131,7 @@
 | 对象映射 | MapStruct | 1.5.5 | DTO / Entity |
 | 数值 | Commons Math3 | 3.6.1 | 难度与统计计算 |
 
-`typingGame/docker-compose.yml` 默认拉起 Nacos、Redis、MySQL 与 8 个服务（网关 + 7 个核心微服务）；实验能力 `lab-svc` 用 `--profile lab`、独立子产品 `civ-svc` 用 `--profile civ` 显式开启。Zipkin 与 RocketMQ 已在 P4 清理中移除，代码里也没有接入它们。
+`typingGame/docker-compose.yml` 默认拉起 Nacos、Redis、MySQL 与 10 个服务（网关 + 7 个核心微服务 + `lab-svc` + `civ-svc`）。Zipkin 与 RocketMQ 已在 P4 清理中移除，代码里也没有接入它们。
 
 ---
 
@@ -196,7 +196,7 @@ cd typingGame
 docker compose up -d
 ```
 
-默认栈不含实验服务 `lab-svc` 与独立子产品 `civ-svc`。需要实验能力时执行 `docker compose --profile lab up -d lab-svc`，并在前端设置 `VITE_ENABLE_EXPERIMENTS=true`（见 [实验室与生产隔离声明](docs/architecture/lab-production-isolation.md)）。
+默认栈包含全部业务服务：网关 + 7 个核心微服务 + 群体智能实验室 `lab-svc`（8086）+ 文明树 `civ-svc`（8089），无需 profile。启动台常显实验室与文明树入口，`/apps/lab`、`/apps/civ` 与旧路径 `/lab` 均可直达。
 
 Compose 会创建网络和数据卷，并映射这些端口：
 
@@ -255,7 +255,7 @@ pnpm dev
 
 ### 4. 确认联通
 
-1. Nacos 控制台能看到 `user-svc`、`auth-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`dict-svc`、`api-gateway`（启用 `--profile lab` 后另有 `lab-svc`）。
+1. Nacos 控制台能看到 `user-svc`、`auth-svc`、`game-core-svc`、`ai-svc`、`chat-svc`、`admin-svc`、`dict-svc`、`lab-svc`、`civ-svc`、`api-gateway`。
 2. `curl http://localhost:8080/actuator/health` 返回 UP。
 3. 用下面的种子账号登录。管理后台是 `/apps/admin`，需要管理角色。
 
@@ -335,7 +335,8 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 | `/apps/typing/dictionary` | 词库 | 是 |
 | `/apps/ai` | AI 智能体对话（多会话、历史回看） | 是 |
 | `/apps/ai/coach` | AI 训练顾问与摘要 | 是 |
-| `/apps/lab` | 群体智能实验室（实验能力，默认不注册，需 `VITE_ENABLE_EXPERIMENTS=true`） | 是 |
+| `/apps/lab` | 群体智能实验室（正式子产品，启动台常显） | 是 |
+| `/apps/civ` | 文明树 3D 时间轴（正式子产品，启动台常显） | 否 |
 | `/apps/social/messages`、`/apps/social/friends`、`/apps/social/chat/:friendId` | 消息、好友、私聊 | 是 |
 | `/apps/typing/settings` | 设置 | 是 |
 | `/apps/admin` | 管理后台 | 是，且角色为 admin |

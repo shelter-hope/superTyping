@@ -57,7 +57,7 @@ Grafana 自动装配 Prometheus/Loki 数据源与「键域（KeyDom）运维总�
 | `GatewayRateLimitSpike` | 网关 429 > 1 次/秒，持续 5 分钟 | warning |
 | `JvmHeapHigh` | 堆使用率 > 90%，持续 10 分钟 | warning |
 
-> `civ-svc` 是独立子产品，默认不抓取；以 `--profile civ` 启动后如需监控，自行在 `prometheus.yml` 增加 job，并在 promtail 查询时用 `service="civ-svc"` 过滤。
+> `civ-svc` 为公开只读子产品，默认不在 Prometheus 抓取列表；如需监控，自行在 `prometheus.yml` 增加 job，并在 promtail 查询时用 `service="civ-svc"` 过滤；`lab-svc` 已随默认栈抓取。
 
 ---
 
@@ -123,7 +123,7 @@ docker compose --profile observability up -d
 
 ## 4. 本地排查顺序
 
-1. `./deploy/smoke.ps1`：确认默认栈 8 个服务（网关 + 7 个核心服务）健康与核心链路；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。
+1. `./deploy/smoke.ps1`：确认默认栈 10 个服务（网关 + 7 个核心微服务 + lab-svc + civ-svc）健康与核心链路。
 2. `http://localhost:8080/actuator/health`：网关与下游聚合健康。
 3. `docker compose logs -f <service>`：看启动失败、异常堆栈。
 4. `http://localhost:3000`：Grafana 总览看 `up`、5xx、P95、堆使用与错误日志；`http://localhost:9090` 看原始指标与告警。

@@ -200,9 +200,9 @@ typingGame/
 | ai-svc | 8083 | AI 对话、训练建议、LLM 集成 | ✅ |
 | chat-svc | 8084 | 消息中心、通知、IM | ✅ |
 | admin-svc | 8085 | 管理后台聚合接口，代理调用各领域服务内部管理接口 | ✅ |
-| lab-svc | 8086 | 群体智能实验室：算法定义、参数 schema 与预设（实验能力，默认不启动） | ✅（`--profile lab`） |
+| lab-svc | 8086 | 群体智能实验室：算法定义、参数 schema 与预设 | ✅ |
 | dict-svc | 8087 | 系统词库、自定义词库、词条与词库文件 | ✅ |
-| civ-svc | 8089 | 文明树：时代、技术领域与技术节点的公开只读时间轴（独立子产品） | ✅（`--profile civ`） |
+| civ-svc | 8089 | 文明树：时代、技术领域与技术节点的公开只读时间轴 | ✅ |
 
 ---
 
@@ -363,15 +363,15 @@ cd typingGame
 docker-compose up -d
 ```
 
-默认栈为网关 + 7 个核心微服务，不含实验能力 `lab-svc` 与独立子产品 `civ-svc`；需要时用 `docker compose --profile lab up -d lab-svc` / `--profile civ` 显式启动。
+默认栈为网关 + 7 个核心微服务 + 群体智能实验室 `lab-svc` + 文明树 `civ-svc`，共 10 个服务，无需 profile。
 
 等待 Nacos、Redis、MySQL 等服务启动完成。
 
-MySQL 首次初始化只建 9 个空 schema（`DB/00-create-schemas.sql`，含实验能力 `lab` 与独立子产品 `civ`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
+MySQL 首次初始化只建 9 个空 schema（`DB/00-create-schemas.sql`，含 `lab` 与 `civ`）；表结构与种子数据由各服务启动时的 Flyway 脚本 `src/main/resources/db/migration/V1__init.sql` 建立，`ddl-auto` 固定为 `validate`。`DB/typing_word_game.sql` 保留为全库单文件基线（人工查阅 / 应急建库），服务不再执行它。
 
 本地默认连接：MySQL `root` / `123456`，库按服务分为 `typing_game_user`、`typing_game_auth`、`typing_game_game`、`typing_game_ai`、`typing_game_chat`、`typing_game_admin`、`typing_game_lab`、`typing_game_dict`、`typing_game_civ`；Redis 密码 `123456`。种子账号见仓库根目录 README。Compose 未开启 Nacos 鉴权（本地/演示栈）；生产请打开并给每个服务补 `spring.cloud.nacos.discovery.username/password`。
 
-服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 默认包含网关与 7 个核心服务及健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（8 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。种子账号被标记「首次登录强制改密」时，脚本会先走真实改密链路再验证业务接口，可用 `-Username/-Password/-NewPassword` 覆盖默认口令。
+服务镜像统一由 `deploy/docker/Dockerfile` 构建（`--build-arg SERVICE=<模块名>`，需先 `mvn -pl <模块> -am package`）；`docker-compose.yml` 默认包含网关、7 个核心微服务、`lab-svc` 与 `civ-svc` 及健康检查，起栈后可直接跑 `pwsh ./deploy/smoke.ps1` 做冒烟（10 个健康检查 + 登录/核心接口 + 内部接口经网关必须 404 的断言）。种子账号被标记「首次登录强制改密」时，脚本会先走真实改密链路再验证业务接口，可用 `-Username/-Password/-NewPassword` 覆盖默认口令。
 
 ### 存量凭证迁移（auth-svc 切换前必做）
 

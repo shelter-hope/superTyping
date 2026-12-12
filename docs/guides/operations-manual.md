@@ -15,8 +15,8 @@
 | `chat-svc` | 8084 | `typing_game_chat` | 消息、通知、IM |
 | `admin-svc` | 8085 | `typing_game_admin` | 后台聚合/代理，不承载领域规则 |
 | `dict-svc` | 8087 | `typing_game_dict` | 系统/自定义词库与词条 |
-| `lab-svc` | 8086 | `typing_game_lab` | **实验能力**，默认不启动 |
-| `civ-svc` | 8089 | `typing_game_civ` | 独立子产品，`--profile civ` |
+| `lab-svc` | 8086 | `typing_game_lab` | 群体智能实验室（正式子产品） |
+| `civ-svc` | 8089 | `typing_game_civ` | 文明树（正式子产品，公开只读） |
 | MySQL 8.0 | 3306 | 9 个 schema | 唯一持久化事实源 |
 | Redis 7.2 | 6379 | 无持久业务数据 | JWT 吊销、IM WS 票据、在线状态、限流计数与好友事件（均带 TTL，可重建） |
 | Nacos 2.3 | 8848 | 注册数据 | 本地栈关闭鉴权，生产必须开启 |
@@ -47,21 +47,13 @@
 
 ```bash
 cd typingGame
-docker compose up -d --build          # 默认栈：网关 + 7 个核心服务 + MySQL/Redis/Nacos
+docker compose up -d --build          # 默认栈：网关 + 7 个核心微服务 + lab-svc + civ-svc + MySQL/Redis/Nacos
 docker compose ps
 pwsh ./deploy/smoke.ps1               # 冒烟：健康检查 + 核心链路 + 内部路径 404
 
 docker compose stop <service>         # 单服务停机
 docker compose up -d <service>        # 单服务恢复
 docker compose logs -f --tail=200 <service>
-```
-
-实验能力与独立子产品按需开启：
-
-```bash
-docker compose --profile lab up -d lab-svc
-docker compose --profile civ up -d civ-svc
-pwsh ./deploy/smoke.ps1 -IncludeLab   # 同时检查实验服务
 ```
 
 ## 4. 发布流程

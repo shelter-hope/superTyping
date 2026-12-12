@@ -43,7 +43,7 @@
 | IM | `/apps/social/messages`、`/friends`、`/chat/:friendId` | 消息、好友、私聊/群聊 |
 | 管理后台 | `/apps/admin` | 仅管理员可见 |
 
-> 「群体智能实验室」是实验能力，默认不显示、也不注册路由。只有在实验环境中显式开启后才可通过 `/apps/lab` 访问（见 [实验室与生产隔离声明](../architecture/lab-production-isolation.md)）；正式使用产品时看不到它是正常现象。
+> 「群体智能实验室」与「文明树」均为正式子产品：启动台常显入口，`/apps/lab`、`/apps/civ` 与旧路径 `/lab` 均可直达，无需任何实验开关。
 
 ## 4. 完成一次训练
 

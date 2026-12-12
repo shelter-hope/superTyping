@@ -315,7 +315,7 @@ Manifest 关键字段：
 | 文明树 | `/apps/civ` | `/apps/civ` | 3D 技术文明时间轴（沉浸式） | - |
 | 管理后台 | `/apps/admin` | `/apps/admin` | 管理 | `admin` |
 
-> 群体智能实验室是实验能力：生产构建默认不注册 `/apps/lab` 路由，也不显示启动台入口。本地演示需设置 `VITE_ENABLE_EXPERIMENTS=true` 并启动 `lab-svc`（`docker compose --profile lab up -d lab-svc`），详见 [实验室与生产隔离声明](../docs/architecture/lab-production-isolation.md)。
+> 群体智能实验室与文明树均为正式子产品：启动台常显入口，路由始终注册；实验室服务随默认 compose 栈启动（8086），文明树为公开只读服务（8089）。
 
 **页面清单与层级**
 
@@ -465,7 +465,6 @@ sequenceDiagram
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `VITE_BACKEND_BASE_URL` | API 网关地址（后端统一入口，不含 `/api/v1`） | `http://localhost:8080` |
-| `VITE_ENABLE_EXPERIMENTS` | 实验能力开关。设为 `true` 才注册 `/apps/lab` 路由并显示启动台入口；生产构建必须保持关闭 | 未设置（关闭） |
 | `VITE_IM_WS_URL` | IM WebSocket 地址。不设置时由网关地址推导为 `ws://localhost:8080/ws/im`；握手优先使用一次性票据，票据获取失败时回退为 `token` 查询参数 | 自动推导 |
 
 ---

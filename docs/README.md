@@ -34,7 +34,7 @@
 | [architecture/product-maturity-and-roadmap.md](architecture/product-maturity-and-roadmap.md) | 产品能力地图、成熟度评估、整合/分离清单与分阶段路线图（含 2026-12 最新提交进展） | 现状 + 规划 |
 | [architecture/security-baseline.md](architecture/security-baseline.md) | 安全基线：配置密钥矩阵、默认账号、审计脱敏与上线检查清单 | 现状 |
 | [architecture/privacy-and-data-retention.md](architecture/privacy-and-data-retention.md) | 个人数据清单、保留期限、用户权利、第三方流向与合规缺口 | 现状 + 待执行 |
-| [architecture/lab-production-isolation.md](architecture/lab-production-isolation.md) | 实验室与生产隔离：定位声明、开关矩阵与验证步骤 | 现状 |
+| [architecture/lab-production-isolation.md](architecture/lab-production-isolation.md) | 实验室与生产隔离：原策略已废止，实验室并入默认栈与启动台 | 历史 |
 | [architecture/code-structure-integration-plan.md](architecture/code-structure-integration-plan.md) | 代码级整合/分离清单、目标架构与可执行任务计划（含执行记录） | 现状 + 规划 |
 | [architecture/design-patterns.md](architecture/design-patterns.md) | 设计模式落点清单（含校正段） | 历史 |
 | [typingGame/README.md](../typingGame/README.md) | 后端模块、玩法、运行与存量凭证迁移 | 现状 |

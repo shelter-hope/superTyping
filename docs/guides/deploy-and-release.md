@@ -105,15 +105,7 @@ cp deploy/env/staging.env.example .env.staging        # 填值：口令、JWT_SE
 docker compose --env-file .env.staging pull
 docker compose --env-file .env.staging up -d
 docker compose --env-file .env.staging ps
-pwsh ./deploy/smoke.ps1                               # 默认检查网关 + 7 个核心服务（共 8 个健康检查）
-```
-
-需要实验能力或独立子产品时（按需，不默认启用）：
-
-```bash
-docker compose --env-file .env.staging --profile lab up -d lab-svc
-docker compose --env-file .env.staging --profile civ up -d civ-svc
-pwsh ./deploy/smoke.ps1 -IncludeLab
+pwsh ./deploy/smoke.ps1                               # 默认检查全部 10 个服务（网关 + 7 个核心微服务 + lab + civ）
 ```
 
 验收按 [验收用例集](acceptance-cases.md) 抽测：登录、首局训练、结算与统计、导出、AI 配额、后台三分域权限与只读角色、开放 API Key 与开发者文档页。抽测用例 ID、结果与证据链接写入 §8 发布记录的「验收抽测」字段；失败项未清零不得进入 prod。
@@ -176,7 +168,7 @@ docker compose --env-file .env.prod up -d --no-deps <service>
 ### 6.3 配置回滚
 
 - 规则灰度/回滚：管理台「游戏规则」按版本回滚或关闭灰度开关（见运营手册 §6）。
-- 用户可见开关（实验能力、文明树）通过前端构建变量与 Compose profile 控制，回滚即恢复默认：不启动 `lab-svc`/`civ-svc`，前端重新构建时保持 `VITE_ENABLE_EXPERIMENTS` 未开启。
+- 服务级回滚：`lab-svc`、`civ-svc` 与其它服务一致，按镜像版本回退并重新 `up -d`；前端为单包构建，回滚即回退前端镜像版本。实验室与文明树现为正式子产品，默认随栈部署，不再有独立开关。
 
 ## 7. 已知限制
 
