@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import type { RouteConfig } from '@/routes';
-import { isExperimentalEnabled, workbenchApps } from './registry';
+import { workbenchApps } from './registry';
 
 const LauncherPage = lazy(() => import('@/pages/LauncherPage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -27,11 +27,8 @@ function alias(from: string, to: string, immersive = false): RouteConfig {
 
 /** 工作台路由：启动器 + /apps/* + 旧路径别名。 */
 export function buildWorkbenchRoutes(): RouteConfig[] {
-  const experimentsEnabled = isExperimentalEnabled();
   const appRoutes: RouteConfig[] = [];
   for (const app of workbenchApps) {
-    // 实验能力默认不注册路由：生产构建里 /apps/lab 及其别名应直接落 404
-    if (app.experimental && !experimentsEnabled) continue;
     for (const route of app.routes) {
       const fullPath = route.path ? `${app.basePath}/${route.path}` : app.basePath;
       appRoutes.push({
@@ -55,9 +52,8 @@ export function buildWorkbenchRoutes(): RouteConfig[] {
     alias('/trends', '/apps/typing/trends'),
     alias('/leaderboard', '/apps/typing/leaderboard'),
     alias('/dictionary', '/apps/typing/dictionary'),
-    ...(experimentsEnabled
-      ? [alias('/lab', '/apps/lab'), alias('/lab/:algorithmId', '/apps/lab/:algorithmId')]
-      : []),
+    alias('/lab', '/apps/lab'),
+    alias('/lab/:algorithmId', '/apps/lab/:algorithmId'),
     alias('/ai-assistant', '/apps/ai/coach'),
     // AI 助手与 AI 聊天合并为 AI 智能体：旧入口保留，分别落到对话与训练顾问
     alias('/apps/aichat', '/apps/ai'),

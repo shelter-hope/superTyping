@@ -79,22 +79,13 @@ export function registerExternalApps(apps: WorkbenchAppManifest[]): void {
 }
 
 /**
- * 实验能力总开关：只有显式设置 VITE_ENABLE_EXPERIMENTS=true 时才启用实验应用。
- * 生产构建默认关闭，确保实验室等实验能力不进入主线导航与路由；本地演示按需开启。
- */
-export function isExperimentalEnabled(): boolean {
-  return import.meta.env.VITE_ENABLE_EXPERIMENTS === 'true';
-}
-
-/**
- * 启动台/应用切换器可见应用：过滤 enabled、独立子产品与未启用的实验能力。
- * 独立子产品仍保留 basePath 直链与独立部署，只是不进入主线导航。
+ * 启动台/应用切换器可见应用：过滤显式隐藏项与 enabled 判定。
+ * 隐藏字段仅保留给远程应用等需要直链但不上启动台的场景。
  */
 export function enabledApps(ctx: WorkbenchUserCtx): WorkbenchAppManifest[] {
   return mergedView.filter(
     (app) =>
       !app.hiddenFromLauncher &&
-      !(app.experimental && !isExperimentalEnabled()) &&
       (typeof app.enabled === 'function' ? app.enabled(ctx) : app.enabled)
   );
 }

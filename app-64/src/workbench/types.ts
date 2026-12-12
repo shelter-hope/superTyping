@@ -69,11 +69,6 @@ export type WorkbenchAppManifest = {
   permissions?: AppPermission[];
   /** 独立子产品：不进入启动台/应用切换器，但保留 basePath 直链与独立部署 */
   hiddenFromLauncher?: boolean;
-  /**
-   * 实验能力标记：默认生产构建不注册路由、不进入启动台。
-   * 需显式设置 VITE_ENABLE_EXPERIMENTS=true 才启用，避免实验功能混入主线交付。
-   */
-  experimental?: boolean;
   lifecycle?: AppLifecycle;
   remote?: RemoteAppEntry;
 };
