@@ -8,13 +8,16 @@ import com.typinggame.auth.service.TicketService;
 import com.typinggame.common.exception.BusinessException;
 import com.typinggame.common.security.JwtTokenProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * 一次性票据领域服务实现（Redis 一次性键，getAndDelete 保证单次消费）：
+ * 一次性票据领域服务实现（Redis 一次性键，GET+DEL 脚本保证单次消费）：
  *  - WS 握手票据：im:ticket:&lt;uuid&gt;，TTL 30s，由 chat-svc WsTicketService.consume 原样消费（键格式不变）。
  *  - 应用票据：auth:ticket:&lt;uuid&gt;，TTL 10 分钟，仅本服务 exchange 消费。
  * 线程安全：无共享可变状态。
@@ -26,6 +29,15 @@ public class TicketServiceImpl implements TicketService {
     private static final String APP_TICKET_KEY_PREFIX = "auth:ticket:";
     private static final Duration WS_TICKET_TTL = Duration.ofSeconds(30);
     private static final long APP_TICKET_TTL_SECONDS = 600;
+
+    /**
+     * 单次消费脚本：GET 与 DEL 在同一脚本内原子执行。
+     * 不用 opsForValue().getAndDelete()：它下发 GETDEL，而 GETDEL 需要 Redis 6.2+，
+     * 存量 Redis 5.x 会直接报 unknown command，导致票据永远兑换失败。
+     */
+    private static final RedisScript<String> CONSUME_SCRIPT = new DefaultRedisScript<>(
+            "local v = redis.call('GET', KEYS[1]); if v then redis.call('DEL', KEYS[1]) end; return v",
+            String.class);
 
     private final StringRedisTemplate redisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
@@ -68,8 +80,8 @@ public class TicketServiceImpl implements TicketService {
             throw BusinessException.badRequest("未登记的接入应用：" + request.getAppId());
         }
 
-        // getAndDelete：票据天然单次消费，重放/并发第二次必失败
-        String userIdValue = redisTemplate.opsForValue().getAndDelete(APP_TICKET_KEY_PREFIX + request.getTicket());
+        // GET+DEL 原子脚本：票据天然单次消费，重放/并发第二次必失败
+        String userIdValue = redisTemplate.execute(CONSUME_SCRIPT, List.of(APP_TICKET_KEY_PREFIX + request.getTicket()));
         if (userIdValue == null) {
             throw BusinessException.unauthorized("票据无效或已过期");
         }
