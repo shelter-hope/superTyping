@@ -1,6 +1,6 @@
 # 跨服务 internal 调用图谱（internal-call-map）
 
-> 版本：v1.2（2026-12-01；v1.0 为 Phase 0 交付物，v1.1 登记 Phase 2.2 auth-svc 切流新增的 auth→user 4 条链路与票据机制，v1.2 登记 Phase 3.3 逐条核对结论：13 条 HTTP 链路超时/降级策略与代码一致、无缺口）
+> 版本：v1.3（2026-12-11；v1.3 登记用户侧敏感操作审计 auth/game-core → admin 链路；v1.2 登记 Phase 3.3 逐条核对结论：13 条 HTTP 链路超时/降级策略与代码一致、无缺口）
 > 目的：全量登记 `/api/v1/internal/**` 跨服务调用链路（调用方 → 被调方 → 用途 → 超时 → 降级策略），为服务拆分、认证迁移（auth-svc）、领域分包提供改造基线视图，防止迁移漏改。
 > 维护约定：**任何新增/修改/删除 internal 链路的改动，必须同步更新本表**；本表与代码不一致时以代码为准并立即修表。
 
@@ -18,6 +18,7 @@
 | Client | 目标服务 | 目标路径 | 用途 | 降级策略 |
 |---|---|---|---|---|
 | `UserProfileClient` | user-svc | `/api/v1/internal/users/username/{username}`、`/{userId}`（读）、`POST /`（建号）、`DELETE /{userId}`（补偿）、`/{userId}/last-login`（写） | 登录存在性查证、注册建号与补偿删除、资料 enrich、最后登录时间回写 | 读：404→null；非 404 → 转 500 fail-closed（登录/refresh 的存在性查证失败必须中断，防止误建号）；资料 enrich 失败可降级（仅 userId/role）；`deleteUser`/`touchLastLogin` 补偿类失败仅 `log.warn`，不影响主响应 |
+| `UserAuditClient` | admin-svc | `/api/v1/internal/audit/events`（POST） | 改密、账号注销成功后写入统一审计（`method=AUDIT`）；改密在事务提交后上报 | 异常 → `log.warn` + false，审计属旁路，不影响认证/注销结果 |
 
 ### ai-svc（RestTemplate，connect 2s / read 3s，见 `config/RestTemplateConfig.java`）
 
@@ -42,12 +43,14 @@
 | `UserProfileClient` | user-svc | `/api/v1/internal/users/{userId}`（读）、`/{userId}/game-summary`、`/{userId}/daily-stats`（写） | 读档案 / 结算回写一局汇总与日统计 | 读：404→null、异常→warn+null；写：异常→仅 `log.warn` 吞掉，不影响对局入库 |
 | `HttpWordSource` | dict-svc | `/api/v1/internal/dictionaries/ids`、`/words` | 取可用词库 ID 与词条（实现 `WordSource` 端口） | 异常 → `log.warn` + 空列表（按空词库） |
 | `DictionaryPracticeClient` | dict-svc | `/api/v1/internal/dictionaries/practice` | 结算后回写词条练习/错误次数 | 异常 → `log.warn` + return 0，结算继续 |
+| `UserAuditClient` | admin-svc | `/api/v1/internal/audit/events`（POST） | 个人数据导出成功后写入统一审计（`method=AUDIT`） | 异常 → `log.warn` + false，不阻断下载响应 |
 
 ### user-svc（RestTemplate `userRestTemplate`，connect 2s / read 3s，见 `config/UserClientConfig.java`）
 
 | Client | 目标服务 | 目标路径 | 用途 | 降级策略 |
 |---|---|---|---|---|
 | `GameCoreBootstrapClient` | game-core-svc | `/api/v1/internal/bootstrap-user/{userId}` | 新用户注册后初始化对局侧配置 | 异常 → `log.error`（完整堆栈），**不回滚**已写入账号 |
+| `NotificationClient` | chat-svc | `/api/v1/internal/notifications` | 好友申请等业务事件写入统一通知中心 | 异常 → 仅 `log.warn` + false，通知属旁路，不影响好友关系落库 |
 
 ## 二、被调端点反向索引（internal 端点 ↔ 调用方）
 
@@ -59,6 +62,8 @@
 | game-core `InternalPlayerDataController` | `/internal/player-data` | game-records、weak-chars | ai `GameCoreClient` |
 | game-core `InternalBootstrapController` | `/internal` | bootstrap-user/{userId} | user `GameCoreBootstrapClient` |
 | dict `InternalDictionaryController` | `/internal/dictionaries` | ids、words、practice | game-core `HttpWordSource` + `DictionaryPracticeClient` |
+| chat `InternalNotificationController` | `/internal/notifications` | POST 发布 | user `NotificationClient`（好友申请；后续游戏/任务事件复用） |
+| admin `InternalAuditController` | `/internal/audit` | POST events | auth `UserAuditClient`（改密/注销）、game-core `UserAuditClient`（导出） |
 
 **孤儿端点核对结论（v1.0）**：无无人调用的 internal 端点；ai-svc、lab-svc 无 `/overview/*` 端点且未被调用，无悬空。
 

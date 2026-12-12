@@ -350,7 +350,7 @@ API 网关统一入口：`http://localhost:8080`。对外路径没有 `/typingWo
 - **Maven 3.6+**：项目构建工具
 - **Docker & Docker Compose**：容器化部署（可选）
 
-`application-local.yml` 内置了本地默认值（`MYSQL_PASSWORD` / `JWT_SECRET` / `REDIS_PASSWORD`）。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD`。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`；可选观测栈 `docker compose --profile observability up -d` 提供 Prometheus、Loki/Promtail 集中日志与 Grafana 看板（`http://localhost:3000`），见 `docs/observability.md`。
+`application-local.yml` 内置了本地默认值（`MYSQL_PASSWORD` / `JWT_SECRET` / `REDIS_PASSWORD`）。使用 Compose 时再设置 `MYSQL_ROOT_PASSWORD`。双因素认证的 TOTP 密钥使用 `AUTH_MFA_ENCRYPTION_KEY` 加密（生产必须注入，未配置时由 `JWT_SECRET` 派生，仅限本地），`AUTH_MFA_REQUIRED_ROLES` 可强制指定角色启用。网关默认每个 IP 每秒 30 次、每个访问令牌每秒 20 次，`/internal/` 路径不会被转发。Prometheus 指标在各服务的 `/actuator/prometheus`；可选观测栈 `docker compose --profile observability up -d` 提供 Prometheus、Loki/Promtail 集中日志与 Grafana 看板（`http://localhost:3000`），加 `TRACING_ENABLED=true` 时同时开启 Zipkin 分布式追踪（`http://localhost:9411`），见 `docs/observability.md`。
 
 这条基线没有带上 Testcontainers。本环境没有 Docker，规则、词库和即时通讯的集成测试留在各自阶段的单元测试里。
 

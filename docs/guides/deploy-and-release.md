@@ -44,6 +44,34 @@ ghcr.io/<owner>/<service>:latest     # 仅手动勾选或标签触发时推送
 - 测试门禁由 CI（`.github/workflows/ci.yml`）负责，release 中跳过测试；**不得在生产发布前跳过 CI**。
 - `latest` 只用于开发/演示；staging 与 prod 的 `IMAGE_TAG` 必须是版本号。
 
+## 2.1 版本号与发布节奏
+
+### 版本号规范（SemVer）
+
+统一使用标准语义化版本 `MAJOR.MINOR.PATCH`：Git 标签写作 `v1.4.0`，镜像与环境变量 `IMAGE_TAG` 写作 `1.4.0`（不带 `v`）。
+
+| 位 | 递增条件 | 示例 |
+| --- | --- | --- |
+| MAJOR | 对外契约不兼容：删除/改名 REST 字段、破坏性数据库变更、移除配置项或前端路由 | `1.9.0 → 2.0.0` |
+| MINOR | 向后兼容的新能力：新接口、新页面、新应用、新运营配置项 | `1.4.0 → 1.5.0` |
+| PATCH | 向后兼容的修复、文案、样式、依赖与构建调整 | `1.4.0 → 1.4.1` |
+
+- 预发布用后缀 `1.5.0-rc.1`，只允许部署到 staging。
+- 版本号以发布入参或 `v*` 标签为唯一来源；`app-64/package.json` 的 `version` 不作为镜像与制品命名依据，需要时可在同一提交同步为该版本。
+- 同一版本号的镜像**不可覆盖重推**；修复必须发新的 PATCH 版本，保证回滚目标可追溯。
+
+### 发布节奏
+
+- 采用**按需发布**，不设固定周期，不为凑节奏而发布。
+- 触发条件：用户可见缺陷（PATCH）、安全修复（立即发 PATCH）、阶段性能力完成且 staging 验收通过（MINOR）。
+- 每次发布必须写 GitHub Release Notes 作为变更日志，并归档发布记录（§8）；里程碑用 MINOR 版本表达，不另建编号体系。
+- 硬性约束：不得跳过 CI 发布；prod 不得使用 `latest`；迁移未验证不得发布。
+
+### 变更日志
+
+- 以 GitHub Release（标签 `vX.Y.Z`）为唯一变更日志，按「新增 / 变更 / 修复 / 安全 / 迁移」分组，标注关联任务或提交。
+- 仓库不另维护手写 `CHANGELOG.md`，避免与 Release Notes 两份漂移；需要汇总时按 Release 列表导出。
+
 ## 3. 发布前置检查
 
 发布前在本地或 CI 完成：
@@ -55,6 +83,19 @@ cd typingGame && pwsh ./deploy/verify-migrations.ps1 # 改了数据库或部署�
 ```
 
 其中迁移校验要求空库执行全部 Flyway 脚本后表数量与脚本一致、无跨 schema 外键。**数据库变更只允许前向迁移**，删除列/表等破坏性变更需要单独评审并在低峰期执行。
+
+### 3.1 发布清单
+
+每个版本按下列顺序勾选，缺项不得进入 prod：
+
+- [ ] CI 通过（后端 `mvn -B test` + 覆盖率门禁，前端 `pnpm test` / `pnpm run build`）
+- [ ] 版本号已确定（SemVer），GitHub Release Notes 已按「新增/变更/修复/安全/迁移」写好
+- [ ] 迁移已跑 `verify-migrations.ps1`；破坏性变更已评审并准备回滚脚本或备份恢复方案
+- [ ] staging 部署完成，`smoke.ps1` 通过，[验收用例集](acceptance-cases.md) 抽测通过，抽测用例 ID 与结果已写入发布记录（§8）
+- [ ] prod 数据库已备份并校验可读，备份文件与 SHA256 已留档
+- [ ] `.env.prod` 口令、`JWT_SECRET`、CORS、AI 密钥与 Nacos 鉴权已逐项核对
+- [ ] 上一验证版本号与单服务回滚命令已写入发布记录
+- [ ] 发布后 30 分钟内观测面板无异常（5xx、P95、错误日志、429）
 
 ## 4. 部署 staging
 
@@ -75,7 +116,7 @@ docker compose --env-file .env.staging --profile civ up -d civ-svc
 pwsh ./deploy/smoke.ps1 -IncludeLab
 ```
 
-验收按 [验收用例集](acceptance-cases.md) 抽测：登录、首局训练、结算与统计、导出、AI 配额、后台三分域权限、开放 API Key。
+验收按 [验收用例集](acceptance-cases.md) 抽测：登录、首局训练、结算与统计、导出、AI 配额、后台三分域权限与只读角色、开放 API Key 与开发者文档页。抽测用例 ID、结果与证据链接写入 §8 发布记录的「验收抽测」字段；失败项未清零不得进入 prod。
 
 ## 5. 部署 prod
 
@@ -154,11 +195,13 @@ docker compose --env-file .env.prod up -d --no-deps <service>
 ```
 版本：1.4.0
 镜像：ghcr.io/<owner>/*:1.4.0
+变更日志：GitHub Release v1.4.0（新增/变更/修复/安全/迁移）
 变更：<关联任务/提交>
 迁移：无 / Vx（已跑 verify-migrations）
 备份：<备份文件与校验结果>
 发布人 / 复核人：
 开始 / 结束时间：
 冒烟结果：通过 / 失败项
+验收抽测：<用例 ID 与结果，如 A2/B2/C1/D1/E2/F1/G2/H3 通过>（证据：<链接或附件>）
 回滚预案：上一版本 1.3.2
 ```

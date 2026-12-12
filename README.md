@@ -274,10 +274,14 @@ pnpm dev
 | `MYSQL_USER` / `MYSQL_PASSWORD` | `root` / `123456` | 数据源账号 |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | `127.0.0.1` / `6379` / `123456` | 缓存 |
 | `JWT_SECRET` | 各服务 local 配置中的开发密钥 | 签发与校验令牌。多服务必须使用同一密钥 |
+| `AUTH_MFA_ENCRYPTION_KEY` | 空（由 `JWT_SECRET` 派生） | TOTP 密钥落库加密（Base64 的 16/24/32 字节）；生产必须显式注入，轮换会让已绑定用户需用恢复码重绑 |
+| `AUTH_MFA_REQUIRED_ROLES` | 空（全员可选） | 强制启用双因素认证的角色，逗号分隔，如 `admin,platform_admin` |
 | `CORS_ALLOWED_ORIGIN` | `http://localhost:5173` | 网关跨域来源 |
 | `AI_LLM_URL` | `https://api.coze.cn/v1/workflow/run` | AI 对话的工作流地址 |
-| `AI_LLM_API_KEY` | 空 | 为空时 AI 接口会提示未配置，其余功能不受影响 |
+| `AI_LLM_API_KEY` | 空 | 为空时 AI 对话返回基于训练摘要的本地建议，其余功能不受影响 |
 | `AI_LLM_WORKFLOW_ID` | local 配置中的开发工作流 ID | Coze workflow |
+| `AI_OPENAI_INPUT_PRICE_PER_MILLION` / `AI_OPENAI_OUTPUT_PRICE_PER_MILLION` | `0` | OpenAI 兼容供应商单价（元/百万 token），用于后台 AI 用量预估；0 表示未定价 |
+| `AI_COZE_INPUT_PRICE_PER_MILLION` / `AI_COZE_OUTPUT_PRICE_PER_MILLION` | `0` | Coze 单价（元/百万 token）；Coze 工作流不返回 usage 时费用显示为「用量未知」 |
 
 `dev` profile 不提供这些默认值，部署时必须自行注入。敏感项不要写入仓库。
 
@@ -378,8 +382,9 @@ Compose 里的 Nacos 未开启鉴权（NACOS_AUTH_ENABLE=false），服务配置
 - 消息类型：文本、内置表情、图片和普通文件。图片和文件先上传到 `POST /api/v1/messages/attachments`，正文只存附件 id，下载要带登录令牌。发送方可以在 2 分钟内撤回，双方会话行一起标记
 - 好友申请可以带 200 字附言。拉黑后不能再发消息，只有拉黑方能解除。在线状态看 Redis `im:online:{userId}`
 - 表结构由各服务的 Flyway 迁移（`typingGame/<svc>/src/main/resources/db/migration/V1__init.sql`）在启动时建立，库按域分成 `typing_game_user` 等 9 个（含 `typing_game_auth`、`typing_game_lab`、`typing_game_civ`）；`typingGame/DB/typing_word_game.sql` 是全库单文件基线，仅供查阅和应急建库
-- AI 对话读取真实对局和字符统计，会话与历史消息存在 ai-svc（`/api/v1/ai/conversations`）。未配置 `AI_LLM_API_KEY` 时只返回配置提示
+- AI 对话读取真实对局和字符统计，会话与历史消息存在 ai-svc（`/api/v1/ai/conversations`）。未配置 `AI_LLM_API_KEY` 或供应商全部失败时，返回「AI 服务暂时不可用」并附基于训练摘要的本地建议（确定性文案，不消耗 AI 配额）
 - `/admin` 覆盖用户、记录、词库、排行榜、统计、模型参数和日志趋势。领域查询在各服务的内部管理接口中完成
+- 后台角色：`user`、`admin`（超级管理员）、`platform_admin`、`content_admin`、`data_admin`、`support`（客服，用户资料只读）、`content_reviewer`（内容审核，内容资源只读）；授权按权限点（资源读写）判定，角色分配与开放 API Key 签发/吊销仅 `admin`
 
 ---
 

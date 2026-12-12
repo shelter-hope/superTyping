@@ -71,7 +71,7 @@
 | [README.md](../README.md) | 快速启动、环境要求、校验命令 | 现状 |
 | [smoke-report.md](../typingGame/docs/smoke-report.md) | 部署冒烟报告 | 现状 |
 | [observability.md](../typingGame/docs/observability.md) | 指标端点、Prometheus 抓取与告警、Loki 集中日志、Grafana 看板与排查顺序 | 现状 |
-| [guides/deploy-and-release.md](guides/deploy-and-release.md) | 多环境部署、GHCR 镜像发布流水线、环境变量模板与回滚步骤 | 现状 |
+| [guides/deploy-and-release.md](guides/deploy-and-release.md) | 多环境部署、SemVer 版本规则、按需发布流程、发布清单与回滚步骤 | 现状 |
 
 ## C7 前端 UI 与接入手册
 
@@ -79,7 +79,7 @@
 |------|------|------|
 | [app-64/README.md](../app-64/README.md) | 前端结构、脚本、路由、请求层 | 现状 |
 | [frontend/app-integration-guide.md](frontend/app-integration-guide.md) | 新应用接入 SOP（权威，含远程应用桥） | 现状 |
-| [frontend/ui-redesign.md](frontend/ui-redesign.md) | UI 设计系统 | 现状 |
+| [frontend/ui-redesign.md](frontend/ui-redesign.md) | UI 设计系统与文案规范（术语、语气、句式模板、标点） | 现状 |
 | [frontend/app-manifest.md](frontend/app-manifest.md) | Manifest 契约初稿（已被 SOP 取代） | 历史 |
 | [frontend/extension-playbook.md](frontend/extension-playbook.md) | 扩展演练初稿（已被 SOP 取代） | 历史 |
 
@@ -97,6 +97,7 @@
 | [archive/workbench-evolution-plan.md](archive/workbench-evolution-plan.md) | workbench 演进计划 | 历史 |
 | [archive/im-major-upgrade-plan.md](archive/im-major-upgrade-plan.md) | IM 大版本升级计划 | 历史 |
 | [archive/dead-code-scan-2026-12-01.md](archive/dead-code-scan-2026-12-01.md) | 死代码扫描报告 | 历史 |
+| [archive/session-history-recovered-2026-12-11.md](archive/session-history-recovered-2026-12-11.md) | 账号切换后会话历史恢复记录（仅追溯，非产品文档） | 历史 |
 | [archive/项目公共约束.md](archive/项目公共约束.md) | 前后端开发约束（已并入 project-rules.md） | 历史 |
 | [archive/AI通用公共组件编码约束规范.md](archive/AI通用公共组件编码约束规范.md) | 公共组件编码约束（已并入 project-rules.md） | 历史 |
 

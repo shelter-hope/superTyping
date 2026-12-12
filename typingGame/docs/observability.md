@@ -1,6 +1,6 @@
 # 可观测性基线
 
-> 状态：现状（2026-12-10，已接入 Loki/Promtail/Grafana）
+> 状态：现状（2026-12-11，已接入 Loki/Promtail/Grafana 与可选 Zipkin 分布式追踪）
 > 目标：本地/演示栈能回答四个问题——服务是否活着、错误是否变多、延迟是否变高、某次请求的日志在哪。
 
 ---
@@ -98,24 +98,42 @@ Grafana 自动装配 Prometheus/Loki 数据源与「键域（KeyDom）运维总�
 
 ### 2.3 尚未覆盖
 
-1. 未接入分布式追踪（Tempo/Jaeger）：当前只有 traceId 串联日志，没有 span 级耗时。
+1. Zipkin 为可选组件且默认关闭，本地未做常驻追踪；生产若需要长期留存 span，应换持久化存储或托管追踪服务。
 2. 生产环境建议 Loki 使用对象存储与多副本，Promtail 换成 Alloy/DaemonSet 采集。
 
 ---
 
-## 3. 本地排查顺序
+## 3. 分布式追踪
+
+- 依赖：所有运行时服务引入 `micrometer-tracing-bridge-brave` + `zipkin-reporter-brave`；网关入口创建 trace，基于 `RestTemplateBuilder` 构建的跨服务客户端自动透传 B3 头，同一条请求在 Zipkin 中呈现为完整 span 树。
+- 开关：默认关闭（`management.tracing.enabled=${TRACING_ENABLED:false}`）；打开后按 `TRACING_SAMPLE_RATE`（默认 `0.1`）采样，span 上报到 `ZIPKIN_ENDPOINT`（默认 `http://zipkin:9411/api/v2/spans`）。
+- 启用方式（观测栈同时启动 Zipkin）：
+
+```powershell
+# PowerShell 5.1
+$env:TRACING_ENABLED='true'
+docker compose --profile observability up -d
+```
+
+- Zipkin UI：`http://localhost:9411`，可按服务名、span 名与耗时筛选。
+- 与 `X-Trace-Id` 的关系：`X-Trace-Id` 仍是请求级日志串联标识（网关生成/透传、服务写入 MDC）；分布式追踪使用 Brave 生成的 traceId/spanId（B3 传播）。两者互不影响：先用响应头 `X-Trace-Id` 找到日志，再在 Zipkin 按服务与时间查看 span 耗时。
+- 生产建议：内存存储只适合本地/演示；生产使用持久化后端或托管服务，并在入口层限制 `9411` 仅监控网段可达；样本率按流量与成本调整。
+
+---
+
+## 4. 本地排查顺序
 
 1. `./deploy/smoke.ps1`：确认默认栈 8 个服务（网关 + 7 个核心服务）健康与核心链路；启用 `--profile lab` 后加 `-IncludeLab` 一并检查实验服务。
 2. `http://localhost:8080/actuator/health`：网关与下游聚合健康。
 3. `docker compose logs -f <service>`：看启动失败、异常堆栈。
 4. `http://localhost:3000`：Grafana 总览看 `up`、5xx、P95、堆使用与错误日志；`http://localhost:9090` 看原始指标与告警。
-5. 拿到响应头 `X-Trace-Id` 后，在 Grafana Explore（Loki）按 traceId 检索跨服务日志。
+5. 拿到响应头 `X-Trace-Id` 后，在 Grafana Explore（Loki）按 traceId 检索跨服务日志；开启追踪后在 `http://localhost:9411` 查看同一时段的 span 耗时。
 6. 需要更细日志时，用 `POST /{context-path}/actuator/loggers/<logger>` 临时调到 DEBUG，排查完恢复。
 7. 后台 `GET /api/v1/admin/operation-logs`：最近敏感操作与失败请求。
 
 ---
 
-## 4. 关联文件
+## 5. 关联文件
 
 - `typingGame/deploy/observability/prometheus.yml`
 - `typingGame/deploy/observability/alerts.yml`

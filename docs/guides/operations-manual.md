@@ -100,6 +100,8 @@ pwsh ./deploy/smoke.ps1 -IncludeLab   # 同时检查实验服务
 
 - 超级管理员：`admin`，可访问全部分区，只有它能分配角色。
 - 三域管理员：`platform_admin` / `content_admin` / `data_admin`，分别进入平台、内容、数据分区；数据域默认只读。
+- 只读角色：`support`（客服）仅可查询用户资料，`content_reviewer`（内容审核）仅可查看词库/公告/怪物/规则；两者不能执行写操作。
+- 授权按权限点（资源读写）判定；新增后台接口时需在 `AdminPermission` 与 `AdminDomainPolicy` 登记权限点，未登记路径按平台配置权限兜底。
 - 新账号通过注册创建；后台「用户管理」可禁用、改角色。角色变更会写操作日志。
 - 首次登录强制改密：仍使用种子默认口令的账号登录后只能访问设置页与改密接口，其余业务请求返回 403；改密成功后自动退出，需用新密码重新登录。运维排查时先确认 `auth_credential.must_change_password` 是否为 1。
 - 定期清理测试账号与离职人员；共享环境禁止保留默认密码。
@@ -206,6 +208,7 @@ mysql -h <host> -uroot -p < typingGame/deploy/migrations/005-recompute-user-summ
 - 管理端只对可信网络开放；`/internal/**` 不得经网关暴露。
 - 登录失败锁定：默认 5 次账密错误后冷却 15 分钟（Redis 键 `auth:login:fail:<username>`，可用 `AUTH_LOGIN_MAX_FAILURES` / `AUTH_LOGIN_LOCK_MINUTES` 调整）；需紧急解锁时删除对应键。
 - 该锁定按用户名计数，恶意锁定他人账号的风险由网关 IP 限流与人工解锁共同承担。
+- 双因素认证：默认全员可选，可用 `AUTH_MFA_REQUIRED_ROLES`（逗号分隔，如 `admin,platform_admin`）强制指定角色；生产必须注入 `AUTH_MFA_ENCRYPTION_KEY`（Base64 的 16/24/32 字节），未注入时由 `JWT_SECRET` 派生且只适合本地。用户丢失验证器时使用一次性恢复码登录后重新绑定；恢复码全部丢失需按流程核验身份后由 DBA 清除该账号 `mfa_*` 字段并通知用户重绑。更换加密密钥会让已绑定用户无法解密，需先确保恢复码可用。
 - 日志禁止输出密码、token、密钥；导出、后台查询等敏感操作按角色审计。
 - 开放读 API Key 属于长期凭证：仅超级管理员可签发/吊销；密钥以哈希存储、创建后只显示一次；网关转发前剥离 `X-API-Key`，下游服务日志中不会出现明文。
 - 依赖与镜像定期扫描；发布前确认无高危漏洞。

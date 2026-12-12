@@ -54,21 +54,35 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 业务代码统一从 `src/services/<domain>.ts` 导入；`src/db/api.ts` 已废弃，禁止新增引用。
 
+### 1.5 分页与错误码契约
+
+- **分页**：请求统一使用 `page`（从 1 开始）、`pageSize`；响应为 `PageResult<T>`，即 `{ items, total, page, pageSize }`。后端契约在 `libs/kernel` 的 `com.typinggame.dto.common.PageResponse`，前端类型在 `src/types/pagination.ts`；新增分页接口必须复用，不得再定义自定义分页结构。
+- **管理端兼容**：历史接口保留命名列表键（`{ users, total }`、`{ records, total }`、`{ logs, total }`），但同样返回 `total`、`page`、`pageSize`；`AdminPageResult<T>` 只声明 `items/total` 以兼容旧调用。
+- **错误码**：错误响应沿用 `ResultMessage`，`code` 与 HTTP 状态码一致（400/401/403/404/405/409/500），后端统一取自 `com.typinggame.common.exception.ErrorCode`；前端按状态码与 `msg` 处理，不解析内部异常文本。
+- **时间格式**：时间字段统一输出 ISO-8601 字符串（如 `2026-12-11T10:00:00`），由各服务 Spring Boot 默认 Jackson 配置保证，不单独自定义格式。
+
 ---
 
 ## 2. 认证 `/auth/*`
 
 | 方法 | 路径 | 前端函数 | 请求体 / 备注 |
 |------|------|----------|----------------|
-| POST | `/auth/login` | （`AuthContext`） | `{ username, password }` → `data`: `{ accessToken, refreshToken, mustChangePassword, user }`；连续 5 次账密错误后返回 429，默认冷却 15 分钟（`AUTH_LOGIN_MAX_FAILURES` / `AUTH_LOGIN_LOCK_MINUTES`） |
+| POST | `/auth/login` | （`AuthContext`） | `{ username, password }` → `data`: `{ accessToken, refreshToken, mustChangePassword, user }`；已启用 MFA 时返回 `{ mfaRequired: true, mfaToken, expiresIn }`（不含正式令牌）；连续 5 次账密错误后返回 429，默认冷却 15 分钟（`AUTH_LOGIN_MAX_FAILURES` / `AUTH_LOGIN_LOCK_MINUTES`） |
+| POST | `/auth/mfa/login` | `verifyMfaRequest` | 匿名；Body：`{ mfaToken, code }`，`code` 为 6 位 TOTP 或一次性恢复码 → 正式登录响应；挑战令牌一次性、5 分钟有效（`AUTH_MFA_CHALLENGE_TTL_SECONDS`），验证失败与密码错误共享锁定计数 |
+| GET | `/auth/mfa/status` | `fetchMfaStatus` | 需 Bearer；→ `{ enabled, required, recoveryCodesRemaining }`，`required` 表示当前角色被策略要求启用 |
+| POST | `/auth/mfa/setup` | `beginMfaSetup` | 需 Bearer；生成未启用的 TOTP 密钥，→ `{ secret, otpauthUri }`；已启用返回 409，重复调用覆盖上次未确认密钥 |
+| POST | `/auth/mfa/enable` | `enableMfa` | 需 Bearer；Body：`{ code }`（6 位）→ `{ recoveryCodes: string[] }`；恢复码只返回一次，服务端仅存哈希 |
+| POST | `/auth/mfa/disable` | `disableMfa` | 需 Bearer；Body：`{ password, code }`（验证码或恢复码）；被角色策略强制时返回 409 |
 | POST | `/auth/signup` | （`AuthContext`） | `{ username, password, nickname? }` → 同登录响应；自主注册 `mustChangePassword=false` |
 | GET | `/auth/me` | `getCurrentUser` | 需 Bearer；用于会话恢复 |
-| POST | `/auth/refresh` | （`db/client`） | Query：`refreshToken`；换发全新双 token，并按凭证库最新状态回填 `mustChangePassword` |
+| POST | `/auth/refresh` | （`db/client`） | Query：`refreshToken`；换发全新双 token，并按凭证库最新状态回填 `mustChangePassword` / `mfaEnrollmentRequired` |
 | POST | `/auth/logout` | `signOutRequest` | Query：`refreshToken?`；吊销 access/refresh 双 token |
 | POST | `/auth/change-password` | `changePassword` | Body：`{ oldPassword, newPassword, confirmPassword }`；需 Bearer；成功后清除强制改密标记 |
 | DELETE | `/auth/account` | `deleteAccountRequest` | Body：`{ password, confirmText }`；`confirmText` 必须等于当前用户名；需 Bearer。成功删除该用户全部个人数据并吊销所有令牌；任一服务清理失败返回 `503`，账号保留可重试 |
 
 > **强制改密**：`mustChangePassword=true` 时，带标记的令牌只允许访问 `change-password`、`logout`、`me`、`refresh`、`actuator` 与 `OPTIONS` 预检，其余请求返回 `403`，响应 `{"code":403,"msg":"首次登录需修改初始密码","data":null}`。前端 `ProtectedRoute` 会把用户引导到 `/settings`，改密成功后自动登出并跳转登录页。
+
+> **双因素认证（MFA）**：默认全员可选启用；`AUTH_MFA_REQUIRED_ROLES` 配置的角色（逗号分隔，如 `admin,platform_admin`）未绑定时，登录仍成功但 access/refresh token 带 `mfaEnrollmentRequired` 声明，过滤器只放行 `/auth/mfa/*`、改密、登出、`me`、`refresh`、`actuator` 与 `OPTIONS`，其余请求返回 `403`，响应 `{"code":403,"msg":"请先启用双因素认证","data":null}`。前端 `ProtectedRoute` 引导到 `/settings` 完成绑定后要求重新登录。TOTP 密钥以 AES-GCM 密文落库，恢复码 BCrypt 哈希、用后即删，同一时间步验证码拒绝重放。
 
 封装位置：登录/注册逻辑在 `AuthContext.tsx`，`getCurrentUser` 导出在 `auth.ts`。
 
@@ -236,6 +250,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | POST | `/ai/chat` | `postAiChat` | `{ message, conversationId? }` → `AiChatResponse`；超出每日配额返回 429 |
 | GET | `/ai/conversations` | `listAiConversations` | Query：`page`、`pageSize`；返回 `AiConversationPage` |
 | GET | `/ai/conversations/{conversationId}/messages` | `listAiConversationMessages` | Query：`page`、`pageSize`；返回 `AiChatMessagePage` |
+| DELETE | `/ai/conversations/{conversationId}` | `deleteAiConversation` | 删除本人会话及全部历史消息；不存在或非本人返回 404 |
 | GET | `/ai/quota` | `getAiQuota` | 返回今日 AI 配额快照（次数/字符已用与剩余）；`limit<=0` 表示不限制 |
 
 说明：路由 **`/ai-assistant`**（`AIAssistantPage`）中的 **`features/aichat/CoachChat`** 通过 **`postAiChat`** 调用后端 **`POST /ai/chat`**，与本文档一致。
@@ -244,9 +259,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 ## 12. 管理后台 `/admin/*`
 
-以下均需 **管理员** 身份及有效 Bearer。当前后端由独立 `admin-svc` 提供聚合型 `/admin/**` 接口；`admin-svc` 不直接承载领域查询逻辑，而是按路径代理到各领域服务的 `/api/v1/internal/admin/**` 内部接口。列表类接口普遍返回 `{ items, total }`（`AdminPageResult<T>`），用户与游戏记录等兼容前端旧结构返回 `{ users, total }`、`{ records, total }`。
+以下均需 **管理员** 身份及有效 Bearer。当前后端由独立 `admin-svc` 提供聚合型 `/admin/**` 接口；`admin-svc` 不直接承载领域查询逻辑，而是按路径代理到各领域服务的 `/api/v1/internal/admin/**` 内部接口。列表类接口普遍返回 `{ items, total, page, pageSize }`（`AdminPageResult<T>` 只声明 `items/total`），用户与游戏记录等兼容前端旧结构返回 `{ users, total }`、`{ records, total }`。
 
-**后台三分域与角色**（详见 `docs/architecture/security-baseline.md` §1.1）：
+**后台角色与权限点**（详见 `docs/architecture/security-baseline.md` §1.1）：
 
 | 角色 | 可访问范围 | 说明 |
 |------|------------|------|
@@ -254,8 +269,10 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | `platform_admin` | 平台管理域 | 用户与状态、系统参数、高级配置、操作日志、实验室 |
 | `content_admin` | 内容运营域 | 系统词库、系统公告、怪物配置、游戏规则 |
 | `data_admin` | 数据分析域 | 概览、记录、趋势、统计、排行与聊天/AI 数据，仅 GET |
+| `support` | 平台管理域 · 用户只读 | 仅 `GET /admin/users*`；改状态、改角色、删除数据均返回 403 |
+| `content_reviewer` | 内容运营域 · 只读 | 可查看词库、公告、怪物与规则；新建/修改/发布/删除均返回 403 |
 
-跨分区访问返回 **403**（`{ code: 403, msg: "当前角色无权访问「…」分区" }`）；`data_admin` 对数据域发起非 GET 请求同样返回 403。
+授权按权限点（`resource.read` / `resource.write`）判定：数据域只读，角色分配与 API Key 签发/吊销仅超级管理员。跨分区或缺少权限点返回 **403**（`{ code: 403, msg: "当前角色无权访问「…」分区" }`）。
 
 ### 12.1 用户与游戏记录
 
@@ -317,6 +334,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 |------|------|----------|
 | GET | `/admin/ai-conversations` | `adminGetAiConversations` |
 | GET | `/admin/ai-chat-messages` | `adminGetAiChatMessages` |
+| GET | `/admin/ai-usage?days=7` | `adminGetAiUsage`（按自然日+供应商+模型聚合调用/token/预估费用；days 夹到 1–90，数据域只读） |
+
+**AI 用量口径**：费用按 ai-svc `ai.llm.pricing.<provider>`（元/百万 token）预估，不是供应商账单；供应商未返回 usage 或单价未配置/为 0 时 `estimatedCost` 为 `null`，由前端显示「用量未知 / 未定价」，不会写成 0 元。`servedCalls < calls` 表示有请求降级为兜底文案。
 
 ### 12.6 自适应难度（Dₜ）日志与趋势
 
@@ -331,12 +351,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 |------|------|----------|
 | GET | `/admin/monster-configs` | `getMonsterConfigs` |
 | PATCH | `/admin/monster-configs/{type}` | `updateMonsterConfig` |
-| GET | `/admin/character-rules` | `getCharacterGenerationRules` |
-| PATCH | `/admin/character-rules` | `updateCharacterGenerationRules` |
-| GET | `/admin/movement-rules` | `getMovementRules` |
-| PATCH | `/admin/movement-rules` | `updateMovementRules` |
-| GET | `/admin/difficulty-params` | `getDifficultyParams` |
-| PATCH | `/admin/difficulty-params` | `updateDifficultyParams` |
+| GET | `/admin/character-rules` | `adminGetRules('character-rules')`（遗留只读，写入返回 409） |
+| GET | `/admin/movement-rules` | `adminGetRules('movement-rules')`（遗留只读；实际边界读怪物公共配置） |
+| GET | `/admin/difficulty-params` | `adminGetRules('difficulty-params')`（遗留只读；难度以规则引擎发布版本为准） |
 | GET | `/admin/game-rules/{key}` | `adminGetGameRule` |
 | PUT | `/admin/game-rules/{key}` | `adminSaveGameRuleDraft` |
 | POST | `/admin/game-rules/{key}/publish` | `adminPublishGameRule` |
@@ -346,13 +363,9 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 | DELETE | `/admin/game-rules/{key}/gray` | `adminClearGameRuleGray` |
 | POST | `/admin/game-rules/simulate` | `adminSimulateGameRule`（可传 `payload` 或 `version` 回放） |
 
-### 12.8 配置模板
+### 12.8 配置模板（已下线）
 
-| 方法 | 路径 | 前端函数 |
-|------|------|----------|
-| POST | `/admin/config-templates` | `saveConfigTemplate` |
-| GET | `/admin/config-templates` | `getConfigTemplates` |
-| GET | `/admin/config-templates/{templateId}` | `loadConfigTemplate` |
+`config_template` 无运行时消费方，且内容重复已废弃的遗留规则项，前后端入口已于 2026-12-11 移除；数据库表暂留，确认无外部读取后单独迁移删除。
 
 分页参数在各函数中多为 `page`、`pageSize`，部分接口另有筛选字段（与各服务文件中 `params` 类型一致）。
 
@@ -398,7 +411,7 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 
 ## 14. 开放读 API `/open/*`（API Key）
 
-供第三方只读集成使用，不依赖用户登录态。调用方在请求头携带 `X-API-Key`；网关 `OpenApiKeyFilter` 统一校验后转发，**明文密钥不会透传给下游服务**。
+供第三方只读集成使用，不依赖用户登录态。调用方在请求头携带 `X-API-Key`；网关 `OpenApiKeyFilter` 统一校验后转发，**明文密钥不会透传给下游服务**。面向集成方的独立说明页为 `/developers/open-api`（公开，无需登录），与本节保持同步。
 
 | 方法 | 路径 | 所需 scope | 说明 |
 |------|------|-----------|------|
@@ -472,5 +485,6 @@ Axios 响应体为 `ResultMessage<T>`（`client.ts`）：
 - 新增 AI 每日配额（Redis 按用户+自然日计数，默认 50 次 / 20000 字符，`GET /api/v1/ai/quota` 可查剩余；超限 `POST /api/v1/ai/chat` 返回 429，Redis 故障放行）。
 - 新增开放读 API 与 API Key：第三方以 `X-API-Key` 访问 `/api/v1/open/leaderboard`、`/api/v1/open/dictionaries`，网关统一校验（scope 见 §14）；管理后台「开放 API Key」页签签发/吊销，明文仅创建时返回一次。
 - 新增开放 API 调用量统计：列表返回今日/近 7 天调用量，`GET /admin/api-keys/{id}/usage` 提供按日明细；计数存 Redis 并降级容错（见 §14）。
+- 统一分页与错误码契约（见 §1.5）：后端 `PageResponse<T>` / `ErrorCode`，前端 `PageResult<T>`；AI 会话/消息分页改为统一契约（JSON 字段不变），管理端分页补充 `page/pageSize`。
 
-**文档更新**：2026-12-10
+**文档更新**：2026-12-11
