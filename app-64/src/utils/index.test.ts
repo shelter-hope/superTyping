@@ -53,6 +53,10 @@ describe('utils/createQueryString', () => {
   it('无变更时返回原始查询串', () => {
     expect(createQueryString({}, new URLSearchParams('page=2'))).toBe('page=2');
   });
+
+  it('未传 searchParams 时从空串构建', () => {
+    expect(createQueryString({ page: 1 }, undefined as unknown as URLSearchParams)).toBe('page=1');
+  });
 });
 
 describe('utils/格式化', () => {
@@ -75,5 +79,13 @@ describe('utils/格式化', () => {
     expect(text).toContain('2026');
     expect(text).toContain('1');
     expect(text).toContain('5');
+  });
+
+  it('formatDate 支持覆盖年月日格式', () => {
+    const text = formatDate(new Date(2026, 0, 5), { year: '2-digit', month: '2-digit', day: '2-digit' });
+
+    expect(text).toContain('26');
+    expect(text).toContain('01');
+    expect(text).toContain('05');
   });
 });

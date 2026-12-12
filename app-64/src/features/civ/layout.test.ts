@@ -62,7 +62,60 @@ describe('buildLayout', () => {
     // n1 已是 n3 的 parent，不应重复画前置线
     expect(prerequisiteEdges.some((edge) => edge.fromId === 'n1')).toBe(false);
   });
+
+  it('覆盖跨领域父依赖、同领域兄弟链与未知时代/领域兜底', () => {
+    const edgeTree: CivTree = {
+      eras: tree.eras,
+      domains: tree.domains,
+      nodes: [
+        node('n1', 'e1', 'd1', null, -10000),
+        node('n2', 'e1', 'd2', null, -9000),
+        node('n3', 'e2', 'd1', 'n1', 1712, ['n2', 'n2', 'n3', 'missing']),
+        node('n4', 'e1', 'd2', null, 5000),
+        node('n6', 'e2', 'd1', 'n2', 1800),
+        node('n7', 'e9', 'd9', null, 1900),
+      ],
+    };
+
+    const layout = buildLayout(edgeTree);
+
+    // 重复、自指与不存在的前置均被跳过，只保留 n2 -> n3 一条
+    const prerequisites = layout.edges.filter((edge) => edge.kind === 'prerequisite');
+    expect(prerequisites).toHaveLength(1);
+    expect(prerequisites[0]).toMatchObject({ fromId: 'n2', toId: 'n3' });
+
+    // 父节点跨领域时画 cross 连线
+    const cross = layout.edges.find((edge) => edge.toId === 'n6');
+    expect(cross?.kind).toBe('cross');
+    expect(cross?.fromId).toBe('n2');
+
+    // 无父节点的同领域后继挂到前一个兄弟节点
+    const sibling = layout.edges.find((edge) => edge.toId === 'n4');
+    expect(sibling?.kind).toBe('chain');
+    expect(sibling?.fromId).toBe('n2');
+
+    // 未知时代/领域回退为默认色与 y=0
+    const unknown = layout.nodeById.get('n7');
+    expect(unknown?.color).toBe('#8fa3c8');
+    expect(unknown?.eraColor).toBe('#8fa3c8');
+    expect(unknown?.pos.y).toBe(0);
+  });
 });
+
+function node(
+  id: string,
+  eraId: string,
+  domainId: string,
+  parentId: string | null,
+  yearValue: number,
+  prerequisiteIds: string[] = []
+) {
+  return {
+    id, eraId, domainId, parentId, name: id, yearLabel: '', yearValue,
+    summary: '', principle: '', necessity: '', impact: '',
+    materials: [], tags: [], prerequisiteIds, sortOrder: 1,
+  };
+}
 
 describe('camera projection', () => {
   const camera: CameraState = {

@@ -377,4 +377,246 @@ describe('features/im useChatSession', () => {
     expect(mocks.getProfile).not.toHaveBeenCalled();
     expect(mocks.getMessagesByFriend).not.toHaveBeenCalled();
   });
+
+  it('群聊推送：群内他人消息合并并按会话行清未读，群外消息忽略', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 2 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([
+      { conversationId: 55, conversationType: 2, groupId: 3 } as MessageDTO,
+    ]);
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mocks.markConversationRead.mockClear();
+
+    act(() => {
+      mocks.socketHandler?.({
+        type: 'MESSAGE',
+        message: messageOf({ id: 21, senderId: 4, receiverId: 0, groupId: 3 }),
+      });
+    });
+    expect(result.current.messages.some((m) => m.id === 21)).toBe(true);
+    expect(mocks.markConversationRead).toHaveBeenCalledWith(55);
+
+    act(() => {
+      mocks.socketHandler?.({
+        type: 'MESSAGE',
+        message: messageOf({ id: 22, senderId: 4, receiverId: 0, groupId: 9 }),
+      });
+    });
+    expect(result.current.messages.some((m) => m.id === 22)).toBe(false);
+  });
+
+  it('群会话行缺失时跳过历史拉取', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 1 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(mocks.getConversationMessagesBefore).not.toHaveBeenCalled();
+    expect(mocks.markConversationRead).not.toHaveBeenCalled();
+  });
+
+  it('群聊忽略已读与输入状态事件', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 1 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([
+      { conversationId: 55, conversationType: 2, groupId: 3 } as MessageDTO,
+    ]);
+    mocks.getConversationMessagesBefore.mockResolvedValueOnce([
+      messageOf({ id: 31, senderId: 1, receiverId: 0, groupId: 3, isRead: false }),
+    ]);
+
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => mocks.socketHandler?.({ type: 'READ', readerId: 4 }));
+    expect(result.current.messages.find((m) => m.id === 31)?.isRead).toBe(false);
+
+    act(() => mocks.socketHandler?.({ type: 'TYPING', userId: 4, typing: true }));
+    expect(result.current.friendTyping).toBe(false);
+  });
+
+  it('单聊初始化失败时结束 loading 并记录错误', async () => {
+    mocks.getProfile.mockRejectedValueOnce(new Error('boom'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { result } = renderHook(() => useChatSession(user, 2));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.friend).toBeNull();
+    errorSpy.mockRestore();
+  });
+
+  it('空白输入不发送消息', async () => {
+    const { result } = await renderSingleChat();
+    act(() => result.current.setInput('   '));
+    await act(async () => {
+      await result.current.handleSend();
+    });
+    expect(mocks.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('WS 群聊发送携带 groupId 与提及参数', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 2 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([
+      { userId: 4, username: 'xiaoming', nickname: '小明', role: 2, muted: false },
+    ]);
+    mocks.getConversations.mockResolvedValueOnce([
+      { conversationId: 55, conversationType: 2, groupId: 3 } as MessageDTO,
+    ]);
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => result.current.setInput('@小明 集合'));
+    await act(async () => {
+      await result.current.handleSend();
+    });
+
+    expect(mocks.imSend).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'chat', groupId: 3, mentionUserIds: [4] })
+    );
+  });
+
+  it('断线或群聊下输入状态不发送', async () => {
+    mocks.imStatus = 'closed';
+    const single = await renderSingleChat();
+    act(() => single.result.current.notifyTyping('a'));
+    expect(mocks.imSend).not.toHaveBeenCalled();
+
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 1 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([]);
+    const group = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(group.result.current.loading).toBe(false));
+    act(() => group.result.current.notifyTyping('a'));
+    expect(mocks.imSend).not.toHaveBeenCalled();
+  });
+
+  it('表情与语音发送失败提示', async () => {
+    mocks.imStatus = 'closed';
+    const { result } = await renderSingleChat();
+
+    mocks.sendMessage.mockRejectedValueOnce(new Error('表情失败'));
+    await act(async () => {
+      await result.current.handleSticker('🎉');
+    });
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '发送失败', description: '表情失败', variant: 'destructive' })
+    );
+
+    mocks.uploadAttachment.mockRejectedValueOnce(new Error('语音失败'));
+    await act(async () => {
+      await result.current.handleVoice(new File(['x'], 'voice.webm', { type: 'audio/webm' }));
+    });
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '发送失败', description: '语音失败', variant: 'destructive' })
+    );
+  });
+
+  it('单聊刷新群信息为空操作', async () => {
+    const { result } = await renderSingleChat();
+    mocks.getMyGroups.mockClear();
+
+    await act(async () => {
+      await result.current.reloadGroup();
+    });
+
+    expect(mocks.getMyGroups).not.toHaveBeenCalled();
+    expect(mocks.getGroupMembers).not.toHaveBeenCalled();
+  });
+
+  it('群聊定位懒解析群会话行', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '群', ownerId: 1, memberCount: 1 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    mocks.getConversations.mockResolvedValueOnce([
+      { conversationId: 88, conversationType: 2, groupId: 3 } as MessageDTO,
+    ]);
+    mocks.getAroundMessages.mockResolvedValueOnce([messageOf({ id: 900, groupId: 3, receiverId: 0 })]);
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.jumpToMessage(900);
+    });
+
+    expect(ok).toBe(true);
+    expect(mocks.getAroundMessages).toHaveBeenCalledWith(88, 900);
+  });
+
+  it('群聊初始化失败时结束 loading', async () => {
+    mocks.getMyGroups.mockRejectedValueOnce(new Error('boom'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.group).toBeNull();
+    errorSpy.mockRestore();
+  });
+
+  it('输入状态 2 秒后自动发送结束帧', async () => {
+    const { result } = await renderSingleChat();
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.notifyTyping('a'));
+      expect(mocks.imSend).toHaveBeenCalledWith({ action: 'typing', receiverId: 2, typing: true });
+
+      act(() => vi.advanceTimersByTime(2000));
+      expect(mocks.imSend).toHaveBeenLastCalledWith({ action: 'typing', receiverId: 2, typing: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('定位接口失败返回 false', async () => {
+    const { result } = await renderSingleChat();
+    mocks.getConversations.mockRejectedValueOnce(new Error('boom'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.jumpToMessage(1);
+    });
+
+    expect(ok).toBe(false);
+    errorSpy.mockRestore();
+  });
+
+  it('群信息刷新失败保持原状态', async () => {
+    mocks.getMyGroups.mockResolvedValueOnce([{ id: 3, name: '原群名', ownerId: 1, memberCount: 1 }]);
+    mocks.getGroupMembers.mockResolvedValueOnce([]);
+    mocks.getConversations.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useChatSession(user, 0, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mocks.getMyGroups.mockRejectedValueOnce(new Error('boom'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await act(async () => {
+      await result.current.reloadGroup();
+    });
+
+    expect(result.current.group).toMatchObject({ name: '原群名' });
+    errorSpy.mockRestore();
+  });
+
+  it('撤回按 clientMsgId 命中本地消息', async () => {
+    mocks.getMessagesByFriend.mockResolvedValueOnce([
+      messageOf({ id: 70, senderId: 1, receiverId: 2, content: '待撤回', clientMsgId: 'c70' }),
+      messageOf({ id: 71, senderId: 1, receiverId: 2, content: '保留', clientMsgId: 'c71' }),
+    ]);
+    const { result } = await renderSingleChat();
+
+    await act(async () => {
+      await result.current.handleRecall({ ...result.current.messages[0], id: 999 });
+    });
+
+    expect(mocks.recallMessage).toHaveBeenCalledWith(999);
+    expect(result.current.messages[0]).toMatchObject({ recalled: true, content: '' });
+    expect(result.current.messages[1]).toMatchObject({ content: '保留' });
+  });
 });
