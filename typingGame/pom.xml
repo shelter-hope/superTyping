@@ -43,7 +43,7 @@
         <fastjson2.version>2.0.54</fastjson2.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <!-- 架构护栏：每个服务都用同一版本跑 ArchitectureTest（见 docs/backend-structure-spec.md） -->
-        <archunit.version>1.3.0</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
         <springdoc.version>2.6.0</springdoc.version>
     </properties>
     
