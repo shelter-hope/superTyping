@@ -116,7 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 下载 jar
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: typing-game-jars
           # 与 Dockerfile 的 COPY ${SERVICE}/target/... 相对路径保持一致
